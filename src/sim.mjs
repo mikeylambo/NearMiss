@@ -13,7 +13,8 @@ const angle=(x)=>Math.atan2(Math.sin(x),Math.cos(x));
 function random(s){s.seed=(Math.imul(s.seed,1664525)+1013904223)>>>0;return s.seed/4294967296}
 function actor(s,team,i,n){return {id:team*n+i,team,x:(i-(n-1)/2)*4,z:(team?1:-1)*(s.map.d-5),y:0,vx:0,vy:0,vz:0,yaw:team?Math.PI:0,hp:3,hold:true,reload:0,cd:.6+i*.25,evade:0,catch:0,dead:0,flash:0,phase:i*2+team,spawn:0,dir:1}}
 export function createMatch({map=0,size=3,difficulty=1,seed=13,target=12,duration=180}={}){
- const s={map:MAPS[map]||MAPS[0],mapIndex:map,size:clamp(Math.round(size),1,4),difficulty:clamp(difficulty,0,2),seed:seed>>>0,score:[0,0],clock:duration,target,focus:1,slow:0,time:0,actors:[],balls:[],nextBall:1,events:[],stats:{throws:0,hits:0,dodges:0,catches:0,style:0},ended:false};
+ map=Number.isInteger(map)&&MAPS[map]?map:0;difficulty=Number.isInteger(difficulty)?clamp(difficulty,0,2):1;
+ const s={map:MAPS[map],mapIndex:map,size:clamp(Math.round(size),1,4),difficulty:clamp(difficulty,0,2),seed:seed>>>0,score:[0,0],clock:duration,target,focus:1,slow:0,time:0,actors:[],balls:[],nextBall:1,events:[],stats:{throws:0,hits:0,dodges:0,catches:0,style:0},ended:false};
  for(let t=0;t<2;t++)for(let i=0;i<s.size;i++)s.actors.push(actor(s,t,i,s.size));
  s.player=s.actors[Math.floor(s.size/2)];s.player.cd=0;return s
 }
