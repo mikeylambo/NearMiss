@@ -16,3 +16,5 @@ npm run build
 Prototype 04 adds five differentiated throws, controllable curve spin, precision releases, air spikes, shared trajectory preview and swept arena ricochet physics. Browser automation is configured; see the Actions tab for execution status. See `docs/PLAYTEST.md` for controls, known gaps and acceptance checks.
 
 Prototype 05 introduces selectable tactical rivals, delayed reactions, visible windups and cover routing. See the playtest notes for tuning limitations.
+
+Prototype 06 adds six game modes, local rival-circuit progression and persistent match records.

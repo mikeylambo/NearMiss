@@ -43,7 +43,7 @@ export function routeWaypoint(map,start,goal){
  let i=1;while(prev[i]>0)i=prev[i];return nodes[i]
 }
 export function selectTarget(s,a){
- return s.actors.filter(b=>b.team!==a.team&&b.dead<=0&&b.spawn<=0).map(b=>({b,cost:dist(a,b)+(b.hp-1)*1.3+(b.hold?-.6:0)+(b.id===a.ai.target?-1.5:0)})).sort((x,y)=>x.cost-y.cost||x.b.id-y.b.id)[0]?.b||null
+ return s.actors.filter(b=>b.team!==a.team&&b.dead<=0&&!b.eliminated&&b.spawn<=0).map(b=>({b,cost:dist(a,b)+(b.hp-1)*1.3+(b.hold?-.6:0)+(b.id===a.ai.target?-1.5:0)})).sort((x,y)=>x.cost-y.cost||x.b.id-y.b.id)[0]?.b||null
 }
 export function tacticalGoal(s,a,t,profile){
  const d=dist(a,t)||1,dx=(t.x-a.x)/d,dz=(t.z-a.z)/d;
@@ -52,7 +52,7 @@ export function tacticalGoal(s,a,t,profile){
  let g={x:a.x+dx*offset+dz*flank,z:a.z+dz*offset-dx*flank};
  if(a.ai.seekPad&&a.y<.12){const pads=s.map.pads.map(([x,z])=>({x,z})).sort((p,q)=>dist(a,p)-dist(a,q));if(pads[0]&&dist(a,pads[0])<10)g=pads[0]}
  // Separate teammates without altering the projectile rules.
- for(const b of s.actors)if(b!==a&&b.team===a.team&&b.dead<=0){const r=dist(a,b);if(r>0&&r<3.4){g.x+=(a.x-b.x)/r*(3.4-r);g.z+=(a.z-b.z)/r*(3.4-r)}}
+ for(const b of s.actors)if(b!==a&&b.team===a.team&&b.dead<=0&&!b.eliminated){const r=dist(a,b);if(r>0&&r<3.4){g.x+=(a.x-b.x)/r*(3.4-r);g.z+=(a.z-b.z)/r*(3.4-r)}}
  return g
 }
 

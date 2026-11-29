@@ -1,0 +1,16 @@
+export const MODES={
+ exhibition:{name:'Exhibition',description:'Score tags in a respawning team match.'},
+ elimination:{name:'Elimination',description:'One hit eliminates. Win two rounds.'},
+ survival:{name:'Last Athlete Standing',description:'Six athletes. One life each.'},
+ untouchable:{name:'Untouchable',description:'Score style through evasions, catches and skill shots. First to 1500.'},
+ circuit:{name:'Rival Circuit',description:'Six sequential rival duels.'},
+ practice:{name:'Reflex Lab',description:'Practice against repeatable projectile feeds.'}
+};
+export const CIRCUIT=Array.from({length:6},(_,i)=>({map:i%3,size:1,rival:i,difficulty:i<2?0:i<5?1:2,target:4,duration:120,gameMode:'circuit'}));
+export function modeConfig(o={}){
+ const gameMode=Object.hasOwn(MODES,o.gameMode)?o.gameMode:o.drill?'practice':'exhibition',stage=Math.min(5,Math.max(0,Number.isInteger(o.stage)?o.stage:0));
+ return {...o,gameMode,stage,drill:gameMode==='practice',...(gameMode==='circuit'?CIRCUIT[stage]:gameMode==='practice'?{size:1,duration:180}:gameMode==='survival'?{size:3}:gameMode==='untouchable'?{target:1500}:gameMode==='elimination'?{target:2}:{})}
+}
+export function initialProgress(){return {version:1,unlocked:0,cleared:[],matches:0,wins:0,bestStyle:0,bestByMode:{}}}
+export function sanitizeProgress(raw){const p=initialProgress();if(!raw||typeof raw!=='object')return p;for(const k of ['matches','wins','bestStyle'])if(Number.isSafeInteger(raw[k])&&raw[k]>=0)p[k]=raw[k];p.wins=Math.min(p.wins,p.matches);if(Array.isArray(raw.cleared))for(let i=0;i<6&&raw.cleared.includes(i);i++)p.cleared.push(i);p.unlocked=Math.min(5,p.cleared.length);if(raw.bestByMode&&typeof raw.bestByMode==='object')for(const k of Object.keys(MODES))if(Number.isSafeInteger(raw.bestByMode[k])&&raw.bestByMode[k]>=0)p.bestByMode[k]=raw.bestByMode[k];return p}
+export function recordResult(progress,result){const p=sanitizeProgress(progress);if(!result.ended||result.gameMode==='practice')return p;p.matches++;if(result.winner===result.player.team)p.wins++;const style=Math.max(0,Math.floor(result.stats.style||0));p.bestStyle=Math.max(p.bestStyle,style);p.bestByMode[result.gameMode]=Math.max(p.bestByMode[result.gameMode]||0,style);if(result.gameMode==='circuit'&&result.winner===result.player.team&&result.stage===p.cleared.length){p.cleared.push(result.stage);p.unlocked=Math.min(5,p.cleared.length)}return p}
