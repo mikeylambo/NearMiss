@@ -23,3 +23,19 @@ test('touch layout and action controls at phone sizes',async({browser})=>{
  await page.setViewportSize({width:390,height:844});await expect(page.locator('[data-act=throw]')).toBeInViewport();
  await page.locator('#pause').tap();await expect(page.locator('#resume')).toBeVisible();expect(errors).toEqual([]);await context.close();
 });
+
+test('mode setup and circuit unlock flow',async({page})=>{
+ await page.goto('/');
+ await page.locator('#gameMode').selectOption('circuit');
+ await expect(page.locator('#stage option').nth(1)).toBeDisabled();
+ await expect(page.locator('#map')).toBeDisabled();
+ await page.locator('#start').click();
+ await expect.poll(()=>page.evaluate(()=>window.__nearMiss.state.gameMode)).toBe('circuit');
+ await page.evaluate(()=>{window.__nearMiss.state.score[0]=4});
+ await expect(page.locator('#nextStage')).toBeVisible();
+ await page.locator('#nextStage').click();
+ await expect.poll(()=>page.evaluate(()=>window.__nearMiss.state.stage)).toBe(1);
+ await page.reload();
+ await page.locator('#gameMode').selectOption('circuit');
+ await expect(page.locator('#stage option').nth(1)).toBeEnabled();
+});

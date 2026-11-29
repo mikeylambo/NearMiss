@@ -52,3 +52,5 @@ AI follow-up: All-Rounder changes range, defense and throw mix based on complete
 
 ## Prototype 06 — modes and local progression
 Elimination: one-hit team rounds, first to two, five-round cap, timer resolves by surviving athlete count. Last Athlete Standing: six individual one-hit athletes with distinct colors, no respawn, multiple survivors at timeout draw. Untouchable: evade grades 100/200/300, catch 150, bank hit 100, focus-counter hit 200; ordinary tags do not score. Bots can earn style, but time dilation remains player-exclusive. Rival Circuit: six sequential duels, fixed maps/difficulties, first to four tags. Local wins, matches, cleared rivals and best style survive refresh. Reflex Lab unranked. Rules and values provisional. Eliminated player has fixed-camera spectating, no switching yet.
+
+Follow-up: eliminated athletes now automatically spectate a surviving teammate or rival. Practice respawn returns to the drill position. Browser test added for Circuit unlock and reload persistence (not executed here).

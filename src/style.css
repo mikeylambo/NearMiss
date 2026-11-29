@@ -10,3 +10,5 @@
 #rivalInfo{position:absolute;top:43%;left:50%;transform:translateX(-50%);font-size:10px;letter-spacing:.11em;font-weight:850;color:#ffd5de;text-shadow:0 2px 4px #000;white-space:nowrap}
 
 .mode-wide{grid-column:1/-1}#modeDesc,#progressInfo{font-size:11px;font-weight:500;letter-spacing:0;color:#a3c8d8}#progressInfo{margin:10px 0 0}label[hidden]{display:none!important}select:disabled{opacity:.45}#nextStage{border-color:#65dcec;background:#164a60}@media(max-height:450px){#modeDesc,#progressInfo{font-size:9px}#overlay{align-items:start}.panel{margin:auto 0}}
+
+#hud.spectating #reticle,#hud.spectating #threat,#hud.spectating .actions,#hud.spectating #stick{visibility:hidden}#overlay{touch-action:pan-y}body:has(#overlay[style*='grid']){touch-action:pan-y}
