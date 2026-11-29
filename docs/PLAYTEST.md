@@ -1,0 +1,30 @@
+# Prototype 02 playtest
+
+## Current build
+- Real Three.js perspective renderer, procedural geometry and three courts.
+- Offline 1v1–4v4, three bot difficulties, configurable time and score target, match results and pause.
+- Drive, curve and skip throws; hold/release power; movement inheritance; floor/wall/cover rebounds.
+- Jump pads and lateral physical dodges. No blanket dodge invulnerability. A confirmed close pass grants a real-time focus window; world slows while the player retains most movement speed.
+- Catch only with empty hands, from the front; a successful catch is immediately throw-ready.
+- Desktop, touch and basic gamepad in-match bindings; settings saved locally.
+- Placeholder graphics, no audio or networking. Not a finished release.
+
+## Controls
+Desktop: WASD, mouse/arrow aim, hold/release left mouse or R to throw, Space jump, Q/E lateral dodge, Shift dodge, F catch, 1–3 select throw, Esc pause.
+Touch: left virtual stick, drag uncovered world to aim, hold/release Throw, Dodge, Catch, Jump, cycle throw.
+Gamepad: left/right sticks, RT throw, south jump, east dodge, west catch, north cycle, Start pause/resume. Full gamepad menu navigation not implemented.
+
+## Acceptance checks
+1. Each of the 3 courts loads, and every team size starts and finishes.
+2. A direct projectile contacts the capsule even while dodging; a narrow successful pass awards style only once and initiates slow motion.
+3. All throws rebound and expire; no permanent balls or blocked respawns.
+4. Empty-hand frontal catch returns a ball; rear contact still damages.
+5. Pad jump is higher than ordinary jump, and landing on a pad rebounds.
+6. Pause freezes match time; backgrounding pauses; re-entering works.
+7. On iPhone landscape and portrait, verify independent simultaneous stick/aim/action touches, safe area layout, charge cancel, and orientation changes.
+8. Watch 5 full matches for bot cover stalls, camera clipping and FPS. Tune only after this test.
+
+## Deliberate scope
+The GitHub repository is public, whereas the shared SLU Web Shell 1.3.0 is private and unlicensed for public distribution. No private implementation or dependency is copied here. Use the documented shell generator with Three and arena-combat,party-multiplayer frames in a private integration checkout; wire the createMatch/step/events interface at gameplay handoff, and replace menu/input scaffolding with shared production services. The simulation must remain independent of renderer and shell. Do not embed private repository tokens.
+
+Network play requires an authoritative match clock, input and event replication, and a design decision about global versus local focus time. The prototype's time scaling is offline only.
