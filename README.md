@@ -1,0 +1,16 @@
+# NEAR MISS
+
+Original third-person arcade dodgeball: trampoline movement, precise evasions, cinematic focus and counterthrows. Offline first, competitive online later.
+
+Repository is public; the private SLU Web Shell is not vendored or required for the public build. The game uses an independent Three.js/Vite implementation, with a renderer-independent simulation and shell-compatible lifecycle planned. No SNOWBALLZ code or assets.
+
+## Run
+
+```sh
+npm install
+npm run dev -- --host 0.0.0.0
+npm test
+npm run build
+```
+
+Prototype 02 is in development. See `docs/PLAYTEST.md` for controls, known gaps and acceptance checks.
