@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {createMatch,step,throwBall,evade,jump,catchBall,feint,STEP} from '../src/sim.mjs';
+import {createMatch,step,throwBall,evade,jump,catchBall,feint,threatInfo,clearSight,STEP} from '../src/sim.mjs';
 test('deterministic fixed-step simulation',()=>{const a=createMatch(),b=createMatch();for(let i=0;i<1200;i++){step(a,{forward:1});step(b,{forward:1})}assert.deepEqual(a,b)});
 test('launch inherits movement, consumes ball and respects cooldown',()=>{const s=createMatch();s.player.vx=4;assert(throwBall(s,s.player));assert(s.balls[0].vx>0);assert(!s.player.hold);assert(!throwBall(s,s.player))});
 test('evade costs focus and cannot be spammed',()=>{const s=createMatch();assert(evade(s));assert.equal(s.focus,.75);assert(!evade(s));assert.equal(s.slow,0)});
@@ -15,3 +15,7 @@ test('backbend lowers the contact profile but does not grant invulnerability',()
 test('focus counter travels faster than ordinary ball in slowed world',()=>{const a=createMatch({drill:true}),b=createMatch({drill:true});a.slow=1;throwBall(a,a.player);throwBall(b,b.player);assert(a.balls[0].counter);assert(!b.balls[0].counter);assert.equal(a.stats.counters,1);assert(a.balls[0].vz>b.balls[0].vz);});
 test('drill spawns a hostile practice feed',()=>{const s=createMatch({size:1,drill:true});for(let i=0;i<230;i++)step(s);assert.equal(s.drillCount,1);assert(s.balls.some(b=>b.owner===-1&&b.team===1))});
 test('catch cannot convert a ball while already holding one',()=>{const s=createMatch({size:1,drill:true});const p=s.player;p.catch=.2;s.balls.push({id:99,x:p.x,y:.8,z:p.z+.2,vx:0,vy:0,vz:-1,life:1,team:1,owner:1,kind:0,spin:0,bounces:0,seen:false,near:null});step(s);assert.equal(p.hp,2);assert.equal(s.stats.catches,0)});
+test('incoming threat reports direction and excludes receding balls',()=>{const s=createMatch({drill:true,size:1}),p=s.player;s.balls.push({x:p.x,y:1.4,z:p.z+8,vx:0,vy:2,vz:-24,life:1,team:1});assert.equal(threatInfo(s).side,'FRONT');s.balls[0].vz=24;assert.equal(threatInfo(s),null)});
+test('cover obstructs direct aim at body height but not aerial aim',()=>{const s=createMatch({map:0});assert(!clearSight(s,{x:-6,y:0,z:-5},{x:-6,y:0,z:5}));assert(clearSight(s,{x:-6,y:3,z:-5},{x:-6,y:3,z:5}))});
+test('counter clock returns to normal when focus expires',()=>{const a=createMatch({drill:true,size:1});a.slow=1;throwBall(a,a.player);a.slow=0;const b=a.balls[0],z=b.z,v=b.vz;step(a);assert(Math.abs(b.z-z-v*STEP)<1e-8)});
+test('catch returns the ball in a frontal encounter',()=>{const s=createMatch({size:1,drill:true});const p=s.player;p.hold=false;p.reload=1;assert(catchBall(s));s.balls.push({id:99,x:p.x,y:.8,z:p.z+.45,vx:0,vy:0,vz:-15,life:1,team:1,owner:1,kind:0,spin:0,bounces:0,seen:false,near:null});step(s);assert(p.hold);assert.equal(p.hp,3);assert.equal(s.stats.catches,1)});

@@ -36,3 +36,6 @@ Network play requires an authoritative match clock, input and event replication,
 - Counterthrows during focus have 12% launch speed bonus and run at player time rather than world time. Perfect grade lasts 1.05s, other grades .8s.
 - Articulated elbows and knees, throw follow-through, backbend, air tucks, landing pose, collision-aware camera arm, focus roll/zoom, simple synthesized SFX. Reduced camera motion setting disables roll, zoom and shake, not mechanical slow time.
 - Remaining: actual rendered/browser validation, full audio controls, reliable high-level AI pathfinding, production animation and assets, multiplayer.
+
+## Automated browser gate (added, not yet verified in CI)
+Run `npm run build`, `npx playwright install chromium`, then `npm run test:browser`. Covers map selection, menu transitions, practice, keyboard feint, pause, emulated mobile controls and orientation. Emulation is not physical-device testing. Incoming direction indicator is an approximate linear forecast, not a guarantee (curves, ricochets, and movement change the outcome).

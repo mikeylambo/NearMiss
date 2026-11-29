@@ -16,12 +16,14 @@ export function createMatch({map=0,size=3,difficulty=1,seed=13,target=12,duratio
  map=Number.isInteger(map)&&MAPS[map]?map:0;difficulty=Number.isInteger(difficulty)?clamp(difficulty,0,2):1;
  const s={map:MAPS[map],mapIndex:map,drill:!!drill,drillTimer:1.8,drillCount:0,size:clamp(Math.round(size),1,4),difficulty:clamp(difficulty,0,2),seed:seed>>>0,score:[0,0],clock:duration,target,focus:1,slow:0,time:0,actors:[],balls:[],nextBall:1,events:[],stats:{throws:0,hits:0,dodges:0,catches:0,style:0,feints:0,counters:0,airDodges:0,perfect:0},ended:false};
  for(let t=0;t<2;t++)for(let i=0;i<s.size;i++)s.actors.push(actor(s,t,i,s.size));
- s.player=s.actors[Math.floor(s.size/2)];s.player.cd=0;return s
+ s.player=s.actors[Math.floor(s.size/2)];s.player.cd=0;if(s.drill){s.player.x=0;s.player.z=-3;s.actors.find(a=>a.team===1).z=s.map.d-3}return s
 }
 function emit(s,type,extra={}){s.events.push({type,...extra});if(s.events.length>128)s.events.shift()}
 function nearPad(s,a){return s.map.pads.some(([x,z])=>len(x-a.x,z-a.z)<2)}
 function active(a){return a.dead<=0}
-export function aimTarget(s,a,yaw=a.yaw){return s.actors.filter(b=>b.team!==a.team&&active(b)).map(b=>({b,d:len(b.x-a.x,b.z-a.z),error:Math.abs(angle(Math.atan2(b.x-a.x,b.z-a.z)-yaw))})).filter(o=>o.error<.22&&o.d<32).sort((x,y)=>x.error-y.error)[0]?.b||null}
+export function clearSight(s,a,b){for(const [x,z,w,d,h] of s.map.cover){const dx=b.x-a.x,dz=b.z-a.z;let lo=0,hi=1;for(const [p,v,c,half] of [[a.x,dx,x,w/2],[a.z,dz,z,d/2]]){if(Math.abs(v)<1e-8){if(Math.abs(p-c)>half){lo=2;break}}else{let t0=(c-half-p)/v,t1=(c+half-p)/v;if(t0>t1)[t0,t1]=[t1,t0];lo=Math.max(lo,t0);hi=Math.min(hi,t1)}}if(lo<=hi&&Math.min(a.y+1.25+(b.y-a.y)*lo,a.y+1.25+(b.y-a.y)*hi)<h)return false}return true}
+export function aimTarget(s,a,yaw=a.yaw){return s.actors.filter(b=>b.team!==a.team&&active(b)).map(b=>({b,d:len(b.x-a.x,b.z-a.z),error:Math.abs(angle(Math.atan2(b.x-a.x,b.z-a.z)-yaw))})).filter(o=>o.error<.22&&o.d<32&&clearSight(s,a,o.b)).sort((x,y)=>x.error-y.error)[0]?.b||null}
+export function threatInfo(s,a=s.player){let best=null;for(const b of s.balls){if(b.team===a.team||b.life<=0)continue;const vx=b.vx-a.vx,vz=b.vz-a.vz,dx=b.x-a.x,dz=b.z-a.z,v2=vx*vx+vz*vz;if(v2<1)continue;const t=-(dx*vx+dz*vz)/v2;if(t<0||t>.85)continue;const miss=Math.hypot(dx+vx*t,dz+vz*t),y=b.y+b.vy*t-5.1*t*t-a.y;if(miss>1.6||y<-.5||y>2.5)continue;const localSide=dx*Math.cos(a.yaw)-dz*Math.sin(a.yaw),front=dx*Math.sin(a.yaw)+dz*Math.cos(a.yaw);if(!best||t<best.time)best={time:t,miss,side:localSide>1?'LEFT':localSide<-1?'RIGHT':front<0?'REAR':'FRONT',height:y>1.4?'HIGH':y<.55?'LOW':'BODY'}}return best}
 export function throwBall(s,a,kind=0,target=null,pitch=0,charge=1){
  if(s.ended||!active(a)||!a.hold||a.cd>0||a.feint>0)return false;
  kind=clamp(kind|0,0,2);charge=clamp(charge,.55,1);
@@ -71,9 +73,9 @@ function bot(s,a,dt){
  let x=t.x-a.x,z=t.z-a.z,d=len(x,z)||1;a.yaw=Math.atan2(x,z);
  const threat=s.balls.find(b=>b.team!==a.team&&len(b.x-a.x,b.z-a.z)<4&&((a.x-b.x)*b.vx+(a.z-b.z)*b.vz)>0);
  if(threat&&random(s)<dt*(.5+s.difficulty*2)){evade(s,a,random(s)<.5?-1:1)}
- if(a.hold&&a.cd<=0&&d<28){const spread=(random(s)-.5)*[3,1.7,.6][s.difficulty];throwBall(s,a,random(s)<.22?1:0,{...t,x:t.x+spread,z:t.z+spread});a.cd=.7+random(s)*.8}
+ if(a.hold&&a.cd<=0&&d<28&&clearSight(s,a,t)){const spread=(random(s)-.5)*[3,1.7,.6][s.difficulty];throwBall(s,a,random(s)<.22?1:0,{...t,x:t.x+spread,z:t.z+spread});a.cd=.7+random(s)*.8}
  if(random(s)<dt*.22)jump(s,a);
- let drift=Math.sin(s.time*1.2+a.phase),advance=d>12?.8:d<6?-.7:.12;move(s,a,dt,(x*advance+z*drift*.8)/d,(z*advance-x*drift*.8)/d)
+ let drift=Math.sin(s.time*1.2+a.phase),advance=d>12?.8:d<6?-.7:.12;if(!clearSight(s,a,t)){advance=.35;drift=a.id%2?1:-1;}move(s,a,dt,(x*advance+z*drift*.8)/d,(z*advance-x*drift*.8)/d)
 }
 // Relative swept collision against a vertical capsule. Closest point on the segment to the capsule's axis.
 function sweep(b0,b1,a){
@@ -108,6 +110,6 @@ export function step(s,input={},real=STEP){
  move(s,p,pt,Math.sin(p.yaw)*f+Math.cos(p.yaw)*r,Math.cos(p.yaw)*f-Math.sin(p.yaw)*r);
  for(const a of s.actors)if(a!==p){if(s.drill)move(s,a,dt,0,0);else bot(s,a,dt)}
  if(s.drill&&(s.drillTimer-=real)<=0){s.drillTimer=2.8;if(active(p)){const high=s.drillCount++%3===1;const dx=Math.sin(p.yaw),dz=Math.cos(p.yaw);let range=9;for(const [v,dir,bound] of [[p.x,dx,s.map.w],[p.z,dz,s.map.d]])if(Math.abs(dir)>.001)range=Math.min(range,(bound-.3-Math.sign(dir)*v)/Math.abs(dir));range=Math.max(.4,range);let x=p.x+dx*range,z=p.z+dz*range,y=p.y+(high?1.65:1.05)+.45;s.balls.push({id:s.nextBall++,x,y,z,vx:-dx*23,vy:.9,vz:-dz*23,team:1,owner:-1,kind:0,spin:0,bounces:0,life:1.6,near:null,seen:false});emit(s,'drill',{high})}}
- for(const b of s.balls)ballStep(s,b,b.counter?real*.78:dt);s.balls=s.balls.filter(b=>b.life>0);
+ for(const b of s.balls)ballStep(s,b,b.counter&&s.slow>0?real*.78:dt);s.balls=s.balls.filter(b=>b.life>0);
  if(s.clock<=0||(!s.drill&&s.score.some(n=>n>=s.target))){s.ended=true;emit(s,'end')}
 }
