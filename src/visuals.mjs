@@ -1,0 +1,131 @@
+// NEAR MISS / kinetic athletics. All geometry and materials are original procedural assets.
+export const COURT_LOOKS=[
+ {name:'LAUNCH COURT',code:'01 / INDOOR',sky:0x131e34,fog:0x131e34,floor:0x26394c,steel:0x223447,trim:0x869bad,accent:0x80d9f0,light:0xdbeaff,ground:0x101a2b,architecture:'vault'},
+ {name:'SWITCHYARD',code:'02 / INDUSTRIAL',sky:0x302d3e,fog:0x302d3e,floor:0x343a48,steel:0x34364a,trim:0x908c9c,accent:0xf5ad68,light:0xffd9bc,ground:0x181c28,architecture:'yard'},
+ {name:'SKYLINE',code:'03 / ROOFTOP',sky:0x182e42,fog:0x182e42,floor:0x243e46,steel:0x243849,trim:0x91aab4,accent:0x87f2d4,light:0xb8edff,ground:0x10242d,architecture:'sky'}
+];
+export const THROW_LOOKS=[
+ {name:'DRIVE',length:1.75,spin:10},{name:'CURVE',length:1.35,spin:22},{name:'SKIP',length:1.15,spin:16},{name:'LOB',length:.85,spin:6},{name:'BANK',length:1.8,spin:13}
+];
+export function effectEnvelope(age,life){const t=Math.max(0,Math.min(1,age/life));return {alpha:(1-t)**2,scale:.12+1.5*t}}
+export function trailLength(kind,speed,counter=false){return Math.min(3.1,Math.max(.12,(THROW_LOOKS[kind]||THROW_LOOKS[0]).length*speed/27*(counter?1.5:1)))}
+export function createVisuals(T,scene,arena,players,projectiles,colors,dark){
+ const geo={
+  box:new T.BoxGeometry(1,1,1),sphere:new T.SphereGeometry(1,16,12),low:new T.IcosahedronGeometry(1,1),
+  cylinder:new T.CylinderGeometry(1,1,1,20),taper:new T.CylinderGeometry(.76,1,1,12),
+  ring:new T.TorusGeometry(1,.035,6,32),capsule:new T.CapsuleGeometry(.5,1,4,10)
+ };
+ const materials=new Map(),matrix=new T.Matrix4(),temp=new T.Object3D();
+ function mat(color,em=0,metal=.16){const k=[color,em,metal].join('/');if(!materials.has(k))materials.set(k,new T.MeshStandardMaterial({color,emissive:color,emissiveIntensity:em,metalness:metal,roughness:.63}));return materials.get(k)}
+ function part(parent,kind,color,x,y,z,sx,sy,sz,em=0,metal=.16){
+  const o=new T.Mesh(geo[kind],mat(color,em,metal));o.position.set(x,y,z);o.scale.set(sx,sy,sz);parent.add(o);return o
+ }
+ const box=(p,c,x,y,z,w,h,d,em=0)=>part(p,'box',c,x,y,z,w,h,d,em);
+ function group(p,x=0,y=0,z=0){const g=new T.Group();g.position.set(x,y,z);p.add(g);return g}
+ function batch(parent,items){
+  const groups=new Map();for(const i of items){const k=[i[0],i[1],i[8]||0].join('/');if(!groups.has(k))groups.set(k,[]);groups.get(k).push(i)}
+  for(const entries of groups.values()){const [kind,c,,,,,,,em]=entries[0],inst=new T.InstancedMesh(geo[kind],mat(c,em||0),entries.length);
+   entries.forEach(([, ,x,y,z,w,h,d, ,rx=0,ry=0,rz=0],i)=>{temp.position.set(x,y,z);temp.scale.set(w,h,d);temp.rotation.set(rx,ry,rz);temp.updateMatrix();inst.setMatrixAt(i,temp.matrix)});inst.instanceMatrix.needsUpdate=true;inst.computeBoundingSphere();parent.add(inst)}
+ }
+ function clearCourt(){for(const o of arena.children)if(o.isInstancedMesh)o.dispose();arena.clear()}
+ function makeCourt(map,index){
+  clearCourt();const l=COURT_LOOKS[index]||COURT_LOOKS[0];scene.background=new T.Color(l.sky);scene.fog=new T.Fog(l.fog,40,115);
+  const items=[],B=(c,x,y,z,w,h,d,em=0,rx=0,ry=0,rz=0)=>items.push(['box',c,x,y,z,w,h,d,em,rx,ry,rz]);
+  const R=(c,x,y,z,r,em=0)=>items.push(['ring',c,x,y,z,r,r,r,em,-Math.PI/2,0,0]);
+  B(l.ground,0,-.65,0,map.w*2+22,.6,map.d*2+24);
+  B(l.floor,0,-.22,0,map.w*2,.4,map.d*2);
+  // Court markings, broad dark lanes, and a clean central target graphic.
+  for(const x of [-.67,0,.67])B(l.steel,x*map.w,.002,0,.11,.014,map.d*2-1);
+  for(const side of [-1,1]){const c=colors[side>0?1:0];B(l.trim,0,.013,side*(map.d-2),map.w*2-1,.025,.065);B(c,0,.018,side*(map.d-3.1),map.w*2-2,.025,.095,.32);B(l.steel,side*(map.w-.6),.012,0,.8,.025,map.d*2-1);B(l.accent,side*(map.w-1.1),.02,0,.04,.025,map.d*2-2,.22)}
+  B(l.trim,0,.025,0,map.w*2,.025,.085);R(l.trim,0,.03,0,2.7,.13);R(l.accent,0,.035,0,3.15,.3);
+  for(const [x,z] of map.pads){B(l.steel,x,.018,z,4.15,.035,4.15);B(0x111d2c,x,.041,z,3.8,.018,3.8);R(l.accent,x,.062,z,1.78,.6);R(l.trim,x,.064,z,1.23,.1);
+   for(let k=0;k<4;k++){const th=k*Math.PI/2;B(l.accent,x+Math.sin(th)*1.91,.075,z+Math.cos(th)*1.91,.48,.022,.10,.7,0,th)}
+   for(let i=-1.4;i<=1.4;i+=.7){B(l.steel,x+i,.061,z,.018,.008,3.25);B(l.steel,x,.062,z+i,3.25,.008,.018)}
+  }
+  // Collidable cover dimensions exactly match the simulation. Insets do not extend the footprint.
+  for(const [x,z,w,d,h] of map.cover){B(l.steel,x,h/2,z,w,h,d);B(l.trim,x,h-.09,z,w,.18,d);B(l.accent,x,h*.66,z-d/2+.013,w*.72,.055,.027,.5);B(l.accent,x,h*.66,z+d/2-.013,w*.72,.055,.027,.5);for(const side of [-1,1])B(l.trim,x+side*(w/2-.05),h*.35,z,.10,h*.54,d*.84)}
+  // Low arena rails are presentation only; ball collision uses the existing full-height boundary plane.
+  for(const side of [-1,1]){const c=colors[side>0?1:0];
+   B(l.steel,side*(map.w+.2),.67,0,.4,1.34,map.d*2);B(l.trim,side*(map.w+.2),1.36,0,.44,.06,map.d*2);B(l.steel,0,.67,side*(map.d+.2),map.w*2+.8,1.34,.4);B(c,0,1.36,side*(map.d+.2),map.w*2+.8,.06,.44,.45);
+   for(let z=-map.d+1;z<=map.d-1;z+=3.6){B(l.trim,side*(map.w+.44),.75,z,.10,1.5,.12);B(l.accent,side*(map.w+.47),1.45,z,.13,.07,.22,.55)}
+   if(l.architecture==='vault'){
+    for(let z=-map.d-4;z<=map.d+4;z+=7){B(l.steel,side*(map.w+5),6,z,.9,12,.9);B(l.trim,side*(map.w+4),10.8,z,.28,.35,2.5);B(l.accent,side*(map.w+4),10.5,z,.24,.10,2.3,.7)}
+    for(let tier=0;tier<4;tier++)B(l.steel,side*(map.w+2.5+tier*1.05),.45+tier*.65,0,1,.55,map.d*2+2);
+   }else if(l.architecture==='yard'){
+    for(let i=0;i<6;i++){let z=-map.d+2+i*(map.d*2-4)/5;B(l.steel,side*(map.w+5),2.1,z,5,4.2,3.3);B(l.trim,side*(map.w+2.46),2.1,z,.1,3.6,2.8);B(l.accent,side*(map.w+2.4),3.8,z,.06,.09,2.4,.35);B(l.steel,side*(map.w+8),6.5,z,.5,13,.5)}
+   }else{
+    for(let i=0;i<9;i++){let z=-map.d-8+i*7,h=8+(i*7+(side+1)*3)%19;B(l.steel,side*(map.w+9),h/2-8,z,5,h,5);for(let j=0;j<4;j++)B(l.accent,side*(map.w+6.47),h-9-j*1.8,z,.035,.09,3.3,.3)}
+    B(l.steel,side*(map.w+3),-2,0,2,4,map.d*2+4);
+   }
+  }
+  if(l.architecture==='vault')for(let z=-map.d-4;z<=map.d+4;z+=7){B(l.steel,0,12,z,map.w*2+11,.7,.72);B(l.accent,0,11.57,z,map.w*2+5,.09,.18,.6)}
+  if(l.architecture==='yard')for(const side of [-1,1]){B(l.trim,0,9,side*(map.d+6),map.w*2+14,.5,.6);B(l.accent,0,8.65,side*(map.d+6),map.w*2+10,.08,.2,.6)}
+  if(l.architecture==='sky')for(const side of [-1,1])for(let x=-map.w-10;x<=map.w+10;x+=7){const height=8+Math.abs(x*3%17);B(l.steel,x,height/2-6,side*(map.d+12),4,height,5);B(l.accent,x,height-6,side*(map.d+12),4,.07,.1,.3)}
+  batch(arena,items);return l
+ }
+ function limb(parent,x,y,z,c,base,length,width){
+  const g=group(parent,x,y,z);part(g,'sphere',base,0,0,0,width*.56,width*.56,width*.56);
+  part(g,'taper',c,0,-length*.47,0,width*.51,length*.88,width*.50);
+  part(g,'cylinder',base,0,-length*.82,0,width*.47,length*.14,width*.47);
+  return g
+ }
+ function model(a){
+  const root=group(players),body=group(root),c=colors[a.team],base=dark[a.team],white=0xdde7ec,ink=0x111b2a;
+  // Fitted athletic suit, tapered torso, shoulder guards and segmented boots.
+  part(body,'sphere',base,0,.83,0,.29,.19,.19);
+  const torso=part(body,'taper',base,0,1.10,0,.32,.62,.19);torso.rotation.z=Math.PI;
+  part(body,'sphere',c,0,1.31,.015,.32,.16,.20,.12);
+  box(body,white,0,1.28,.192,.24,.045,.028);box(body,c,0,1.14,.194,.07,.19,.025,.25);
+  part(body,'cylinder',ink,0,1.43,0,.115,.14,.115);
+  const head=part(body,'sphere',white,0,1.66,0,.23,.255,.22);
+  part(body,'sphere',ink,0,1.65,.09,.218,.153,.168);box(body,c,0,1.66,.248,.27,.048,.035,.5);
+  part(body,'sphere',base,-.19,1.64,0,.064,.13,.09);part(body,'sphere',base,.19,1.64,0,.064,.13,.09);
+  const legs=[limb(body,-.16,.80,0,base,ink,.36,.225),limb(body,.16,.80,0,base,ink,.36,.225)];
+  const knees=legs.map(l=>limb(l,0,-.35,0,base,c,.32,.19));
+  for(const leg of knees){part(leg,'sphere',white,0,-.31,.075,.12,.09,.21);box(leg,ink,0,-.37,.075,.22,.045,.36);box(leg,c,0,-.23,.08,.13,.16,.08,.1)}
+  const arms=[limb(body,-.34,1.35,0,c,base,.28,.19),limb(body,.34,1.35,0,c,base,.28,.19)];
+  const elbows=arms.map(l=>limb(l,0,-.27,0,base,white,.23,.155));
+  for(const e of elbows)part(e,'sphere',ink,0,-.24,0,.088,.10,.088);
+  const ball=group(elbows[1],0,-.29,.08);part(ball,'sphere',c,0,0,0,.23,.23,.23,.35);const seam=part(ball,'ring',white,0,0,0,.232,.232,.232,.1);seam.rotation.y=Math.PI/2;
+  const ring=part(root,'ring',c,0,.035,0,.48,.48,.48,.35);ring.rotation.x=-Math.PI/2;
+  const shadow=part(root,'cylinder',0x101926,0,.016,0,.36,.009,.27);
+  return {root,body,head,torso,legs,knees,arms,elbows,ball,ring,shadow,base}
+ }
+ function updateAthlete(m,a,pose,time){
+  m.root.visible=a.dead<=0&&!a.eliminated;m.root.position.set(a.x,a.y,a.z);m.root.rotation.y=a.yaw;
+  m.body.rotation.set(pose.arch,pose.twist,pose.lean);m.body.position.y=pose.drop;
+  for(let j=0;j<2;j++){m.legs[j].rotation.x=pose.legs[j];m.knees[j].rotation.x=pose.knees[j];m.arms[j].rotation.x=pose.arms[j];m.arms[j].rotation.z=pose.spread[j];m.elbows[j].rotation.x=pose.elbows[j]}
+  m.ball.visible=a.hold;m.ball.rotation.z=time*2;m.torso.material=mat(a.flash>0?0xffffff:m.base,a.flash>0?.25:0);m.ring.position.y=-a.y+.035;m.shadow.position.y=-a.y+.016;const k=1+Math.min(1,a.y*.12);m.ring.scale.set(.48*k,.48*k,.48*k);
+ }
+ function projectile(b){
+  const g=group(projectiles),orb=group(g),c=colors[b.team]??0xffffff;
+  part(orb,'sphere',c,0,0,0,.22,.22,.22,.7);part(orb,'ring',0xe7f4ff,0,0,0,.222,.222,.222,.25);
+  const stripe=part(orb,'ring',c,0,0,0,.226,.226,.226,.85);stripe.rotation.y=Math.PI/2;
+  const trail=part(g,'cylinder',c,0,0,0,.035,1,.035,.65);
+  const core=part(g,'cylinder',0xe7f4ff,0,0,0,.014,1,.014,.8);
+  return {g,orb,trail,core}
+ }
+ const v=new T.Vector3(),up=new T.Vector3(0,1,0);
+ function updateProjectile(m,b,time){
+  m.g.position.set(b.x,b.y,b.z);v.set(b.vx,b.vy,b.vz);const length=trailLength(b.kind,v.length(),b.counter);if(v.lengthSq()<1e-8)v.set(0,1,0);else v.normalize();
+  for(const [o,f] of [[m.trail,1],[m.core,.65]]){o.position.copy(v).multiplyScalar(-length*f/2-.19);o.scale.y=length*f;o.quaternion.setFromUnitVectors(up,v)}
+  m.orb.rotation.set(time*(THROW_LOOKS[b.kind]?.spin||10),time*(b.spin||0)*8,b.spin||0);
+ }
+ // One pooled point cloud + a bounded ring pool, no allocations per particle frame.
+ const count=160,positions=new Float32Array(count*3),rgb=new Float32Array(count*3),particleGeo=new T.BufferGeometry(),particles=Array.from({length:count},()=>({life:0,x:0,y:0,z:0,vx:0,vy:0,vz:0,r:0,g:0,b:0,total:1}));
+ particleGeo.setAttribute('position',new T.BufferAttribute(positions,3).setUsage(T.DynamicDrawUsage));particleGeo.setAttribute('color',new T.BufferAttribute(rgb,3).setUsage(T.DynamicDrawUsage));
+ const points=new T.Points(particleGeo,new T.PointsMaterial({size:.11,vertexColors:true,transparent:true,opacity:.9,depthWrite:false,blending:T.AdditiveBlending}));points.frustumCulled=false;scene.add(points);
+ const rings=Array.from({length:12},()=>{const o=new T.Mesh(geo.ring,new T.MeshBasicMaterial({color:0xffffff,transparent:true,depthWrite:false,opacity:0,blending:T.AdditiveBlending}));o.visible=false;scene.add(o);return {o,age:0,life:0}});
+ let cursor=0,ringCursor=0;
+ function resetEffects(){for(const p of particles)p.life=0;for(const r of rings){r.life=0;r.o.visible=false}particleGeo.setDrawRange(0,0)}
+ function burst(type,e,reduced=false){
+  if(!Number.isFinite(e.x)||!Number.isFinite(e.y)||!Number.isFinite(e.z))return;
+  const c=new T.Color(type==='damage'?0xff657c:type==='near'?0x85edff:type==='catch'?0x8ef8bf:type==='bounce'?0xa4bbd4:0xffe5a0),n=reduced?5:type==='hit'?22:type==='near'?15:10;
+  for(let i=0;i<n;i++){const p=particles[cursor++%count],a=i*2.39996+cursor*.23,vy=.8+(i%4)*.65,speed=1.8+(i%5)*.7;Object.assign(p,{x:e.x,y:e.y,z:e.z,vx:Math.cos(a)*speed,vy,vz:Math.sin(a)*speed,life:.32+(i%4)*.06,total:.32+(i%4)*.06,r:c.r,g:c.g,b:c.b})}
+  if(!reduced){const r=rings[ringCursor++%rings.length];r.age=0;r.life=.42;r.o.position.set(e.x,e.y,e.z);r.o.rotation.set(type==='bounce'?-Math.PI/2:0,0,0);r.o.material.color.copy(c);r.o.visible=true}
+ }
+ function updateEffects(dt){let n=0;for(const p of particles){if(p.life<=0)continue;p.life-=dt;if(p.life<=0)continue;p.x+=p.vx*dt;p.y+=p.vy*dt;p.z+=p.vz*dt;p.vy-=5*dt;const alpha=p.life/p.total;positions.set([p.x,p.y,p.z],n*3);rgb.set([p.r*alpha,p.g*alpha,p.b*alpha],n*3);n++}particleGeo.setDrawRange(0,n);particleGeo.attributes.position.needsUpdate=true;particleGeo.attributes.color.needsUpdate=true;
+  for(const r of rings){if(!r.o.visible)continue;r.age+=dt;if(r.age>=r.life){r.o.visible=false;continue}const f=effectEnvelope(r.age,r.life);r.o.material.opacity=f.alpha*.8;r.o.scale.setScalar(f.scale)}
+ }
+ return {makeCourt,model,updateAthlete,projectile,updateProjectile,burst,updateEffects,resetEffects}
+}

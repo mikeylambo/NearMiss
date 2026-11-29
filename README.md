@@ -18,3 +18,5 @@ Prototype 04 adds five differentiated throws, controllable curve spin, precision
 Prototype 05 introduces selectable tactical rivals, delayed reactions, visible windups and cover routing. See the playtest notes for tuning limitations.
 
 Prototype 06 adds six game modes, local rival-circuit progression and persistent match records.
+
+Prototype 07: Season Zero procedural sports look, distinct courts, athlete silhouettes, spin/trail effects and a broadcast interface.

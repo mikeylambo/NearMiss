@@ -39,3 +39,5 @@ test('mode setup and circuit unlock flow',async({page})=>{
  await page.locator('#gameMode').selectOption('circuit');
  await expect(page.locator('#stage option').nth(1)).toBeEnabled();
 });
+
+test('season zero visual identity loads without exceptions',async({page})=>{const errors=[];page.on('pageerror',e=>errors.push(e.message));await page.goto('/');await expect(page.locator('.brand img')).toBeVisible();await expect(page.locator('.brand img')).toHaveJSProperty('complete',true);for(let map=0;map<3;map++){await page.locator('#map').selectOption(String(map));await page.locator('#start').click();await expect(page.locator('#courtName')).toHaveText(['LAUNCH COURT','SWITCHYARD','SKYLINE'][map]);await page.keyboard.press('Escape');await page.locator('#menu').click()}expect(errors).toEqual([])});
