@@ -2,3 +2,5 @@
 .focus-time{height:3px;margin:3px;background:#152637}.focus-time i{height:100%;width:0;display:block;background:#fff2a6}#practice{border-color:#64c5dc;color:#b7edff}@media(pointer:coarse) and (max-width:540px){.actions{grid-template-columns:repeat(2,54px)}.actions button{padding:9px 2px;font-size:9px}#stick{width:94px;height:94px;left:12px}.bottom{width:28vw;font-size:10px}}
 
 #threat{position:absolute;top:60%;left:50%;transform:translateX(-50%);font-size:10px;letter-spacing:.18em;font-weight:900;color:#ffd39a;text-shadow:0 2px 4px #000;white-space:nowrap}#threat.urgent{color:#ff7286;font-size:12px}
+
+#charge.perfect{background:#fff2a6;box-shadow:0 0 8px #fff2a6}#releaseHint{height:13px;font-size:9px;letter-spacing:.1em;color:#ffdf85}.actions [data-act=spin]{grid-column:span 2;padding:7px 3px}

@@ -13,4 +13,4 @@ npm test
 npm run build
 ```
 
-Prototype 03 adds the Reflex Lab, backbend, feints, articulated poses and focus counterthrows. Browser automation is configured; see the Actions tab for execution status. See `docs/PLAYTEST.md` for controls, known gaps and acceptance checks.
+Prototype 04 adds five differentiated throws, controllable curve spin, precision releases, air spikes, shared trajectory preview and swept arena ricochet physics. Browser automation is configured; see the Actions tab for execution status. See `docs/PLAYTEST.md` for controls, known gaps and acceptance checks.

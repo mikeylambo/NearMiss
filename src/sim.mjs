@@ -5,7 +5,14 @@ export const MAPS=[
  {name:'Switchyard',w:15,d:20,pads:[[-9,-12],[9,12],[0,-6],[0,6],[9,-12],[-9,12]],cover:[[-7,3,3,2,2],[7,-3,3,2,2],[0,0,2,2,1.4]],floor:0x37364b},
  {name:'Skyline',w:12,d:23,pads:[[0,-13],[0,13],[-7,0],[7,0]],cover:[[-5,-5,2,5,1.5],[5,5,2,5,1.5]],floor:0x263e39}
 ];
-export const THROWS=['Drive','Curve','Skip'];
+export const THROW_SPECS=[
+ {name:'Drive',speed:29,gravity:10.2,spin:0,floor:.53,wall:.74,drag:.13,limit:3,reload:1.65},
+ {name:'Curve',speed:24,gravity:10.2,spin:1.05,floor:.60,wall:.76,drag:.18,limit:4,reload:1.8},
+ {name:'Skip',speed:26,gravity:10.2,spin:0,floor:.88,wall:.78,drag:.10,limit:5,reload:1.8},
+ {name:'Lob',speed:17,gravity:10.2,spin:0,floor:.70,wall:.73,drag:.08,limit:3,reload:1.65},
+ {name:'Bank',speed:27,gravity:10.2,spin:0,floor:.59,wall:.96,drag:.09,limit:6,reload:1.95}
+];
+export const THROWS=THROW_SPECS.map(t=>t.name);
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const len=(x,z)=>Math.hypot(x,z);
 const norm=(x,z)=>{const d=len(x,z)||1;return [x/d,z/d]};
@@ -14,7 +21,7 @@ function random(s){s.seed=(Math.imul(s.seed,1664525)+1013904223)>>>0;return s.se
 function actor(s,team,i,n){return {id:team*n+i,team,x:(i-(n-1)/2)*4,z:(team?1:-1)*(s.map.d-5),y:0,vx:0,vy:0,vz:0,yaw:team?Math.PI:0,hp:3,hold:true,reload:0,cd:.6+i*.25,evade:0,catch:0,dead:0,flash:0,phase:i*2+team,spawn:0,dir:1,dodgeMode:'side',dodgeLock:0,release:0,feint:0,feintLock:0,airDodge:false,chargePose:0,catchPose:0,land:0}}
 export function createMatch({map=0,size=3,difficulty=1,seed=13,target=12,duration=180,drill=false}={}){
  map=Number.isInteger(map)&&MAPS[map]?map:0;difficulty=Number.isInteger(difficulty)?clamp(difficulty,0,2):1;
- const s={map:MAPS[map],mapIndex:map,drill:!!drill,drillTimer:1.8,drillCount:0,size:clamp(Math.round(size),1,4),difficulty:clamp(difficulty,0,2),seed:seed>>>0,score:[0,0],clock:duration,target,focus:1,slow:0,time:0,actors:[],balls:[],nextBall:1,events:[],stats:{throws:0,hits:0,dodges:0,catches:0,style:0,feints:0,counters:0,airDodges:0,perfect:0},ended:false};
+ const s={map:MAPS[map],mapIndex:map,drill:!!drill,drillTimer:1.8,drillCount:0,size:clamp(Math.round(size),1,4),difficulty:clamp(difficulty,0,2),seed:seed>>>0,score:[0,0],clock:duration,target,focus:1,slow:0,time:0,actors:[],balls:[],nextBall:1,events:[],stats:{throws:0,hits:0,dodges:0,catches:0,style:0,feints:0,counters:0,airDodges:0,perfect:0,bankHits:0,airHits:0,perfectReleases:0},ended:false};
  for(let t=0;t<2;t++)for(let i=0;i<s.size;i++)s.actors.push(actor(s,t,i,s.size));
  s.player=s.actors[Math.floor(s.size/2)];s.player.cd=0;if(s.drill){s.player.x=0;s.player.z=-3;s.actors.find(a=>a.team===1).z=s.map.d-3}return s
 }
@@ -24,16 +31,27 @@ function active(a){return a.dead<=0}
 export function clearSight(s,a,b){for(const [x,z,w,d,h] of s.map.cover){const dx=b.x-a.x,dz=b.z-a.z;let lo=0,hi=1;for(const [p,v,c,half] of [[a.x,dx,x,w/2],[a.z,dz,z,d/2]]){if(Math.abs(v)<1e-8){if(Math.abs(p-c)>half){lo=2;break}}else{let t0=(c-half-p)/v,t1=(c+half-p)/v;if(t0>t1)[t0,t1]=[t1,t0];lo=Math.max(lo,t0);hi=Math.min(hi,t1)}}if(lo<=hi&&Math.min(a.y+1.25+(b.y-a.y)*lo,a.y+1.25+(b.y-a.y)*hi)<h)return false}return true}
 export function aimTarget(s,a,yaw=a.yaw){return s.actors.filter(b=>b.team!==a.team&&active(b)).map(b=>({b,d:len(b.x-a.x,b.z-a.z),error:Math.abs(angle(Math.atan2(b.x-a.x,b.z-a.z)-yaw))})).filter(o=>o.error<.22&&o.d<32&&clearSight(s,a,o.b)).sort((x,y)=>x.error-y.error)[0]?.b||null}
 export function threatInfo(s,a=s.player){let best=null;for(const b of s.balls){if(b.team===a.team||b.life<=0)continue;const vx=b.vx-a.vx,vz=b.vz-a.vz,dx=b.x-a.x,dz=b.z-a.z,v2=vx*vx+vz*vz;if(v2<1)continue;const t=-(dx*vx+dz*vz)/v2;if(t<0||t>.85)continue;const miss=Math.hypot(dx+vx*t,dz+vz*t),y=b.y+b.vy*t-5.1*t*t-a.y;if(miss>1.6||y<-.5||y>2.5)continue;const localSide=dx*Math.cos(a.yaw)-dz*Math.sin(a.yaw),front=dx*Math.sin(a.yaw)+dz*Math.cos(a.yaw);if(!best||t<best.time)best={time:t,miss,side:localSide>1?'LEFT':localSide<-1?'RIGHT':front<0?'REAR':'FRONT',height:y>1.4?'HIGH':y<.55?'LOW':'BODY'}}return best}
-export function throwBall(s,a,kind=0,target=null,pitch=0,charge=1){
+// Shared, side-effect-free release calculation for live projectiles and trajectory previews.
+export function chargePower(seconds){return .60+.40*clamp(seconds/.6,0,1)}
+export function launchState(s,a,kind=0,target=null,pitch=0,charge=1,spinDir=1,precision=false){
+ kind=clamp(kind|0,0,THROW_SPECS.length-1);charge=clamp(charge,.55,1);
+ const spec=THROW_SPECS[kind],counter=a===s.player&&s.slow>0,air=a.y>.25;
+ let speed=spec.speed*charge*(counter?1.12:1)*(precision?1.07:1),dx=Math.sin(a.yaw),dz=Math.cos(a.yaw);
+ let x=a.x+dx*.65,z=a.z+dz*.65,y=a.y+1.25,vy=2+pitch*speed;
+ // Curve and bank are free-aim skill shots. Skip assists horizontal direction only.
+ if(target&&kind!==1&&kind!==4){let t=clamp(len(target.x-x,target.z-z)/speed,.1,2.2);[dx,dz]=norm(target.x+target.vx*t*.65-x,target.z+target.vz*t*.65-z);vy=(target.y+1-y)/t+spec.gravity*.5*t}
+ if(kind===2)vy=-4.4+pitch*4;
+ if(kind===3)vy=Math.max(vy,8.5+pitch*8);
+ // A downward aerial drive is a spike, not a separate move slot.
+ const spike=kind===0&&air&&pitch<-.22;if(spike){vy=Math.min(-3,pitch*speed);speed*=1.1}
+ return {x,y,z,vx:dx*speed+a.vx*.24,vy,vz:dz*speed+a.vz*.24,team:a.team,owner:a.id,kind,spin:kind===1?(spinDir<0?-1:1)*spec.spin*(.65+.35*charge):0,bounces:0,wallBounces:0,life:5,near:null,seen:false,counter,air,spike,precision};
+}
+export function throwBall(s,a,kind=0,target=null,pitch=0,charge=1,spinDir=1,precision=false){
  if(s.ended||!active(a)||!a.hold||a.cd>0||a.feint>0)return false;
- kind=clamp(kind|0,0,2);charge=clamp(charge,.55,1);
- const counter=a===s.player&&s.slow>0;
- let speed=[26,22,24][kind]*charge*(counter?1.12:1),dx=Math.sin(a.yaw),dz=Math.cos(a.yaw),x=a.x+dx*.65,z=a.z+dz*.65,y=a.y+1.25,vy=2+pitch*speed;
- if(target){let t=clamp(len(target.x-x,target.z-z)/speed,.1,1.6);[dx,dz]=norm(target.x+target.vx*t*.65-x,target.z+target.vz*t*.65-z);vy=(target.y+1-y)/t+5.1*t}
- if(kind===2)vy=-4.4;
- s.balls.push({id:s.nextBall++,x,y,z,vx:dx*speed+a.vx*.24,vy,vz:dz*speed+a.vz*.24,team:a.team,owner:a.id,kind,spin:kind===1?a.dir*.8:0,bounces:0,life:5,near:null,seen:false,counter});
- a.release=.28;a.chargePose=0;a.hold=false;a.reload=a===s.player?1.65:2.2+random(s)*1.1;a.cd=.32;
- if(a===s.player){s.stats.throws++;if(counter)s.stats.counters++;emit(s,'throw',{focus:counter,air:a.y>.25})}return true
+ const b=launchState(s,a,kind,target,pitch,charge,spinDir,precision),spec=THROW_SPECS[b.kind];
+ s.balls.push({...b,id:s.nextBall++});
+ a.release=.28;a.chargePose=0;a.hold=false;a.reload=a===s.player?spec.reload:2.2+random(s)*1.1;a.cd=.32;
+ if(a===s.player){s.stats.throws++;if(b.counter)s.stats.counters++;if(precision)s.stats.perfectReleases++;emit(s,'throw',{focus:b.counter,air:b.air,spike:b.spike,precision})}return true
 }
 export function evade(s,a=s.player,dir=1,mode='side'){
  if(s.ended||!active(a)||a.evade>0||a.dodgeLock>0||(a.y>.15&&a.airDodge)||a===s.player&&s.focus<.25)return false;
@@ -87,25 +105,64 @@ function sweep(b0,b1,a){
  const t=(l+r)/2;return {d:Math.min(distance(t),distance(0),distance(1)),t}
 }
 function grade(s,b){if(b.seen||b.near===null)return;b.seen=true;const d=b.near;let label=d<.75?'PERFECT EVADE':d<1.05?'GRAZE':'CLOSE CALL';let points=d<.75?300:d<1.05?200:100;s.stats.dodges++;if(d<.75)s.stats.perfect++;s.stats.style+=points;s.focus=clamp(s.focus+.17,0,1);s.slow=Math.max(s.slow,d<.75?1.05:.8);emit(s,'near',{label,points,x:b.x,y:b.y,z:b.z})}
+// Swept sphere vs expanded obstacle box. Ground and side walls share the same earliest-contact solver.
+function boxContact(p,v,lo,hi,remaining){
+ let enter=0,exit=remaining,normal=null;
+ for(let i=0;i<3;i++){if(Math.abs(v[i])<1e-9){if(p[i]<lo[i]||p[i]>hi[i])return null;continue}
+ let n=v[i]>0?-1:1,t0=((n<0?lo[i]:hi[i])-p[i])/v[i],t1=((n<0?hi[i]:lo[i])-p[i])/v[i];
+ if(t0>=enter){enter=t0;normal=[0,0,0];normal[i]=n}
+ exit=Math.min(exit,t1);if(enter>exit)return null}
+ return normal&&enter>=0&&enter<=remaining?{time:enter,normal}:null
+}
+export function advanceBall(map,b,dt){
+ const spec=THROW_SPECS[b.kind]||THROW_SPECS[0],segments=[],r=.22;
+ b.life-=dt;if(b.life<=0)return segments;
+ const theta=(b.spin||0)*dt,c=Math.cos(theta),q=Math.sin(theta),vx=b.vx;
+ b.vx=vx*c+b.vz*q;b.vz=b.vz*c-vx*q;
+ b.vy-=spec.gravity*dt;
+ let remaining=dt;
+ for(let iter=0;iter<4&&remaining>1e-8;iter++){
+  const p=[b.x,b.y,b.z],v=[b.vx,b.vy,b.vz];let best=null;
+  const add=(time,normal,type)=>{if(time>=-1e-8&&time<=remaining&&(!best||time<best.time))best={time:Math.max(0,time),normal,type}};
+  if(v[1]<0)add((r-p[1])/v[1],[0,1,0],'floor');
+  for(const [i,bound] of [[0,map.w-r],[2,map.d-r]])if(Math.abs(v[i])>1e-8){const sign=Math.sign(v[i]),n=[0,0,0];n[i]=-sign;add((sign*bound-p[i])/v[i],n,'wall')}
+  for(const [x,z,w,d,h] of map.cover){
+   const lo=[x-w/2-r,-r,z-d/2-r],hi=[x+w/2+r,h+r,z+d/2+r];
+   const hit=boxContact(p,v,lo,hi,remaining);if(hit)add(hit.time,hit.normal,'cover');
+  }
+  const travel=best?best.time:remaining;
+  b.x+=b.vx*travel;b.y+=b.vy*travel;b.z+=b.vz*travel;remaining-=travel;
+  segments.push({from:{x:p[0],y:p[1],z:p[2]},to:{x:b.x,y:b.y,z:b.z},bounce:best?.type||null,wallBounces:b.wallBounces||0});
+  if(!best)break;
+  const [nx,ny,nz]=best.normal,dot=b.vx*nx+b.vy*ny+b.vz*nz,rest=ny?spec.floor:spec.wall;
+  if(dot<0){b.vx-=(1+rest)*dot*nx;b.vy-=(1+rest)*dot*ny;b.vz-=(1+rest)*dot*nz}
+  if(ny){b.vx*=1-spec.drag;b.vz*=1-spec.drag}else{b.wallBounces=(b.wallBounces||0)+1}
+  b.x+=nx*.0002;b.y+=ny*.0002;b.z+=nz*.0002;b.bounces=(b.bounces||0)+1;
+  if(b.bounces>spec.limit||Math.hypot(b.vx,b.vy,b.vz)<3){b.life=0;break}
+ }
+ return segments
+}
+export function predictTrajectory(s,a,kind=0,target=null,pitch=0,charge=1,spinDir=1,precision=false){
+ const b=launchState(s,a,kind,target,pitch,charge,spinDir,precision),points=[{x:b.x,y:b.y,z:b.z,bounce:null}];
+ for(let i=0;i<240&&b.life>0;i++){const segments=advanceBall(s.map,b,STEP);for(const seg of segments)if(seg.bounce)points.push({...seg.to,bounce:seg.bounce});if(i%6===5)points.push({x:b.x,y:b.y,z:b.z,bounce:null})}
+ return points
+}
 function ballStep(s,b,dt){
- b.life-=dt;if(b.life<=0){grade(s,b);return}
- let old={x:b.x,y:b.y,z:b.z},a=b.spin*dt,c=Math.cos(a),q=Math.sin(a),vx=b.vx;b.vx=vx*c-b.vz*q;b.vz=vx*q+b.vz*c;b.vy-=10.2*dt;b.x+=b.vx*dt;b.y+=b.vy*dt;b.z+=b.vz*dt;
- if(b.y<.22){b.y=.22;b.vy=-b.vy*(b.kind===2?.83:.63);b.vx*=.87;b.vz*=.87;b.bounces++;if(b.bounces>(b.kind===2?4:2))b.life=0}
- for(const [axis,max] of [['x',s.map.w],['z',s.map.d]])if(Math.abs(b[axis])>max-.22){b[axis]=clamp(b[axis],-max+.22,max-.22);b['v'+axis]*=-.78;b.bounces++;if(b.bounces>5)b.life=0}
- for(const [x,z,w,d,h] of s.map.cover)if(b.y<h+.22&&Math.abs(b.x-x)<w/2+.22&&Math.abs(b.z-z)<d/2+.22){if(Math.abs(old.x-x)>=w/2+.22){b.x=old.x;b.vx*=-.75}else if(Math.abs(old.z-z)>=d/2+.22){b.z=old.z;b.vz*=-.75}else{b.y=old.y;b.vy=Math.abs(b.vy)*.7}if(++b.bounces>5)b.life=0;break}
- if(b.life<=0){grade(s,b);return}
- for(const a of s.actors){if(!active(a)||a.spawn>0||a.team===b.team)continue;const hit=sweep(old,b,a),facing=(old.x-a.x)*Math.sin(a.yaw)+(old.z-a.z)*Math.cos(a.yaw);
+ const segments=advanceBall(s.map,b,dt);
+ for(const segment of segments){const old=segment.from,end=segment.to;
+ for(const a of s.actors){if(!active(a)||a.spawn>0||a.team===b.team)continue;const hit=sweep(old,end,a),facing=(old.x-a.x)*Math.sin(a.yaw)+(old.z-a.z)*Math.cos(a.yaw);
  if(a.catch>0&&!a.hold&&facing>0&&hit.d<1.02){a.catch=0;a.catchPose=.24;a.hold=true;a.reload=0;a.cd=0;b.life=0;if(a===s.player){b.seen=true;s.stats.catches++;s.stats.style+=150;s.focus=clamp(s.focus+.3,0,1);emit(s,'catch',{x:b.x,y:b.y,z:b.z})}return}
- if(hit.d<.61){b.life=0;if(a===s.player)b.seen=true;a.hp--;a.flash=.24;if(b.owner===s.player.id){s.stats.hits++;emit(s,'hit',{hp:a.hp,x:b.x,y:b.y,z:b.z,counter:!!b.counter})}if(a.hp<=0){a.dead=s.drill&&a===s.player?.8:2;a.hold=false;a.vx=a.vz=a.vy=0;s.score[b.team]++;emit(s,'tag',{team:b.team,player:a===s.player})}return}
+ if(hit.d<.61){b.life=0;if(a===s.player)b.seen=true;a.hp--;a.flash=.24;if(b.owner===s.player.id){s.stats.hits++;if(segment.wallBounces>0){s.stats.bankHits++;s.stats.style+=100}if(b.air)s.stats.airHits++;emit(s,'hit',{hp:a.hp,x:end.x,y:end.y,z:end.z,counter:!!b.counter,bank:segment.wallBounces>0,spike:!!b.spike})}if(a.hp<=0){a.dead=s.drill&&a===s.player?.8:2;a.hold=false;a.vx=a.vz=a.vy=0;s.score[b.team]++;emit(s,'tag',{team:b.team,player:a===s.player})}return}
  if(a===s.player&&!b.seen&&hit.d<1.65&&Math.hypot(b.vx,b.vy,b.vz)>6&&(a.evade>0||a.y>.25||len(a.vx,a.vz)>4))b.near=Math.min(b.near??Infinity,hit.d)
  }
- if(b.near!==null&&!b.seen&&len(b.x-s.player.x,b.z-s.player.z)>2.1)grade(s,b)
+  }
+ if(b.near!==null&&!b.seen&&(b.life<=0||len(b.x-s.player.x,b.z-s.player.z)>2.1))grade(s,b)
 }
 export function step(s,input={},real=STEP){
  if(s.ended)return;s.time+=real;s.clock=Math.max(0,s.clock-real);s.slow=Math.max(0,s.slow-real);s.focus=clamp(s.focus+real*.16,0,1);
  const p=s.player;if(Number.isFinite(input.yaw))p.yaw=input.yaw;
  p.chargePose=active(p)&&p.hold?clamp(input.charging||0,0,1):0;
- if(input.jump)jump(s);if(input.evade)evade(s,p,input.evade,input.dodgeMode);if(input.feint)feint(s,p);if(input.catch)catchBall(s);if(input.throw)throwBall(s,p,input.kind||0,input.assist===false?null:aimTarget(s,p),input.pitch||0,input.charge??1);
+ if(input.jump)jump(s);if(input.evade)evade(s,p,input.evade,input.dodgeMode);if(input.feint)feint(s,p);if(input.catch)catchBall(s);if(input.throw)throwBall(s,p,input.kind||0,input.assist===false?null:aimTarget(s,p),input.pitch||0,input.charge??1,input.spinDir??1,!!input.precision);
  const scale=s.slow>0?.28:1,dt=real*scale,pt=s.slow>0?real*.78:real,f=input.forward||0,r=input.right||0;
  move(s,p,pt,Math.sin(p.yaw)*f+Math.cos(p.yaw)*r,Math.cos(p.yaw)*f-Math.sin(p.yaw)*r);
  for(const a of s.actors)if(a!==p){if(s.drill)move(s,a,dt,0,0);else bot(s,a,dt)}

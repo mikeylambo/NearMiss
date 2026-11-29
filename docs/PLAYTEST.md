@@ -39,3 +39,6 @@ Network play requires an authoritative match clock, input and event replication,
 
 ## Automated browser gate (added, not yet verified in CI)
 Run `npm run build`, `npx playwright install chromium`, then `npm run test:browser`. Covers map selection, menu transitions, practice, keyboard feint, pause, emulated mobile controls and orientation. Emulation is not physical-device testing. Incoming direction indicator is an approximate linear forecast, not a guarantee (curves, ricochets, and movement change the outcome).
+
+## Prototype 04 — throwing lab
+Five throw types: Drive (fast), Curve (manual spin, V / stick-click / SPIN), Skip (elastic floor rebound), Lob (high arc), Bank (low-loss walls). Aim assist intentionally does not steer Curve or Bank. Downward aim in the air with Drive gives an air spike. Release at .54–.72 seconds for a 7% speed bonus; holding longer retains full normal power. Charge guide uses the live environment integrator; it shows terrain bounces, not player collisions or future movement. Always available in Reflex Lab; optional in matches. Bank contact awards style, not extra score. Trajectory and release timing are provisional. Test all types on each map, especially camera alignment, cue readability, and edge ricochets. The shared geometry solver approximates sphere/box corners with expanded boxes.
