@@ -6,3 +6,5 @@
 #charge.perfect{background:#fff2a6;box-shadow:0 0 8px #fff2a6}#releaseHint{height:13px;font-size:9px;letter-spacing:.1em;color:#ffdf85}.actions [data-act=spin]{grid-column:span 2;padding:7px 3px}
 
 .actions [data-act=spin]{grid-column:auto}.actions .fire{grid-column:span 2}@media(pointer:coarse) and (max-width:540px){.actions{gap:4px}.actions button{min-height:30px}.bottom{bottom:max(20px,env(safe-area-inset-bottom))}}@media(pointer:coarse) and (max-height:450px){.actions button{padding:6px 2px;min-height:28px}.actions{gap:4px}}
+
+#rivalInfo{position:absolute;top:43%;left:50%;transform:translateX(-50%);font-size:10px;letter-spacing:.11em;font-weight:850;color:#ffd5de;text-shadow:0 2px 4px #000;white-space:nowrap}
