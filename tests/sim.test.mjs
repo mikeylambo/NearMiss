@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {routeClear,routeWaypoint,tacticalGoal} from '../src/ai.mjs';
+import {routeClear,routeWaypoint,tacticalGoal,adaptiveProfile} from '../src/ai.mjs';
 import {createMatch,step,throwBall,evade,jump,catchBall,feint,threatInfo,clearSight,STEP,THROWS,launchState,advanceBall,predictTrajectory,chargePower,PROFILES,planTrickShot} from '../src/sim.mjs';
 test('deterministic fixed-step simulation',()=>{const a=createMatch(),b=createMatch();for(let i=0;i<1200;i++){step(a,{forward:1});step(b,{forward:1})}assert.deepEqual(a,b)});
 test('launch inherits movement, consumes ball and respects cooldown',()=>{const s=createMatch();s.player.vx=4;assert(throwBall(s,s.player));assert(s.balls[0].vx>0);assert(!s.player.hold);assert(!throwBall(s,s.player))});
@@ -37,3 +37,5 @@ test('bot dodges consume stamina and cannot chain without recovery',()=>{const s
 test('bot threat reaction never dodges before notice delay',()=>{const s=createMatch({size:1,difficulty:2,rival:3}),a=s.actors[1];s.player.x=a.x;s.player.z=a.z-12;a.yaw=Math.PI;s.balls.push({id:99,x:a.x,y:1,z:a.z-9,vx:0,vy:2,vz:20,life:2,team:0,owner:0,kind:0,spin:0,bounces:0,seen:false,near:null});step(s);assert.equal(a.ai.threatId,99);assert.equal(a.evade,0);assert(a.ai.react>0)});
 test('bot trick planner is pure and finds a nearby curve',()=>{const s=createMatch({size:1,rival:2}),a=s.actors[1],t=s.player;a.x=t.x=0;a.z=7;t.z=-3;const old=JSON.stringify(s),shot=planTrickShot(s,a,t,1);assert(shot&&shot.kind===1);assert.equal(JSON.stringify(s),old)});
 test('all six rivals produce legal throws in seeded matches',()=>{for(let rival=0;rival<6;rival++){const s=createMatch({size:1,rival,difficulty:1,duration:25,target:999,seed:21+rival});for(let i=0;i<3002;i++)step(s,{yaw:0,throw:i%240===0,charge:1});assert(s.ended);assert(s.aiStats.throws>0);for(const a of s.actors)assert(a.stamina>=0&&a.stamina<=1)}});
+
+test('all-rounder adapts only after completed exchanges',()=>{const p=PROFILES[5];assert.equal(adaptiveProfile(p,{throws:0,dodges:1,catches:0}),p);assert(adaptiveProfile(p,{throws:5,dodges:1,catches:4}).feint>p.feint);assert.equal(adaptiveProfile(PROFILES[0],{throws:20,dodges:10,catches:10}),PROFILES[0])});

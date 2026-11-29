@@ -55,3 +55,12 @@ export function tacticalGoal(s,a,t,profile){
  for(const b of s.actors)if(b!==a&&b.team===a.team&&b.dead<=0){const r=dist(a,b);if(r>0&&r<3.4){g.x+=(a.x-b.x)/r*(3.4-r);g.z+=(a.z-b.z)/r*(3.4-r)}}
  return g
 }
+
+// Adapt from completed, observable exchanges only, never from current player input.
+export function adaptiveProfile(profile,stats){
+ if(profile!==PROFILES[5]||stats.throws+stats.dodges+stats.catches<5)return profile;
+ if(stats.catches>=2&&stats.catches>=stats.dodges)return {...profile,range:8,feint:.72,throws:[1,4,2,0]};
+ if(stats.dodges>=3&&stats.dodges>stats.catches)return {...profile,range:9,feint:.70,throws:[2,3,1,0]};
+ if(stats.throws>=6)return {...profile,range:14,catch:.9,strafe:.85,throws:[0,3,0,4]};
+ return profile
+}

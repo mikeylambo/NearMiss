@@ -1,5 +1,5 @@
 // NEAR MISS: renderer-independent 120 Hz simulation.
-import {PROFILES,AI_LEVELS,routeWaypoint,selectTarget,tacticalGoal} from './ai.mjs';
+import {PROFILES,AI_LEVELS,routeWaypoint,selectTarget,tacticalGoal,adaptiveProfile} from './ai.mjs';
 export {PROFILES} from './ai.mjs';
 export const STEP=1/120;
 export const MAPS=[
@@ -20,7 +20,7 @@ const len=(x,z)=>Math.hypot(x,z);
 const norm=(x,z)=>{const d=len(x,z)||1;return [x/d,z/d]};
 const angle=(x)=>Math.atan2(Math.sin(x),Math.cos(x));
 function random(s){s.seed=(Math.imul(s.seed,1664525)+1013904223)>>>0;return s.seed/4294967296}
-function actor(s,team,i,n){return {id:team*n+i,team,x:(i-(n-1)/2)*4,z:(team?1:-1)*(s.map.d-5),y:0,vx:0,vy:0,vz:0,yaw:team?Math.PI:0,hp:3,hold:true,reload:0,cd:.6+i*.25,evade:0,catch:0,dead:0,flash:0,phase:i*2+team,spawn:0,dir:1,dodgeMode:'side',dodgeLock:0,release:0,feint:0,feintLock:0,airDodge:false,chargePose:0,catchPose:0,land:0,stamina:1,ai:{profile:team===1&&s.rival>=0?s.rival:(i+team*2)%PROFILES.length,think:0,react:0,threatId:null,planned:null,windup:0,target:-1,waypoint:null,seekPad:false,action:'POSITION',caught:false}}}
+function actor(s,team,i,n){return {id:team*n+i,team,x:(i-(n-1)/2)*4,z:(team?1:-1)*(s.map.d-5),y:0,vx:0,vy:0,vz:0,yaw:team?Math.PI:0,hp:3,hold:true,reload:0,cd:.6+i*.25,evade:0,catch:0,dead:0,flash:0,phase:i*2+team,spawn:0,dir:1,dodgeMode:'side',dodgeLock:0,release:0,feint:0,feintLock:0,airDodge:false,chargePose:0,catchPose:0,land:0,stamina:1,ai:{profile:team===1&&s.rival>=0?s.rival:(i+team*2)%PROFILES.length,think:0,react:0,threatId:null,planned:null,windup:0,target:-1,waypoint:null,seekPad:false,action:'POSITION',caught:false,trickLock:0}}}
 export function createMatch({map=0,size=3,difficulty=1,seed=13,target=12,duration=180,drill=false,rival=-1}={}){
  map=Number.isInteger(map)&&MAPS[map]?map:0;difficulty=Number.isInteger(difficulty)?clamp(difficulty,0,2):1;
  const s={map:MAPS[map],mapIndex:map,rival:Number.isInteger(rival)&&rival>=0&&rival<PROFILES.length?rival:-1,drill:!!drill,drillTimer:1.8,drillCount:0,size:clamp(Math.round(size),1,4),difficulty:clamp(difficulty,0,2),seed:seed>>>0,score:[0,0],clock:duration,target,focus:1,slow:0,time:0,actors:[],balls:[],nextBall:1,events:[],stats:{throws:0,hits:0,dodges:0,catches:0,style:0,feints:0,counters:0,airDodges:0,perfect:0,bankHits:0,airHits:0,perfectReleases:0},aiStats:{throws:0,evades:0,catches:0,feints:0,jumps:0,trickShots:0},ended:false};
@@ -107,14 +107,14 @@ export function planTrickShot(s,a,t,kind){
 }
 function bot(s,a,dt){
  if(!active(a)){move(s,a,dt,0,0);return}
- const brain=a.ai,profile=PROFILES[brain.profile],level=AI_LEVELS[s.difficulty];
- brain.think-=dt;brain.react=Math.max(0,brain.react-dt);
+ const brain=a.ai,profile=adaptiveProfile(PROFILES[brain.profile],a.team===1?s.stats:{throws:0,dodges:0,catches:0}),level=AI_LEVELS[s.difficulty];
+ brain.think-=dt;brain.trickLock=Math.max(0,brain.trickLock-dt);brain.react=Math.max(0,brain.react-dt);
  const incoming=threatInfo(s,a);
  // Notice and reaction delay are distinct from decision cadence. One attempt per projectile.
  if(incoming&&incoming.id!==brain.threatId&&incoming.time<level.notice){
   brain.threatId=incoming.id;brain.react=level.reaction;brain.defenseRoll=random(s);brain.defended=false
  }
- if(incoming&&incoming.id===brain.threatId&&!brain.defended&&brain.react<=0){
+ if(incoming&&incoming.id===brain.threatId&&!brain.defended&&brain.react<=0&&a.evade<=0){
   brain.defended=true;
   if(brain.defenseRoll<level.defense){
    const cancel=()=>{brain.planned=null;brain.windup=0;a.chargePose=0};
@@ -134,7 +134,7 @@ function bot(s,a,dt){
     if(visible&&d<14&&a.feintLock<=0&&random(s)<profile.feint*.16&&feint(s,a)){brain.action='FEINT'}
     else{
      const kind=profile.throws[Math.floor(random(s)*profile.throws.length)];
-     const trick=(kind===1||kind===4)&&s.difficulty>0&&d<24?planTrickShot(s,a,t,kind):null;
+     let trick=null;if((kind===1||kind===4)&&s.difficulty>0&&d<24&&brain.trickLock<=0){brain.trickLock=1.5;trick=planTrickShot(s,a,t,kind)}
      if(trick||visible||kind===3){brain.planned=trick?{...trick,target:t.id}:{kind:kind===1||kind===4?0:kind,target:t.id};brain.windup=level.windup;brain.action=trick?'TRICK SHOT':'WINDUP'}
     }
    }
