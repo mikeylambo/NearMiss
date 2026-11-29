@@ -28,3 +28,11 @@ Gamepad: left/right sticks, RT throw, south jump, east dodge, west catch, north 
 The GitHub repository is public, whereas the shared SLU Web Shell 1.3.0 is private and unlicensed for public distribution. No private implementation or dependency is copied here. Use the documented shell generator with Three and arena-combat,party-multiplayer frames in a private integration checkout; wire the createMatch/step/events interface at gameplay handoff, and replace menu/input scaffolding with shared production services. The simulation must remain independent of renderer and shell. Do not embed private repository tokens.
 
 Network play requires an authoritative match clock, input and event replication, and a design decision about global versus local focus time. The prototype's time scaling is offline only.
+
+## Prototype 03 — counterplay pass
+- Reflex Lab: stationary bots, periodic high and body-height feeds, 3-minute drill. Reposition near the middle for predictable shots.
+- X / LEAN / RB: backward dodge. Q/E and B still lateral. One air dodge per jump, shared focus cost and recovery.
+- C / FEINT / LB: fake windup, cancel charge, keep ball, bait nearby bots; cannot immediately throw during recovery.
+- Counterthrows during focus have 12% launch speed bonus and run at player time rather than world time. Perfect grade lasts 1.05s, other grades .8s.
+- Articulated elbows and knees, throw follow-through, backbend, air tucks, landing pose, collision-aware camera arm, focus roll/zoom, simple synthesized SFX. Reduced camera motion setting disables roll, zoom and shake, not mechanical slow time.
+- Remaining: actual rendered/browser validation, full audio controls, reliable high-level AI pathfinding, production animation and assets, multiplayer.

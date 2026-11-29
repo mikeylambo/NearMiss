@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {createMatch,step,throwBall,evade,jump,catchBall,STEP} from '../src/sim.mjs';
+import {createMatch,step,throwBall,evade,jump,catchBall,feint,STEP} from '../src/sim.mjs';
 test('deterministic fixed-step simulation',()=>{const a=createMatch(),b=createMatch();for(let i=0;i<1200;i++){step(a,{forward:1});step(b,{forward:1})}assert.deepEqual(a,b)});
 test('launch inherits movement, consumes ball and respects cooldown',()=>{const s=createMatch();s.player.vx=4;assert(throwBall(s,s.player));assert(s.balls[0].vx>0);assert(!s.player.hold);assert(!throwBall(s,s.player))});
 test('evade costs focus and cannot be spammed',()=>{const s=createMatch();assert(evade(s));assert.equal(s.focus,.75);assert(!evade(s));assert.equal(s.slow,0)});
@@ -9,3 +9,9 @@ test('catch requires empty hands',()=>{const s=createMatch();assert(!catchBall(s
 test('clock ends match and stops simulation',()=>{const s=createMatch({duration:STEP});step(s);assert(s.ended);const t=s.time;step(s);assert.equal(s.time,t)});
 test('no blanket dodge invulnerability',()=>{const s=createMatch({size:1});const p=s.player;p.evade=.25;s.balls.push({id:9,x:p.x,y:p.y+.7,z:p.z,vx:0,vy:0,vz:0,life:1,team:1,owner:1,kind:0,spin:0,bounces:0,seen:false,near:null});step(s);assert.equal(p.hp,2)});
 test('near miss is credited only after passing without contact',()=>{const s=createMatch({size:1});const p=s.player;p.evade=.25;s.balls.push({id:9,x:p.x+.85,y:p.y+.8,z:p.z-.5,vx:0,vy:0,vz:24,life:2,team:1,owner:1,kind:0,spin:0,bounces:0,seen:false,near:null});for(let i=0;i<20;i++)step(s);assert.equal(s.stats.dodges,1);assert.equal(p.hp,3);assert(s.slow>0)});
+test('feint holds the ball and has recovery',()=>{const s=createMatch();assert(feint(s));assert(s.player.hold);assert.equal(s.balls.length,0);assert(!throwBall(s,s.player));assert(!feint(s));assert.equal(s.stats.feints,1)});
+test('air dodge is single-use until landing',()=>{const s=createMatch({drill:true});const p=s.player;p.y=2;assert(evade(s));assert(p.airDodge);p.evade=p.dodgeLock=0;assert(!evade(s));assert.equal(s.stats.airDodges,1)});
+test('backbend lowers the contact profile but does not grant invulnerability',()=>{const s=createMatch({size:1,drill:true});const p=s.player;assert(evade(s,p,1,'back'));assert.equal(p.dodgeMode,'back');s.balls.push({id:99,x:p.x,y:.6,z:p.z,vx:0,vy:0,vz:0,life:1,team:1,owner:1,kind:0,spin:0,bounces:0,seen:false,near:null});step(s);assert.equal(p.hp,2)});
+test('focus counter travels faster than ordinary ball in slowed world',()=>{const a=createMatch({drill:true}),b=createMatch({drill:true});a.slow=1;throwBall(a,a.player);throwBall(b,b.player);assert(a.balls[0].counter);assert(!b.balls[0].counter);assert.equal(a.stats.counters,1);assert(a.balls[0].vz>b.balls[0].vz);});
+test('drill spawns a hostile practice feed',()=>{const s=createMatch({size:1,drill:true});for(let i=0;i<230;i++)step(s);assert.equal(s.drillCount,1);assert(s.balls.some(b=>b.owner===-1&&b.team===1))});
+test('catch cannot convert a ball while already holding one',()=>{const s=createMatch({size:1,drill:true});const p=s.player;p.catch=.2;s.balls.push({id:99,x:p.x,y:.8,z:p.z+.2,vx:0,vy:0,vz:-1,life:1,team:1,owner:1,kind:0,spin:0,bounces:0,seen:false,near:null});step(s);assert.equal(p.hp,2);assert.equal(s.stats.catches,0)});
