@@ -1,0 +1,11 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {createMatch,step,throwBall,evade,jump,catchBall,STEP} from '../src/sim.mjs';
+test('deterministic fixed-step simulation',()=>{const a=createMatch(),b=createMatch();for(let i=0;i<1200;i++){step(a,{forward:1});step(b,{forward:1})}assert.deepEqual(a,b)});
+test('launch inherits movement, consumes ball and respects cooldown',()=>{const s=createMatch();s.player.vx=4;assert(throwBall(s,s.player));assert(s.balls[0].vx>0);assert(!s.player.hold);assert(!throwBall(s,s.player))});
+test('evade costs focus and cannot be spammed',()=>{const s=createMatch();assert(evade(s));assert.equal(s.focus,.75);assert(!evade(s));assert.equal(s.slow,0)});
+test('trampoline boosts jump',()=>{const s=createMatch();[s.player.x,s.player.z]=s.map.pads[0];assert(jump(s));assert.equal(s.player.vy,12)});
+test('catch requires empty hands',()=>{const s=createMatch();assert(!catchBall(s));s.player.hold=false;assert(catchBall(s))});
+test('clock ends match and stops simulation',()=>{const s=createMatch({duration:STEP});step(s);assert(s.ended);const t=s.time;step(s);assert.equal(s.time,t)});
+test('no blanket dodge invulnerability',()=>{const s=createMatch({size:1});const p=s.player;p.evade=.25;s.balls.push({id:9,x:p.x,y:p.y+.7,z:p.z,vx:0,vy:0,vz:0,life:1,team:1,owner:1,kind:0,spin:0,bounces:0,seen:false,near:null});step(s);assert.equal(p.hp,2)});
+test('near miss is credited only after passing without contact',()=>{const s=createMatch({size:1});const p=s.player;p.evade=.25;s.balls.push({id:9,x:p.x+.85,y:p.y+.8,z:p.z-.5,vx:0,vy:0,vz:24,life:2,team:1,owner:1,kind:0,spin:0,bounces:0,seen:false,near:null});for(let i=0;i<20;i++)step(s);assert.equal(s.stats.dodges,1);assert.equal(p.hp,3);assert(s.slow>0)});
