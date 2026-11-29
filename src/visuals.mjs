@@ -15,7 +15,8 @@ export function createVisuals(T,scene,arena,players,projectiles,colors,dark){
   cylinder:new T.CylinderGeometry(1,1,1,20),taper:new T.CylinderGeometry(.76,1,1,12),
   ring:new T.TorusGeometry(1,.035,6,32),capsule:new T.CapsuleGeometry(.5,1,4,10)
  };
- const materials=new Map(),matrix=new T.Matrix4(),temp=new T.Object3D();
+ const materials=new Map(),temp=new T.Object3D();
+ const netMaterial=new T.LineBasicMaterial({color:0x91bacb,transparent:true,opacity:.22,depthWrite:false});
  function mat(color,em=0,metal=.16){const k=[color,em,metal].join('/');if(!materials.has(k))materials.set(k,new T.MeshStandardMaterial({color,emissive:color,emissiveIntensity:em,metalness:metal,roughness:.63}));return materials.get(k)}
  function part(parent,kind,color,x,y,z,sx,sy,sz,em=0,metal=.16){
   const o=new T.Mesh(geo[kind],mat(color,em,metal));o.position.set(x,y,z);o.scale.set(sx,sy,sz);parent.add(o);return o
@@ -27,7 +28,7 @@ export function createVisuals(T,scene,arena,players,projectiles,colors,dark){
   for(const entries of groups.values()){const [kind,c,,,,,,,em]=entries[0],inst=new T.InstancedMesh(geo[kind],mat(c,em||0),entries.length);
    entries.forEach(([, ,x,y,z,w,h,d, ,rx=0,ry=0,rz=0],i)=>{temp.position.set(x,y,z);temp.scale.set(w,h,d);temp.rotation.set(rx,ry,rz);temp.updateMatrix();inst.setMatrixAt(i,temp.matrix)});inst.instanceMatrix.needsUpdate=true;inst.computeBoundingSphere();parent.add(inst)}
  }
- function clearCourt(){for(const o of arena.children)if(o.isInstancedMesh)o.dispose();arena.clear()}
+ function clearCourt(){for(const o of arena.children){if(o.isInstancedMesh)o.dispose();if(o.userData?.courtNet)o.geometry.dispose()}arena.clear()}
  function makeCourt(map,index){
   clearCourt();const l=COURT_LOOKS[index]||COURT_LOOKS[0];scene.background=new T.Color(l.sky);scene.fog=new T.Fog(l.fog,40,115);
   const items=[],B=(c,x,y,z,w,h,d,em=0,rx=0,ry=0,rz=0)=>items.push(['box',c,x,y,z,w,h,d,em,rx,ry,rz]);
@@ -61,7 +62,12 @@ export function createVisuals(T,scene,arena,players,projectiles,colors,dark){
   if(l.architecture==='vault')for(let z=-map.d-4;z<=map.d+4;z+=7){B(l.steel,0,12,z,map.w*2+11,.7,.72);B(l.accent,0,11.57,z,map.w*2+5,.09,.18,.6)}
   if(l.architecture==='yard')for(const side of [-1,1]){B(l.trim,0,9,side*(map.d+6),map.w*2+14,.5,.6);B(l.accent,0,8.65,side*(map.d+6),map.w*2+10,.08,.2,.6)}
   if(l.architecture==='sky')for(const side of [-1,1])for(let x=-map.w-10;x<=map.w+10;x+=7){const height=8+Math.abs(x*3%17);B(l.steel,x,height/2-6,side*(map.d+12),4,height,5);B(l.accent,x,height-6,side*(map.d+12),4,.07,.1,.3)}
-  batch(arena,items);return l
+  batch(arena,items);
+  const net=[];function line(x1,y1,z1,x2,y2,z2){net.push(x1,y1,z1,x2,y2,z2)}
+  for(const side of [-1,1]){for(let y=1.55;y<=7.1;y+=.95){line(side*map.w,y,-map.d,side*map.w,y,map.d);line(-map.w,y,side*map.d,map.w,y,side*map.d)}
+   for(let z=-map.d;z<=map.d;z+=2.5)line(side*map.w,1.4,z,side*map.w,7.1,z);
+   for(let x=-map.w;x<=map.w;x+=2.5)line(x,1.4,side*map.d,x,7.1,side*map.d)}
+  const netGeo=new T.BufferGeometry();netGeo.setAttribute('position',new T.Float32BufferAttribute(net,3));const courtNet=new T.LineSegments(netGeo,netMaterial);courtNet.userData.courtNet=true;arena.add(courtNet);return l
  }
  function limb(parent,x,y,z,c,base,length,width){
   const g=group(parent,x,y,z);part(g,'sphere',base,0,0,0,width*.56,width*.56,width*.56);
@@ -111,7 +117,7 @@ export function createVisuals(T,scene,arena,players,projectiles,colors,dark){
   for(const [o,f] of [[m.trail,1],[m.core,.65]]){o.position.copy(v).multiplyScalar(-length*f/2-.19);o.scale.y=length*f;o.quaternion.setFromUnitVectors(up,v)}
   m.orb.rotation.set(time*(THROW_LOOKS[b.kind]?.spin||10),time*(b.spin||0)*8,b.spin||0);
  }
- // One pooled point cloud + a bounded ring pool, no allocations per particle frame.
+ // One pooled point cloud and bounded ring pool; no new meshes during effect frames.
  const count=160,positions=new Float32Array(count*3),rgb=new Float32Array(count*3),particleGeo=new T.BufferGeometry(),particles=Array.from({length:count},()=>({life:0,x:0,y:0,z:0,vx:0,vy:0,vz:0,r:0,g:0,b:0,total:1}));
  particleGeo.setAttribute('position',new T.BufferAttribute(positions,3).setUsage(T.DynamicDrawUsage));particleGeo.setAttribute('color',new T.BufferAttribute(rgb,3).setUsage(T.DynamicDrawUsage));
  const points=new T.Points(particleGeo,new T.PointsMaterial({size:.11,vertexColors:true,transparent:true,opacity:.9,depthWrite:false,blending:T.AdditiveBlending}));points.frustumCulled=false;scene.add(points);
@@ -124,7 +130,7 @@ export function createVisuals(T,scene,arena,players,projectiles,colors,dark){
   for(let i=0;i<n;i++){const p=particles[cursor++%count],a=i*2.39996+cursor*.23,vy=.8+(i%4)*.65,speed=1.8+(i%5)*.7;Object.assign(p,{x:e.x,y:e.y,z:e.z,vx:Math.cos(a)*speed,vy,vz:Math.sin(a)*speed,life:.32+(i%4)*.06,total:.32+(i%4)*.06,r:c.r,g:c.g,b:c.b})}
   if(!reduced){const r=rings[ringCursor++%rings.length];r.age=0;r.life=.42;r.o.position.set(e.x,e.y,e.z);r.o.rotation.set(type==='bounce'?-Math.PI/2:0,0,0);r.o.material.color.copy(c);r.o.visible=true}
  }
- function updateEffects(dt){let n=0;for(const p of particles){if(p.life<=0)continue;p.life-=dt;if(p.life<=0)continue;p.x+=p.vx*dt;p.y+=p.vy*dt;p.z+=p.vz*dt;p.vy-=5*dt;const alpha=p.life/p.total;positions.set([p.x,p.y,p.z],n*3);rgb.set([p.r*alpha,p.g*alpha,p.b*alpha],n*3);n++}particleGeo.setDrawRange(0,n);particleGeo.attributes.position.needsUpdate=true;particleGeo.attributes.color.needsUpdate=true;
+ function updateEffects(dt){let n=0;for(const p of particles){if(p.life<=0)continue;p.life-=dt;if(p.life<=0)continue;p.x+=p.vx*dt;p.y+=p.vy*dt;p.z+=p.vz*dt;p.vy-=5*dt;const alpha=p.life/p.total;const i=n*3;positions[i]=p.x;positions[i+1]=p.y;positions[i+2]=p.z;rgb[i]=p.r*alpha;rgb[i+1]=p.g*alpha;rgb[i+2]=p.b*alpha;n++}particleGeo.setDrawRange(0,n);particleGeo.attributes.position.needsUpdate=true;particleGeo.attributes.color.needsUpdate=true;
   for(const r of rings){if(!r.o.visible)continue;r.age+=dt;if(r.age>=r.life){r.o.visible=false;continue}const f=effectEnvelope(r.age,r.life);r.o.material.opacity=f.alpha*.8;r.o.scale.setScalar(f.scale)}
  }
  return {makeCourt,model,updateAthlete,projectile,updateProjectile,burst,updateEffects,resetEffects}

@@ -1,7 +1,7 @@
 import * as T from 'three';
 import {MAPS,THROWS,STEP,createMatch,step,aimTarget,threatInfo,predictTrajectory,chargePower,PROFILES} from './sim.mjs';
 import {athletePose} from './pose.mjs';
-import {createVisuals,COURT_LOOKS} from './visuals.mjs';
+import {createVisuals} from './visuals.mjs';
 import {MODES,CIRCUIT,sanitizeProgress,recordResult} from './modes.mjs';
 const $=id=>document.getElementById(id);
 let scene=new T.Scene(),camera=new T.PerspectiveCamera(65,1,.1,140),renderer;
