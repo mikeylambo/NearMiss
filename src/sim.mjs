@@ -35,9 +35,9 @@ export function threatInfo(s,a=s.player){let best=null;for(const b of s.balls){i
 export function chargePower(seconds){return .60+.40*clamp(seconds/.6,0,1)}
 export function launchState(s,a,kind=0,target=null,pitch=0,charge=1,spinDir=1,precision=false){
  kind=clamp(kind|0,0,THROW_SPECS.length-1);charge=clamp(charge,.55,1);
- const spec=THROW_SPECS[kind],counter=a===s.player&&s.slow>0,air=a.y>.25;
+ const spec=THROW_SPECS[kind],counter=a.id===s.player.id&&s.slow>0,air=a.y>.25;
  let speed=spec.speed*charge*(counter?1.12:1)*(precision?1.07:1),dx=Math.sin(a.yaw),dz=Math.cos(a.yaw);
- let x=a.x+dx*.65,z=a.z+dz*.65,y=a.y+1.25,vy=2+pitch*speed;
+ let x=clamp(a.x+dx*.65,-s.map.w+.221,s.map.w-.221),z=clamp(a.z+dz*.65,-s.map.d+.221,s.map.d-.221),y=a.y+1.25,vy=2+pitch*speed;
  // Curve and bank are free-aim skill shots. Skip assists horizontal direction only.
  if(target&&kind!==1&&kind!==4){let t=clamp(len(target.x-x,target.z-z)/speed,.1,2.2);[dx,dz]=norm(target.x+target.vx*t*.65-x,target.z+target.vz*t*.65-z);vy=(target.y+1-y)/t+spec.gravity*.5*t}
  if(kind===2)vy=-4.4+pitch*4;
@@ -91,7 +91,7 @@ function bot(s,a,dt){
  let x=t.x-a.x,z=t.z-a.z,d=len(x,z)||1;a.yaw=Math.atan2(x,z);
  const threat=s.balls.find(b=>b.team!==a.team&&len(b.x-a.x,b.z-a.z)<4&&((a.x-b.x)*b.vx+(a.z-b.z)*b.vz)>0);
  if(threat&&random(s)<dt*(.5+s.difficulty*2)){evade(s,a,random(s)<.5?-1:1)}
- if(a.hold&&a.cd<=0&&d<28&&clearSight(s,a,t)){const spread=(random(s)-.5)*[3,1.7,.6][s.difficulty];throwBall(s,a,random(s)<.22?1:0,{...t,x:t.x+spread,z:t.z+spread});a.cd=.7+random(s)*.8}
+ if(a.hold&&a.cd<=0&&d<28&&clearSight(s,a,t)){const spread=(random(s)-.5)*[3,1.7,.6][s.difficulty];const roll=random(s),kind=roll<.12?3:roll<.22?2:0;throwBall(s,a,kind,{...t,x:t.x+spread,z:t.z+spread});a.cd=.7+random(s)*.8}
  if(random(s)<dt*.22)jump(s,a);
  let drift=Math.sin(s.time*1.2+a.phase),advance=d>12?.8:d<6?-.7:.12;if(!clearSight(s,a,t)){advance=.35;drift=a.id%2?1:-1;}move(s,a,dt,(x*advance+z*drift*.8)/d,(z*advance-x*drift*.8)/d)
 }
