@@ -1,0 +1,29 @@
+import {createOnlineMatch,stepOnline,onlineSnapshot,STEP} from '../src/sim.mjs';
+export const VERSION=1;
+const clamp=(n,a,b)=>Math.max(a,Math.min(b,n));
+const number=(v,fallback=0)=>typeof v==='number'&&Number.isFinite(v)?v:fallback;
+export function cleanInput(raw={},previous={}){
+ const seq=number(raw.seq,-1);if(!Number.isSafeInteger(seq)||seq<0||seq<=(previous.seq??-1))return null;
+ return {seq,yaw:Math.atan2(Math.sin(number(raw.yaw)),Math.cos(number(raw.yaw))),pitch:clamp(number(raw.pitch),-.45,.6),forward:clamp(number(raw.forward),-1,1),right:clamp(number(raw.right),-1,1),kind:clamp(Math.trunc(number(raw.kind)),0,4),spinDir:raw.spinDir===-1?-1:1,assist:raw.assist!==false,charging:clamp(number(raw.charging),0,1),throw:raw.throw===true,jump:raw.jump===true,catch:raw.catch===true,feint:raw.feint===true,evade:raw.evade===-1?-1:raw.evade===1?1:0,dodgeMode:raw.dodgeMode==='back'?'back':'side'}
+}
+export function cleanOptions(o={}){
+ return {map:clamp(Math.trunc(number(o.map)),0,2),size:clamp(Math.trunc(number(o.size,2)),1,4),difficulty:clamp(Math.trunc(number(o.difficulty,1)),0,2),duration:clamp(Math.trunc(number(o.duration,180)),60,300),target:clamp(Math.trunc(number(o.target,12)),4,20),gameMode:['exhibition','elimination','untouchable'].includes(o.gameMode)?o.gameMode:'exhibition'}
+}
+export function createRoom(code,options){return {code,options:cleanOptions(options),members:[],state:null,tick:0,created:0}}
+export function addMember(room,token){if(room.state||room.members.length>=2)return null;const member={token,id:room.members.length===0?0:room.options.size,connected:true,input:{seq:-1},edges:{},lastTick:0,chargeStart:null,chargeHeld:false};room.members.push(member);return member}
+export function startRoom(room,token){if(room.state||room.members[0]?.token!==token||room.members.length!==2||!room.members.every(m=>m.connected))return false;room.state=createOnlineMatch(room.options,room.members.map(m=>m.id));return true}
+export function acceptInput(room,member,raw){if(!room.state||room.state.ended||!member.connected)return false;const input=cleanInput(raw,member.input);if(!input)return false;
+ // Server measures charge duration, never trusts client power or perfect-release claims.
+ if(input.charging>0&&!member.chargeHeld){member.chargeStart=room.tick;member.chargeHeld=true}
+ if(input.feint){member.chargeHeld=false;member.chargeStart=null}
+ if(input.throw){const seconds=member.chargeStart===null?0:(room.tick-member.chargeStart)*STEP;member.edges.throw=true;member.edges.charge=.6+.4*clamp(seconds/.6,0,1);member.edges.precision=seconds>=.54&&seconds<=.72;member.chargeHeld=false;member.chargeStart=null}
+ else if(input.charging===0){member.chargeHeld=false;member.chargeStart=null}
+ for(const k of ['jump','catch','feint'])if(input[k])member.edges[k]=true;
+ if(input.evade){member.edges.evade=input.evade;member.edges.dodgeMode=input.dodgeMode}
+ member.input=input;member.lastTick=room.tick;return true
+}
+export function advanceRoom(room){if(!room.state||room.state.ended)return;room.tick++;const inputs={};for(const m of room.members){if(m.connected&&room.tick-m.lastTick<60){const {throw:_t,jump:_j,catch:_c,feint:_f,evade:_e,...held}=m.input;inputs[m.id]={...held,...m.edges}}m.edges={};if(room.tick-m.lastTick>=60||!m.connected){m.chargeStart=null;m.chargeHeld=false}}
+ stepOnline(room.state,inputs,STEP)
+}
+export function roomSnapshot(room,member){return {...onlineSnapshot(room.state,member.id),ack:member.input.seq,tick:room.tick}}
+export function disconnect(member){member.connected=false;member.edges={};member.input={seq:member.input.seq};member.chargeStart=null;member.chargeHeld=false}
