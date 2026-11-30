@@ -1,3 +1,4 @@
+import {TRAINING,trainingId} from './training.mjs';
 export const MODES={
  exhibition:{name:'Exhibition',description:'Score tags in a respawning team match.'},
  elimination:{name:'Elimination',description:'One hit eliminates. Win two rounds.'},
@@ -17,7 +18,8 @@ const STAGES=[
 export const CIRCUIT=STAGES.map((stage,i)=>({...stage,size:1,rival:i,difficulty:i<2?0:i<5?1:2,target:4,duration:120,gameMode:'circuit'}));
 export function modeConfig(o={}){
  const gameMode=Object.hasOwn(MODES,o.gameMode)?o.gameMode:o.drill?'practice':'exhibition',stage=Math.min(5,Math.max(0,Number.isInteger(o.stage)?o.stage:0));
- return {...o,gameMode,stage,drill:gameMode==='practice',...(gameMode==='circuit'?CIRCUIT[stage]:gameMode==='practice'?{size:1,duration:180}:gameMode==='survival'?{size:3}:gameMode==='untouchable'?{target:1500}:gameMode==='elimination'?{target:2}:{})}
+ const trainingPreset=trainingId(o.trainingPreset),lab=TRAINING[trainingPreset];
+ return {...o,gameMode,stage,trainingPreset,drill:gameMode==='practice',...(gameMode==='circuit'?CIRCUIT[stage]:gameMode==='practice'?{size:lab.size||1,duration:lab.duration,...(lab.map===undefined?{}:{map:lab.map})}:gameMode==='survival'?{size:3}:gameMode==='untouchable'?{target:1500}:gameMode==='elimination'?{target:2}:{})}
 }
 export function initialProgress(){return {version:1,unlocked:0,cleared:[],matches:0,wins:0,bestStyle:0,bestByMode:{},stageRecords:{}}}
 export function sanitizeProgress(raw){const p=initialProgress();if(!raw||typeof raw!=='object')return p;for(const k of ['matches','wins','bestStyle'])if(Number.isSafeInteger(raw[k])&&raw[k]>=0)p[k]=raw[k];p.wins=Math.min(p.wins,p.matches);if(Array.isArray(raw.cleared))for(let i=0;i<6&&raw.cleared.includes(i);i++)p.cleared.push(i);p.unlocked=Math.min(5,p.cleared.length);if(raw.bestByMode&&typeof raw.bestByMode==='object')for(const k of Object.keys(MODES))if(Number.isSafeInteger(raw.bestByMode[k])&&raw.bestByMode[k]>=0)p.bestByMode[k]=raw.bestByMode[k];if(raw.stageRecords&&typeof raw.stageRecords==='object')for(let i=0;i<6;i++){const r=raw.stageRecords[i];if(!r||typeof r!=='object')continue;const attempts=Number.isSafeInteger(r.attempts)?Math.max(0,r.attempts):0,wins=Number.isSafeInteger(r.wins)?Math.min(attempts,Math.max(0,r.wins)):0;p.stageRecords[i]={attempts,wins,bestStyle:Number.isSafeInteger(r.bestStyle)?Math.max(0,r.bestStyle):0,bestTime:typeof r.bestTime==='number'&&Number.isFinite(r.bestTime)&&r.bestTime>=0?r.bestTime:null}}return p}

@@ -1,0 +1,10 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {TRAINING,trainingProgress,trainingId} from '../src/training.mjs';
+import {createMatch,step,passBall,STEP,setDrillPattern,throwBall,jump} from '../src/sim.mjs';
+import {initialProgress,recordResult} from '../src/modes.mjs';
+test('training presets lock appropriate courts and preserve guided default',()=>{assert.equal(createMatch({drill:true}).trainingPreset,'guided');for(const [id,map] of [['bank',3],['aerial',4],['passing',0]]){const s=createMatch({drill:true,trainingPreset:id,map:2});assert.equal(s.mapIndex,map);assert.equal(s.drillPattern,'off');assert(!setDrillPattern(s,'mixed'))}assert.equal(trainingId('unknown'),'guided')});
+test('specialized training completes only when all confirmed stat goals are met',()=>{const s=createMatch({drill:true,trainingPreset:'precision'});s.stats.hits=5;step(s);assert(!s.ended);s.stats.perfectReleases=3;step(s);assert(s.ended&&s.trainingComplete);assert.equal(recordResult(initialProgress(),s).matches,0);assert(!trainingProgress('free',{}).complete)});
+test('passing drill uses a real empty partner and actual round trip',()=>{const s=createMatch({drill:true,trainingPreset:'passing'}),p=s.player,a=s.actors.find(a=>a.team===p.team&&a!==p);assert(!a.hold);assert(passBall(s,p,a));for(let i=0;i<300;i++)step(s);assert.equal(s.stats.completedPasses,1);assert.equal(s.stats.receives,1);assert(p.hold);assert.equal(s.score[0],0)});
+test('aerial drill starts on high-energy pad and target is stationary',()=>{const s=createMatch({drill:true,trainingPreset:'aerial'});assert(jump(s));assert.equal(s.player.vy,14);const b=s.actors.find(a=>a.team===1),z=b.z;for(let i=0;i<80;i++)step(s);assert.equal(b.z,z);assert(s.player.y>0)});
+test('precision goal counts real contact and no defensive feed',()=>{const s=createMatch({drill:true,trainingPreset:'precision'});const p=s.player,b=s.actors.find(a=>a.team===1);assert(throwBall(s,p,0,b,0,1,1,true));for(let i=0;i<180;i++)step(s);assert.equal(s.stats.hits,1);assert.equal(s.stats.perfectReleases,1);assert.equal(s.drillCount,0)});

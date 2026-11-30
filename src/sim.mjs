@@ -1,3 +1,4 @@
+import {TRAINING,trainingProgress,trainingSpawn} from './training.mjs';
 // NEAR MISS: renderer-independent 120 Hz simulation.
 import {PROFILES,AI_LEVELS,routeWaypoint,selectTarget,tacticalGoal,adaptiveProfile,defenseChoices,routeClear,observeOpponent,predictedAim,offensiveKind,teamCoordination,choosePass,offBallGoal} from './ai.mjs';
 export {PROFILES} from './ai.mjs';
@@ -29,20 +30,21 @@ const angle=(x)=>Math.atan2(Math.sin(x),Math.cos(x));
 function random(s){s.seed=(Math.imul(s.seed,1664525)+1013904223)>>>0;return s.seed/4294967296}
 function actor(s,team,i,n){return {id:team*n+i,team,x:(i-(n-1)/2)*4,z:(team?1:-1)*(s.map.d-5),y:0,vx:0,vy:0,vz:0,yaw:team?Math.PI:0,hp:3,hold:true,reload:0,cd:.6+i*.25,evade:0,catch:0,dead:0,eliminated:false,flash:0,phase:i*2+team,spawn:0,dir:1,dodgeMode:'side',dodgeLock:0,release:0,feint:0,feintLock:0,airDodge:false,chargePose:0,catchPose:0,land:0,stamina:1,lean:0,bend:0,crouch:0,shoulder:1,motion:'',motionTime:0,motionLock:0,passLock:0,requestTime:0,requestLock:0,returnMate:null,returnUntil:0,returnX:0,returnZ:0,assistFrom:null,assistUntil:0,ai:{profile:team===1&&s.rival>=0?s.rival:(i+team*2)%PROFILES.length,think:0,react:0,threatId:null,planned:null,windup:0,target:-1,waypoint:null,seekPad:false,action:'POSITION',caught:false,trickLock:0,focusCounter:0,posture:null,postureTime:0,defenseLabel:'',observed:{},opponents:{},bait:null,fake:null,teamWait:0,tactic:'SOLO',mind:makeMind(team*n+i,s.temperament||TEMPERAMENTS[(i+team*3)%TEMPERAMENTS.length].id)}}}
 export function createMatch(options={}){
- let {map=0,size=3,difficulty=1,seed=13,target=12,duration=180,drill=false,rival=-1,gameMode,stage}=modeConfig(options);
+ let {map=0,size=3,difficulty=1,seed=13,target=12,duration=180,drill=false,rival=-1,gameMode,stage,trainingPreset}=modeConfig(options);
  map=Number.isInteger(map)&&MAPS[map]?map:0;difficulty=Number.isInteger(difficulty)?clamp(difficulty,0,2):1;
- const s={map:MAPS[map],mapIndex:map,gameMode,stage,round:1,roundLimit:duration,roundBreak:0,winner:null,elimination:gameMode==='elimination'||gameMode==='survival',rival:Number.isInteger(rival)&&rival>=0&&rival<PROFILES.length?rival:-1,drill:!!drill,drillTimer:1.8,drillCount:0,drillPattern:'mixed',temperament:modeConfig(options).temperament||null,formation:['wide','compact'].includes(options.formation)?options.formation:'auto',teamFormations:Array.isArray(options.teamFormations)?[0,1].map(i=>['wide','compact'].includes(options.teamFormations[i])?options.teamFormations[i]:'auto'):null,lineup:['exhibition','elimination','untouchable'].includes(gameMode)?sanitizeLineup(options.lineup):sanitizeLineup(null),size:clamp(Math.round(size),1,4),difficulty:clamp(difficulty,0,2),seed:seed>>>0,score:[0,0],clock:duration,target,focus:1,slow:0,time:0,actors:[],balls:[],nextBall:1,events:[],stats:{throws:0,hits:0,dodges:0,catches:0,style:0,feints:0,counters:0,airDodges:0,perfect:0,bankHits:0,airHits:0,perfectReleases:0,manualDodges:0,slides:0,dives:0,shoulderSwaps:0,passes:0,completedPasses:0,receives:0,interceptions:0,assists:0,requests:0,returnPasses:0,aerialReceives:0,relayPasses:0},aiStats:{throws:0,hits:0,bankHits:0,airHits:0,evades:0,catches:0,feints:0,jumps:0,trickShots:0,postures:0,slides:0,dives:0,nearMisses:0,manualDodges:0,counterThrows:0,baits:0,baitPunishes:0,athleticThrows:0,predictedThrows:0,teamStaggers:0,crossfireThrows:0,adaptedThrows:0,leadTicks:0,chaseTicks:0,supportTicks:0,relationshipUpdates:0,passes:0,completedPasses:0,receives:0,interceptions:0,assists:0,requests:0,returnPasses:0,aerialReceives:0,relayPasses:0,tacticTicks:{}},ended:false};
+ const s={map:MAPS[map],mapIndex:map,gameMode,stage,round:1,roundLimit:duration,roundBreak:0,winner:null,elimination:gameMode==='elimination'||gameMode==='survival',rival:Number.isInteger(rival)&&rival>=0&&rival<PROFILES.length?rival:-1,drill:!!drill,trainingPreset,trainingComplete:false,drillTimer:1.8,drillCount:0,drillPattern:drill?TRAINING[trainingPreset].feed:'mixed',temperament:modeConfig(options).temperament||null,formation:['wide','compact'].includes(options.formation)?options.formation:'auto',teamFormations:Array.isArray(options.teamFormations)?[0,1].map(i=>['wide','compact'].includes(options.teamFormations[i])?options.teamFormations[i]:'auto'):null,lineup:['exhibition','elimination','untouchable'].includes(gameMode)?sanitizeLineup(options.lineup):sanitizeLineup(null),size:clamp(Math.round(size),1,4),difficulty:clamp(difficulty,0,2),seed:seed>>>0,score:[0,0],clock:duration,target,focus:1,slow:0,time:0,actors:[],balls:[],nextBall:1,events:[],stats:{throws:0,hits:0,dodges:0,catches:0,style:0,feints:0,counters:0,airDodges:0,perfect:0,bankHits:0,airHits:0,perfectReleases:0,manualDodges:0,slides:0,dives:0,shoulderSwaps:0,passes:0,completedPasses:0,receives:0,interceptions:0,assists:0,requests:0,returnPasses:0,aerialReceives:0,relayPasses:0},aiStats:{throws:0,hits:0,bankHits:0,airHits:0,evades:0,catches:0,feints:0,jumps:0,trickShots:0,postures:0,slides:0,dives:0,nearMisses:0,manualDodges:0,counterThrows:0,baits:0,baitPunishes:0,athleticThrows:0,predictedThrows:0,teamStaggers:0,crossfireThrows:0,adaptedThrows:0,leadTicks:0,chaseTicks:0,supportTicks:0,relationshipUpdates:0,passes:0,completedPasses:0,receives:0,interceptions:0,assists:0,requests:0,returnPasses:0,aerialReceives:0,relayPasses:0,tacticTicks:{}},ended:false};
  if(gameMode==='survival'){s.score=Array(6).fill(0);for(let i=0;i<6;i++)s.actors.push(spawnActor(s,i))}else{for(let t=0;t<2;t++)for(let i=0;i<s.size;i++)s.actors.push(spawnActor(s,t*s.size+i))}
- s.player=s.actors[gameMode==='survival'?0:Math.floor(s.size/2)];s.player.cd=0;if(s.drill){s.player.x=0;s.player.z=-3;s.actors.find(a=>a.team===1).z=s.map.d-3}return s
+ s.player=s.actors[gameMode==='survival'?0:Math.floor(s.size/2)];s.player.cd=0;if(s.drill&&s.trainingPreset==='guided'){s.player.x=0;s.player.z=-3;s.actors.find(a=>a.team===1).z=s.map.d-3}return s
 }
 function spawnActor(s,id){
  if(s.gameMode==='survival'){const a=actor(s,0,id,6),theta=id*Math.PI/3;a.id=id;a.team=id;a.ai.mind.id=id;a.x=Math.sin(theta)*(s.map.w-3);a.z=-Math.cos(theta)*(s.map.d-5);a.yaw=Math.atan2(-a.x,-a.z);a.ai.profile=s.rival>=0?s.rival:id%PROFILES.length;a.hp=1;return a}
- const a=actor(s,Math.floor(id/s.size),id%s.size,s.size),seat=s.lineup[a.team]?.[id%s.size];if(seat?.profile>=0)a.ai.profile=seat.profile;if(seat?.temperament)a.ai.mind=makeMind(id,seat.temperament);if(s.elimination)a.hp=1;if(s.drill&&id===0){a.x=0;a.z=-3;a.cd=0}return a
+ const a=actor(s,Math.floor(id/s.size),id%s.size,s.size),seat=s.lineup[a.team]?.[id%s.size];if(seat?.profile>=0)a.ai.profile=seat.profile;if(seat?.temperament)a.ai.mind=makeMind(id,seat.temperament);if(s.elimination)a.hp=1;if(s.drill&&id===0){a.x=0;a.z=-3;a.cd=0}return trainingSpawn(s,a)
 }
 function addStyle(s,a,points){if(human(s,a))statsFor(s,a).style+=points;if(s.gameMode==='untouchable')s.score[a.team]+=points}
 function finish(s,winner){s.winner=winner;s.ended=true;emit(s,'end',{winner})}
 function leading(scores){const max=Math.max(...scores),leaders=scores.map((v,i)=>v===max?i:-1).filter(i=>i>=0);return leaders.length===1?leaders[0]:null}
 function evaluateMatch(s){
+ if(s.drill&&trainingProgress(s.trainingPreset,s.stats).complete){s.trainingComplete=true;finish(s,null);return}
  if(s.gameMode==='survival'){const live=s.actors.filter(active);if(live.length<=1||s.clock<=0)finish(s,live.length===1?live[0].team:null);return}
  if(s.gameMode==='elimination'){const live=[0,1].map(team=>s.actors.filter(a=>a.team===team&&active(a)).length);if(live[0]===0||live[1]===0||s.clock<=0){const w=leading(live);if(w!==null)s.score[w]++;if(s.score.some(n=>n>=s.target)||s.round>=5){finish(s,leading(s.score));return}s.roundBreak=2;emit(s,'round',{round:s.round,winner:w})}return}
  if(s.clock<=0||(!s.drill&&s.score.some(n=>n>=s.target)))finish(s,s.drill?null:leading(s.score))
@@ -394,7 +396,7 @@ function ballStep(s,b,dt){
  finalizePasses(s,b)
 }
 export function setDrillPattern(s,pattern){
- if(!s.drill||!DRILL_PATTERNS.includes(pattern))return false;
+ if(!s.drill||s.trainingPreset!=='guided'&&s.trainingPreset!=='free'||!DRILL_PATTERNS.includes(pattern))return false;
  s.drillPattern=pattern;s.drillTimer=.75;s.drillCount=0;s.balls=s.balls.filter(b=>b.owner!==-1);return true
 }
 export function spawnDrillFeed(s){
@@ -417,7 +419,7 @@ export function step(s,input={},real=STEP){
  if(input.jump)jump(s);if(input.evade)evade(s,p,input.evade,input.dodgeMode);if(input.feint)feint(s,p);if(input.catch)catchBall(s);if(input.pass)passAction(s,p);else if(input.throw)throwBall(s,p,input.kind||0,input.assist===false?null:aimTarget(s,p),input.pitch||0,input.charge??1,input.spinDir??1,!!input.precision);
  const scale=s.slow>0?.28:1,dt=real*scale,pt=s.slow>0?real*.78:real,f=input.forward||0,r=input.right||0;
  move(s,p,pt,Math.sin(p.yaw)*f+Math.cos(p.yaw)*r,Math.cos(p.yaw)*f-Math.sin(p.yaw)*r);
- for(const a of s.actors)if(a!==p){if(s.drill)move(s,a,dt,0,0);else bot(s,a,dt)}
+ for(const a of s.actors)if(a!==p){if(s.drill){move(s,a,dt,0,0);if(s.trainingPreset==='passing'&&a.team===p.team&&active(a)&&a.spawn<=0){a.yaw=Math.atan2(p.x-a.x,p.z-a.z);if(a.hold&&a.cd<=0&&a.passLock<=0){if(eligibleReceiver(s,a,p))passBall(s,a,p);else if(p.hold){a.hold=false;a.reload=30;a.assistFrom=null;a.assistUntil=0}}}}else bot(s,a,dt)}
  if(s.drill&&s.drillPattern!=='off'&&(s.drillTimer-=real)<=0){s.drillTimer=s.drillPattern==='pressure'?1.1:2.8;spawnDrillFeed(s)}
  for(const b of s.balls)ballStep(s,b,b.counter&&s.slow>0?real*.78:dt);s.balls=s.balls.filter(b=>b.life>0);
  evaluateMatch(s)

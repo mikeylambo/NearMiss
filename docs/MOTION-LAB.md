@@ -95,3 +95,6 @@ Respawn invulnerability can no longer be exploited to throw, pass, feint or catc
 
 ## Phase 2 — competitive audit
 Passing athletes begin their return run during the outgoing flight; reception unlocks a return after 0.65s (sender lock remains 1.25s). Safe return opportunities receive stronger tactical preference. Conservative horizontal collision broad phase skips distant actors without changing near-miss or capsule geometry. Added controlled tests and a deterministic competition audit. Organic return frequency remains a tuning target.
+
+## Phase 2 / 0.19 — specialized Reflex Lab
+Guided fundamentals remains unchanged. Six dedicated preset choices add defensive mastery, release precision, ricochet, aerial precision, passing and free practice. Fixed skill-specific courts and confirmed-stat goals where appropriate. Passing practice uses actual projectiles and a resettable training partner; the partner waits to return or resets to empty when the player has a ball. No competitive progression from practice. Successful goals end targeted sessions early; timeout is distinct. UI selection and results are source-checked but browser unverified.
