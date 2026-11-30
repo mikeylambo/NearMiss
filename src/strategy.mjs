@@ -46,10 +46,11 @@ export function strategicDecision(s,a,mind=a.ai.mind){
  return {...ctx,holdLead:protect,intention,role,leaderId,supportId:canSupport?vulnerable.id:null,rangeMul,windupMul,feintMul,attackRange,risk,discipline:p.discipline,mood:mood.label,reserve:protect?.28+.20*p.discipline:.12,releasePatience:protect?.45+.45*p.discipline:0,retreatRange:protect?7+4*p.discipline:0};
 }
 export function relationOutcome(mind,otherId,kind){
- if(otherId===mind.id||!['hit','catch','tagged','crossfire'].includes(kind))return;
+ if(otherId===mind.id||!['hit','catch','tagged','crossfire','pass'].includes(kind))return;
  const r=mind.relations[otherId]??={trust:.5,chemistry:0,contribution:0,setbacks:0};
  if(kind==='hit'||kind==='catch'){r.trust=stratClamp(r.trust+(kind==='catch'?.055:.035),.15,.95);r.contribution++}
  else if(kind==='tagged'){r.trust=stratClamp(r.trust-.045,.15,.95);r.setbacks++}
+ else if(kind==='pass'){r.trust=stratClamp(r.trust+.045,.15,.95);r.chemistry=stratClamp(r.chemistry+.08,0,1)}
  else if(kind==='crossfire'){r.chemistry=stratClamp(r.chemistry+.12,0,1);r.trust=stratClamp(r.trust+.025,.15,.95)}
 }
 export function selfOutcome(mind,kind){

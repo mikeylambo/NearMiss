@@ -142,9 +142,9 @@ export function createVisuals(T,scene,arena,players,projectiles,colors,dark){
   const g=group(projectiles),orb=group(g),c=colors[b.team]??0xffffff;
   part(orb,'sphere',c,0,0,0,.22,.22,.22,.7);part(orb,'ring',0xe7f4ff,0,0,0,.222,.222,.222,.25);
   const stripe=part(orb,'ring',c,0,0,0,.226,.226,.226,.85);stripe.rotation.y=Math.PI/2;
-  const accent=[0xdff5ff,0xd9b2ff,0xffd28c,0xa1f4c6,0xffa9bb][b.kind]||0xffffff;const band=part(orb,'ring',accent,0,0,0,.232,.232,.232,.65);band.rotation.x=Math.PI/2;
+  const accent=b.pass?0x9bffc9:[0xdff5ff,0xd9b2ff,0xffd28c,0xa1f4c6,0xffa9bb][b.kind]||0xffffff;const band=part(orb,'ring',accent,0,0,0,.232,.232,.232,.65);band.rotation.x=Math.PI/2;
   if(b.counter){const halo=part(orb,'ring',0xffe4a4,0,0,0,.30,.30,.30,.9);halo.rotation.z=Math.PI/4}
-  const trail=part(g,'cylinder',c,0,0,0,.035,1,.035,.65);
+  const trail=part(g,'cylinder',b.pass?0x9bffc9:c,0,0,0,.035,1,.035,.65);
   const core=part(g,'cylinder',0xe7f4ff,0,0,0,.014,1,.014,.8);
   return {g,orb,trail,core}
  }

@@ -117,3 +117,17 @@ export function teamCoordination(s,a,t){
  const aligned=same.filter(b=>teamAngle(a,b,t)<.60);
  return {delay:aligned.length>0,crossfire:same.some(b=>teamAngle(a,b,t)>=.60),flank:peers.length?(peers.filter(b=>b.id<a.id).length%2?1:-1):0,followTarget:trusted?leader.ai.planned?.target??null:null}
 }
+
+export function choosePass(s,a,t,strategy,eligible){
+ if(s.drill||!t)return null;
+ const direct=dist(a,t),solidarity=({steady:.65,ace:.75,madman:.35,coward:.4,wildcard:.48,showboat:.4})[a.ai.mind.temperament]??.5;
+ const result=s.actors.filter(b=>eligible(s,a,b)).map(b=>{
+  const trust=a.ai.mind.relations[b.id]?.trust??.5,chem=a.ai.mind.relations[b.id]?.chemistry??0;
+  const gain=direct-dist(b,t),angle=teamAngle(a,b,t),lane=routeClear(s.map,a,b,.28);
+  // Don't pass through a nearby opponent: a passing lane must be useful as well as visible.
+  const dx=b.x-a.x,dz=b.z-a.z,den=dx*dx+dz*dz;
+  const blocked=s.actors.some(e=>e.team!==a.team&&e.dead<=0&&!e.eliminated&&e.spawn<=0&&e.y<1.8&&(()=>{const u=((e.x-a.x)*dx+(e.z-a.z)*dz)/den;return u>0&&u<1&&Math.hypot(e.x-a.x-u*dx,e.z-a.z-u*dz)<1.6})());
+  return {b,score:gain*.55+angle*2+trust*2+chem+solidarity*2+(strategy.holdLead?1:0)-dist(a,b)*.08,valid:lane&&!blocked&&(gain>2||angle>.9||strategy.holdLead&&b.hp>a.hp)}
+ }).filter(q=>q.valid&&q.score>5).sort((x,y)=>y.score-x.score||x.b.id-y.b.id);
+ return result[0]?.b||null
+}

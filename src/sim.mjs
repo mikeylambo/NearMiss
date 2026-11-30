@@ -1,5 +1,5 @@
 // NEAR MISS: renderer-independent 120 Hz simulation.
-import {PROFILES,AI_LEVELS,routeWaypoint,selectTarget,tacticalGoal,adaptiveProfile,defenseChoices,routeClear,observeOpponent,predictedAim,offensiveKind,teamCoordination} from './ai.mjs';
+import {PROFILES,AI_LEVELS,routeWaypoint,selectTarget,tacticalGoal,adaptiveProfile,defenseChoices,routeClear,observeOpponent,predictedAim,offensiveKind,teamCoordination,choosePass} from './ai.mjs';
 export {PROFILES} from './ai.mjs';
 import {modeConfig} from './modes.mjs';
 import {TEMPERAMENTS,makeMind,strategicDecision,relationOutcome,selfOutcome,updateMind,shouldInitiate,opponentOutcome} from './strategy.mjs';
@@ -27,11 +27,11 @@ const len=(x,z)=>Math.hypot(x,z);
 const norm=(x,z)=>{const d=len(x,z)||1;return [x/d,z/d]};
 const angle=(x)=>Math.atan2(Math.sin(x),Math.cos(x));
 function random(s){s.seed=(Math.imul(s.seed,1664525)+1013904223)>>>0;return s.seed/4294967296}
-function actor(s,team,i,n){return {id:team*n+i,team,x:(i-(n-1)/2)*4,z:(team?1:-1)*(s.map.d-5),y:0,vx:0,vy:0,vz:0,yaw:team?Math.PI:0,hp:3,hold:true,reload:0,cd:.6+i*.25,evade:0,catch:0,dead:0,eliminated:false,flash:0,phase:i*2+team,spawn:0,dir:1,dodgeMode:'side',dodgeLock:0,release:0,feint:0,feintLock:0,airDodge:false,chargePose:0,catchPose:0,land:0,stamina:1,lean:0,bend:0,crouch:0,shoulder:1,motion:'',motionTime:0,motionLock:0,ai:{profile:team===1&&s.rival>=0?s.rival:(i+team*2)%PROFILES.length,think:0,react:0,threatId:null,planned:null,windup:0,target:-1,waypoint:null,seekPad:false,action:'POSITION',caught:false,trickLock:0,focusCounter:0,posture:null,postureTime:0,defenseLabel:'',observed:{},opponents:{},bait:null,fake:null,teamWait:0,mind:makeMind(team*n+i,s.temperament||TEMPERAMENTS[(i+team*3)%TEMPERAMENTS.length].id)}}}
+function actor(s,team,i,n){return {id:team*n+i,team,x:(i-(n-1)/2)*4,z:(team?1:-1)*(s.map.d-5),y:0,vx:0,vy:0,vz:0,yaw:team?Math.PI:0,hp:3,hold:true,reload:0,cd:.6+i*.25,evade:0,catch:0,dead:0,eliminated:false,flash:0,phase:i*2+team,spawn:0,dir:1,dodgeMode:'side',dodgeLock:0,release:0,feint:0,feintLock:0,airDodge:false,chargePose:0,catchPose:0,land:0,stamina:1,lean:0,bend:0,crouch:0,shoulder:1,motion:'',motionTime:0,motionLock:0,passLock:0,assistFrom:null,assistUntil:0,ai:{profile:team===1&&s.rival>=0?s.rival:(i+team*2)%PROFILES.length,think:0,react:0,threatId:null,planned:null,windup:0,target:-1,waypoint:null,seekPad:false,action:'POSITION',caught:false,trickLock:0,focusCounter:0,posture:null,postureTime:0,defenseLabel:'',observed:{},opponents:{},bait:null,fake:null,teamWait:0,mind:makeMind(team*n+i,s.temperament||TEMPERAMENTS[(i+team*3)%TEMPERAMENTS.length].id)}}}
 export function createMatch(options={}){
  let {map=0,size=3,difficulty=1,seed=13,target=12,duration=180,drill=false,rival=-1,gameMode,stage}=modeConfig(options);
  map=Number.isInteger(map)&&MAPS[map]?map:0;difficulty=Number.isInteger(difficulty)?clamp(difficulty,0,2):1;
- const s={map:MAPS[map],mapIndex:map,gameMode,stage,round:1,roundLimit:duration,roundBreak:0,winner:null,elimination:gameMode==='elimination'||gameMode==='survival',rival:Number.isInteger(rival)&&rival>=0&&rival<PROFILES.length?rival:-1,drill:!!drill,drillTimer:1.8,drillCount:0,drillPattern:'mixed',temperament:modeConfig(options).temperament||null,size:clamp(Math.round(size),1,4),difficulty:clamp(difficulty,0,2),seed:seed>>>0,score:[0,0],clock:duration,target,focus:1,slow:0,time:0,actors:[],balls:[],nextBall:1,events:[],stats:{throws:0,hits:0,dodges:0,catches:0,style:0,feints:0,counters:0,airDodges:0,perfect:0,bankHits:0,airHits:0,perfectReleases:0,manualDodges:0,slides:0,dives:0,shoulderSwaps:0},aiStats:{throws:0,evades:0,catches:0,feints:0,jumps:0,trickShots:0,postures:0,slides:0,dives:0,nearMisses:0,manualDodges:0,counterThrows:0,baits:0,baitPunishes:0,athleticThrows:0,predictedThrows:0,teamStaggers:0,crossfireThrows:0,adaptedThrows:0,leadTicks:0,chaseTicks:0,supportTicks:0,relationshipUpdates:0},ended:false};
+ const s={map:MAPS[map],mapIndex:map,gameMode,stage,round:1,roundLimit:duration,roundBreak:0,winner:null,elimination:gameMode==='elimination'||gameMode==='survival',rival:Number.isInteger(rival)&&rival>=0&&rival<PROFILES.length?rival:-1,drill:!!drill,drillTimer:1.8,drillCount:0,drillPattern:'mixed',temperament:modeConfig(options).temperament||null,size:clamp(Math.round(size),1,4),difficulty:clamp(difficulty,0,2),seed:seed>>>0,score:[0,0],clock:duration,target,focus:1,slow:0,time:0,actors:[],balls:[],nextBall:1,events:[],stats:{throws:0,hits:0,dodges:0,catches:0,style:0,feints:0,counters:0,airDodges:0,perfect:0,bankHits:0,airHits:0,perfectReleases:0,manualDodges:0,slides:0,dives:0,shoulderSwaps:0,passes:0,completedPasses:0,receives:0,interceptions:0,assists:0},aiStats:{throws:0,evades:0,catches:0,feints:0,jumps:0,trickShots:0,postures:0,slides:0,dives:0,nearMisses:0,manualDodges:0,counterThrows:0,baits:0,baitPunishes:0,athleticThrows:0,predictedThrows:0,teamStaggers:0,crossfireThrows:0,adaptedThrows:0,leadTicks:0,chaseTicks:0,supportTicks:0,relationshipUpdates:0,passes:0,completedPasses:0,receives:0,interceptions:0,assists:0},ended:false};
  if(gameMode==='survival'){s.score=Array(6).fill(0);for(let i=0;i<6;i++)s.actors.push(spawnActor(s,i))}else{for(let t=0;t<2;t++)for(let i=0;i<s.size;i++)s.actors.push(spawnActor(s,t*s.size+i))}
  s.player=s.actors[gameMode==='survival'?0:Math.floor(s.size/2)];s.player.cd=0;if(s.drill){s.player.x=0;s.player.z=-3;s.actors.find(a=>a.team===1).z=s.map.d-3}return s
 }
@@ -62,7 +62,7 @@ export function aimTarget(s,a,yaw=a.yaw){return s.actors.filter(b=>b.team!==a.te
 export function threatInfo(s,a=s.player,visibleOnly=false){
  let best=null;
  for(const b of s.balls){
-  if(b.team===a.team||b.life<=0)continue;
+  if(b.team===a.team||b.life<=0||b.pass&&(!visibleOnly||a.hold))continue;
   const vx=b.vx-a.vx,vz=b.vz-a.vz,dx=b.x-a.x,dz=b.z-a.z,v2=vx*vx+vz*vz;
   if(v2<1)continue;
   const front=dx*Math.sin(a.yaw)+dz*Math.cos(a.yaw);
@@ -71,7 +71,7 @@ export function threatInfo(s,a=s.player,visibleOnly=false){
   const miss=Math.hypot(dx+vx*t,dz+vz*t),y=b.y+b.vy*t-5.1*t*t-a.y;
   if(miss>1.6||y<-.5||y>2.5)continue;
   const localSide=dx*Math.cos(a.yaw)-dz*Math.sin(a.yaw),crossSide=(dx+vx*t)*Math.cos(a.yaw)-(dz+vz*t)*Math.sin(a.yaw);
-  if(!best||t<best.time)best={id:b.id,time:t,miss,side:localSide>1?'LEFT':localSide<-1?'RIGHT':front<0?'REAR':'FRONT',height:y>1.4?'HIGH':y<.55?'LOW':'BODY',crossSide,crossHeight:y,frontal:front>0}
+  if(!best||t<best.time)best={id:b.id,time:t,miss,side:localSide>1?'LEFT':localSide<-1?'RIGHT':front<0?'REAR':'FRONT',height:y>1.4?'HIGH':y<.55?'LOW':'BODY',crossSide,crossHeight:y,frontal:front>0,pass:!!b.pass}
  }
  return best
 }
@@ -95,10 +95,29 @@ export function launchState(s,a,kind=0,target=null,pitch=0,charge=1,spinDir=1,pr
 export function throwBall(s,a,kind=0,target=null,pitch=0,charge=1,spinDir=1,precision=false){
  if(s.ended||!active(a)||!a.hold||a.cd>0||a.feint>0)return false;
  const b=launchState(s,a,kind,target,pitch,charge,spinDir,precision),spec=THROW_SPECS[b.kind];
- s.balls.push({...b,id:s.nextBall++});
+ s.balls.push({...b,id:s.nextBall++,assistFrom:a.assistUntil>s.time?a.assistFrom:null,assistUntil:a.assistUntil});a.assistFrom=null;a.assistUntil=0;
  a.release=.28;a.chargePose=0;a.hold=false;a.reload=human(s,a)?spec.reload:2.2+random(s)*1.1;a.cd=.32;
  if(!human(s,a)){s.aiStats.throws++;if(a.motionTime>0||a.y>.25||bodyPose(a).amount>.15)s.aiStats.athleticThrows++;if(a.ai.focusCounter>0||a.ai.caught)s.aiStats.counterThrows++;a.ai.caught=false;a.ai.focusCounter=0;if(b.kind===1||b.kind===4)s.aiStats.trickShots++}
  if(human(s,a)){const st=statsFor(s,a);st.throws++;if(b.counter)st.counters++;if(precision)st.perfectReleases++;personal(s,a,'throw',{focus:b.counter,air:b.air,spike:b.spike,precision})}return true
+}
+// A pass is a separate, non-damaging projectile; it never awards Focus or style.
+export function eligibleReceiver(s,a,b){
+ return !!b&&b.id!==a.id&&b.team===a.team&&active(b)&&b.spawn<=0&&!b.hold&&b.reload>.35&&!s.balls.some(q=>q.pass&&q.receiver===b.id&&q.life>0)&&len(b.x-a.x,b.z-a.z)>=2&&len(b.x-a.x,b.z-a.z)<=20&&clearSight(s,a,b)
+}
+export function passTarget(s,a,yaw=a.yaw){
+ return s.actors.filter(b=>eligibleReceiver(s,a,b)).map(b=>({b,error:Math.abs(angle(Math.atan2(b.x-a.x,b.z-a.z)-yaw)),distance:len(b.x-a.x,b.z-a.z)})).filter(o=>o.error<1.25).sort((x,y)=>x.error*8+x.distance*.15-y.error*8-y.distance*.15||x.b.id-y.b.id)[0]?.b||null
+}
+export function passBall(s,a=s.player,target=passTarget(s,a)){
+ if(s.ended||!active(a)||!a.hold||a.cd>0||a.feint>0||a.passLock>0||!eligibleReceiver(s,a,target))return false;
+ const origin=launchState(s,a,0),speed=22;
+ let t=clamp(len(target.x-origin.x,target.z-origin.z)/speed,.08,1);
+ let x=target.x,z=target.z;
+ for(let i=0;i<3;i++){x=clamp(target.x+target.vx*t*.8,-s.map.w+.45,s.map.w-.45);z=clamp(target.z+target.vz*t*.8,-s.map.d+.45,s.map.d-.45);t=clamp(len(x-origin.x,z-origin.z)/speed,.08,1.25)}
+ const y=target.y+Math.max(.55,1.1-(target.crouch||0)*.35),vy=(y-origin.y)/t+5.1*(t+STEP);
+ s.balls.push({...origin,id:s.nextBall++,pass:true,receiver:target.id,kind:0,counter:false,precision:false,spike:false,spin:0,vx:(x-origin.x)/t,vz:(z-origin.z)/t,vy,life:Math.min(1.3,t+.24)});
+ a.hold=false;a.reload=2.65;a.cd=.32;a.release=.28;a.chargePose=0;a.passLock=1.25;a.assistFrom=null;a.assistUntil=0;
+ if(human(s,a)){statsFor(s,a).passes++;personal(s,a,'pass',{receiver:target.id})}else s.aiStats.passes++;
+ return true
 }
 export function evade(s,a=s.player,dir=1,mode='side'){
  if(s.ended||!active(a)||a.evade>0||a.motionTime>0||a.motionLock>0||a.dodgeLock>0||(a.y>.15&&a.airDodge)||(human(s,a)?meter(s,a):a.stamina)<.25)return false;
@@ -132,7 +151,7 @@ function move(s,a,dt,dx,dz){
  if(a.eliminated)return;
  if(a.dead>0){a.dead-=dt;if(a.dead<=0){const mind=a.ai.mind,fresh=spawnActor(s,a.id);Object.assign(a,fresh,{spawn:1.25});a.ai.mind=mind;if(s.online)a.focusTimer=0}return}
  if(!s.online||!a.human)a.stamina=clamp(a.stamina+dt*.16,0,1);
- for(const k of ['dodgeLock','motionLock','release','feint','feintLock','catchPose','land'])a[k]=Math.max(0,a[k]-dt);
+ for(const k of ['dodgeLock','motionLock','passLock','release','feint','feintLock','catchPose','land'])a[k]=Math.max(0,a[k]-dt);
  a.cd=Math.max(0,a.cd-dt);a.catch=Math.max(0,a.catch-dt);a.flash=Math.max(0,a.flash-dt);a.spawn=Math.max(0,a.spawn-dt);
  if(!a.hold&&(a.reload-=dt)<=0)a.hold=true;
  if(a.hold)a.catch=0;
@@ -175,7 +194,7 @@ function bot(s,a,dt){
    if(obs.roll<level.defense){
     const cancel=()=>{brain.planned=null;brain.windup=0;a.chargePose=0};
     const clearMove=(vx,vz,duration)=>routeClear(s.map,a,{x:a.x+vx*duration,z:a.z+vz*duration},.48);
-    for(const choice of defenseChoices(profile,incoming,a,obs.roll)){
+    for(const choice of defenseChoices(profile,incoming,a,obs.roll).filter(c=>!incoming.pass||c.name==='catch')){
      let success=false;
      if(choice.name==='catch'&&catchBall(s,a)){cancel();brain.action='CATCH';success=true}
      else if(choice.name==='posture'){brain.posture=choice.input;brain.postureTime=Math.max(.2,Math.min(.65,incoming.time+.18));brain.defenseLabel=choice.label;s.aiStats.postures++;if(brain.planned?.yaw!==undefined)cancel();success=true}
@@ -204,7 +223,8 @@ function bot(s,a,dt){
   if(brain.bait&&visible&&obs?.evade&&obs.time>brain.bait.started)brain.bait.triggered=true;
   if(!brain.planned&&!a.evade){
    if((brain.caught||brain.focusCounter>0)&&a.hold&&a.cd<=0&&visible&&random(s)<profile.counter){brain.planned={kind:0,target:t.id};brain.windup=Math.max(.14,level.windup*.55);brain.action='COUNTER'}
-   else if(a.hold&&a.cd<=0&&a.feint<=0&&d<strategy.attackRange&&shouldInitiate(strategy,a,t,d)){
+   else if(a.hold&&a.cd<=0&&a.feint<=0&&a.passLock<=0&&!brain.bait){const mate=choosePass(s,a,t,strategy,eligibleReceiver);if(mate){brain.planned={pass:true,target:mate.id};brain.windup=.18;brain.action='PASS WINDUP'}}
+   if(!brain.planned&&a.hold&&a.cd<=0&&a.feint<=0&&d<strategy.attackRange&&shouldInitiate(strategy,a,t,d)){
     if(brain.bait&&brain.bait.triggered&&visible){brain.planned={kind:obs.low?2:0,target:t.id,bait:true};brain.windup=Math.max(.15,level.windup*.65);brain.bait=null;brain.action='BAIT PUNISH'}
     else if(brain.bait){brain.action='WATCH REACTION'}
     else if(visible&&d<14&&!obs?.evade&&a.feintLock<=0&&random(s)<profile.feint*(obs?.dodges>=1.6?.65:.32)&&feint(s,a)){brain.bait={target:t.id,started:s.time,until:s.time+.85,triggered:false};s.aiStats.baits++;brain.action='BAIT'}
@@ -228,7 +248,8 @@ function bot(s,a,dt){
    if(brain.windup<=0){
     const error=level.aimError,spreadX=(random(s)-.5)*error,spreadZ=(random(s)-.5)*error;
     let fired=false;
-    if(plan.yaw!==undefined){a.yaw+=spreadX*.045;fired=throwBall(s,a,plan.kind,null,plan.pitch,.95,plan.spinDir)}
+    if(plan.pass){fired=passBall(s,a,op)}
+    else if(plan.yaw!==undefined){a.yaw+=spreadX*.045;fired=throwBall(s,a,plan.kind,null,plan.pitch,.95,plan.spinDir)}
     else if(clearSight(s,a,op)){
      const seen=brain.opponents[op.id],charge=.88+random(s)*.12;
      const target=seen&&s.time-seen.time<.5?predictedAim(s.map,a,seen,s.time,THROW_SPECS[plan.kind].speed*charge,s.difficulty):{x:op.x,y:op.y,z:op.z,vx:0,vz:0};
@@ -237,10 +258,10 @@ function bot(s,a,dt){
      fired=throwBall(s,a,plan.kind,target,spike?-.28:0,charge);
      if(fired&&seen)s.aiStats.predictedThrows++
     }
-    if(fired){if(plan.bait)s.aiStats.baitPunishes++;if(plan.adapted)s.aiStats.adaptedThrows++;if(teamCoordination(s,a,op).crossfire){s.aiStats.crossfireThrows++;for(const mate of s.actors)if(mate!==a&&mate.team===a.team&&mate.ai.planned?.target===op.id&&!human(s,mate)){relationOutcome(a.ai.mind,mate.id,'crossfire');relationOutcome(mate.ai.mind,a.id,'crossfire');s.aiStats.relationshipUpdates+=2}}}
+    if(fired&&!plan.pass){if(plan.bait)s.aiStats.baitPunishes++;if(plan.adapted)s.aiStats.adaptedThrows++;if(teamCoordination(s,a,op).crossfire){s.aiStats.crossfireThrows++;for(const mate of s.actors)if(mate!==a&&mate.team===a.team&&mate.ai.planned?.target===op.id&&!human(s,mate)){relationOutcome(a.ai.mind,mate.id,'crossfire');relationOutcome(mate.ai.mind,a.id,'crossfire');s.aiStats.relationshipUpdates+=2}}}
     brain.planned=null;a.chargePose=0;a.cd=Math.max(a.cd,.4+random(s)*.45+(strategy.holdLead?strategy.releasePatience:0));brain.action='RECOVER'
    }
-   const mobile=!strategy.holdLead&&profile.strafe>.55&&!brain.postureTime&&plan.yaw===undefined&&a.y<.1&&a.motionTime<=0;
+   const mobile=!plan.pass&&!strategy.holdLead&&profile.strafe>.55&&!brain.postureTime&&plan.yaw===undefined&&a.y<.1&&a.motionTime<=0;
    const gx=mobile?Math.cos(a.yaw)*(a.id%2?1:-1)*.5:0,gz=mobile?-Math.sin(a.yaw)*(a.id%2?1:-1)*.5:0;
    const safe=mobile&&routeClear(s.map,a,{x:a.x+gx,z:a.z+gz},.5);move(s,a,dt,safe?gx:0,safe?gz:0);return
   }
@@ -309,8 +330,36 @@ function finalizePasses(s,b){
  if(b.botNear)for(const [id,d] of Object.entries(b.botNear)){const a=s.actors.find(x=>x.id===Number(id));if(a&&active(a)&&(b.life<=0||len(b.x-a.x,b.z-a.z)>2.1)){const points=d<.75?300:d<1.05?200:100;addStyle(s,a,points);a.stamina=clamp(a.stamina+.17,0,1);if(s.online&&a.human){const st=statsFor(s,a);st.dodges++;if(b.manualNearBy?.[id])st.manualDodges++;if(d<.75)st.perfect++;a.focusTimer=Math.max(a.focusTimer,d<.75?1.05:.8);s.slow=Math.max(s.slow,a.focusTimer);personal(s,a,'near',{label:d<.75?'PERFECT EVADE':d<1.05?'GRAZE':'CLOSE CALL',points,x:b.x,y:b.y,z:b.z})}else{a.ai.focusCounter=1.05;s.aiStats.nearMisses++;const owner=s.actors.find(x=>x.id===b.owner);if(owner&&!human(s,owner))opponentOutcome(owner.ai.mind,a.id,'evaded');if(b.manualNearBy?.[id])s.aiStats.manualDodges++}b.botScored[id]=true;delete b.botNear[id]}}
  if(!s.online&&b.near!==null&&!b.seen&&(b.life<=0||len(b.x-s.player.x,b.z-s.player.z)>2.1))grade(s,b)
 }
+function passStep(s,b,segments){
+ const owner=s.actors.find(a=>a.id===b.owner);
+ for(const seg of segments){
+  const hits=[];
+  for(const a of s.actors){
+   if(a.id===b.owner||!active(a)||a.spawn>0)continue;
+   const friendly=a.team===b.team;if(friendly&&a.hold)continue;
+   const frontal=(seg.from.x-a.x)*Math.sin(a.yaw)+(seg.from.z-a.z)*Math.cos(a.yaw)>0,intercept=!friendly&&!a.hold&&a.catch>0&&frontal;
+   const hit=sweep(seg.from,seg.to,a,false,friendly||intercept?1.02:.61);
+   if(Number.isFinite(hit.entry))hits.push({a,friendly,intercept,entry:hit.entry})
+  }
+  hits.sort((x,y)=>x.entry-y.entry||x.a.id-y.a.id);
+  if(hits.length){
+   const {a,friendly,intercept,entry}=hits[0];for(const k of ['x','y','z'])b[k]=seg.from[k]+(seg.to[k]-seg.from[k])*entry;b.life=0;
+   if(friendly||intercept){
+    a.hold=true;a.reload=0;a.cd=Math.max(a.cd,.16);a.catch=0;a.catchPose=.24;a.passLock=1.25;a.ai.planned=null;a.ai.windup=0;
+    a.assistFrom=friendly?b.owner:null;a.assistUntil=friendly?s.time+3:0;
+    if(friendly){if(owner){if(human(s,owner))statsFor(s,owner).completedPasses++;else s.aiStats.completedPasses++;relationOutcome(owner.ai.mind,a.id,'pass');relationOutcome(a.ai.mind,owner.id,'pass')}
+     if(human(s,a))statsFor(s,a).receives++;else s.aiStats.receives++;
+     emit(s,'passComplete',{owner:b.owner,receiver:a.id,team:a.team,x:b.x,y:b.y,z:b.z})
+    }else{if(human(s,a))statsFor(s,a).interceptions++;else s.aiStats.interceptions++;emit(s,'interception',{owner:b.owner,receiver:a.id,team:a.team,x:b.x,y:b.y,z:b.z})}
+   }else emit(s,'passBlocked',{owner:b.owner,receiver:a.id,team:a.team,x:b.x,y:b.y,z:b.z});
+   return
+  }
+  if(seg.bounce){b.life=0;emit(s,'passBlocked',{owner:b.owner,team:b.team,x:seg.to.x,y:seg.to.y,z:seg.to.z});return}
+ }
+}
 function ballStep(s,b,dt){
  const segments=advanceBall(s.map,b,dt);
+ if(b.pass){passStep(s,b,segments);return}
  for(const segment of segments){const old=segment.from,end=segment.to;
  // Resolve the first intersection, independent of roster order. Catch volume is larger but only frontal.
  const candidates=[];for(const a of s.actors){if(!active(a)||a.spawn>0||a.team===b.team)continue;
@@ -319,8 +368,8 @@ function ballStep(s,b,dt){
  candidates.sort((a,b)=>a.order-b.order||a.a.id-b.a.id);
  for(const {a,hit,canCatch} of candidates){
  const contact=()=>{const t=hit.entry;for(const k of ['x','y','z'])b[k]=old[k]+(end[k]-old[k])*t};
- if(canCatch&&hit.d<1.02){contact();if(b.botNear)delete b.botNear[a.id];a.catch=0;a.catchPose=.24;a.hold=true;a.reload=0;a.cd=0;b.life=0;noteOutcome(s,a,'catch');if(!human(s,a)){s.aiStats.catches++;a.stamina=clamp(a.stamina+.3,0,1);a.ai.caught=true;addStyle(s,a,150)}if(human(s,a)){b.seen=true;statsFor(s,a).catches++;addStyle(s,a,150);gain(s,a,.3);personal(s,a,'catch',{x:b.x,y:b.y,z:b.z})}finalizePasses(s,b);return}
- if(hit.d<.61){contact();if(b.botNear)delete b.botNear[a.id];b.life=0;if(human(s,a))b.seen=true;a.hp--;a.flash=.24;if(human(s,a))personal(s,a,'damage',{x:b.x,y:b.y,z:b.z,hp:a.hp});const owner=s.actors.find(x=>x.id===b.owner);noteOutcome(s,a,'damage');noteOutcome(s,owner,'hit');if(owner){opponentOutcome(a.ai.mind,owner.id,'damage');opponentOutcome(owner.ai.mind,a.id,'hit')}if(owner&&human(s,owner)){const st=statsFor(s,owner);st.hits++;if(segment.wallBounces>0){st.bankHits++;addStyle(s,owner,100)}if(b.air)st.airHits++;if(s.gameMode==='untouchable'&&b.counter)addStyle(s,owner,200);personal(s,owner,'hit',{hp:a.hp,x:b.x,y:b.y,z:b.z,counter:!!b.counter,bank:segment.wallBounces>0,spike:!!b.spike})}if(s.gameMode==='untouchable'&&owner&&!human(s,owner)){const attacker=s.actors.find(x=>x.id===b.owner);if(attacker){if(b.counter)addStyle(s,attacker,200);if(segment.wallBounces>0)addStyle(s,attacker,100)}}if(a.hp<=0){noteOutcome(s,a,'tagged');a.dead=s.drill&&a===s.player?.8:2;a.eliminated=s.elimination;a.hold=false;a.vx=a.vz=a.vy=0;if(!s.elimination&&s.gameMode!=='untouchable')s.score[b.team]++;emit(s,'tag',{team:b.team,player:a===s.player,victim:a.id})}finalizePasses(s,b);return}
+ if(canCatch&&hit.d<1.02){contact();if(b.botNear)delete b.botNear[a.id];a.catch=0;a.catchPose=.24;a.hold=true;a.reload=0;a.cd=0;a.assistFrom=null;a.assistUntil=0;b.life=0;noteOutcome(s,a,'catch');if(!human(s,a)){s.aiStats.catches++;a.stamina=clamp(a.stamina+.3,0,1);a.ai.caught=true;addStyle(s,a,150)}if(human(s,a)){b.seen=true;statsFor(s,a).catches++;addStyle(s,a,150);gain(s,a,.3);personal(s,a,'catch',{x:b.x,y:b.y,z:b.z})}finalizePasses(s,b);return}
+ if(hit.d<.61){contact();if(b.botNear)delete b.botNear[a.id];b.life=0;if(human(s,a))b.seen=true;a.hp--;a.flash=.24;if(human(s,a))personal(s,a,'damage',{x:b.x,y:b.y,z:b.z,hp:a.hp});const owner=s.actors.find(x=>x.id===b.owner);noteOutcome(s,a,'damage');noteOutcome(s,owner,'hit');if(owner){opponentOutcome(a.ai.mind,owner.id,'damage');opponentOutcome(owner.ai.mind,a.id,'hit')}const assister=s.actors.find(x=>x.id===b.assistFrom&&x.team===b.team&&x.id!==b.owner);if(assister&&b.assistUntil>s.time){if(human(s,assister))statsFor(s,assister).assists++;else s.aiStats.assists++;relationOutcome(assister.ai.mind,b.owner,'crossfire');emit(s,'assist',{owner:b.owner,assister:assister.id,team:b.team})}if(owner&&human(s,owner)){const st=statsFor(s,owner);st.hits++;if(segment.wallBounces>0){st.bankHits++;addStyle(s,owner,100)}if(b.air)st.airHits++;if(s.gameMode==='untouchable'&&b.counter)addStyle(s,owner,200);personal(s,owner,'hit',{hp:a.hp,x:b.x,y:b.y,z:b.z,counter:!!b.counter,bank:segment.wallBounces>0,spike:!!b.spike})}if(s.gameMode==='untouchable'&&owner&&!human(s,owner)){const attacker=s.actors.find(x=>x.id===b.owner);if(attacker){if(b.counter)addStyle(s,attacker,200);if(segment.wallBounces>0)addStyle(s,attacker,100)}}if(a.hp<=0){noteOutcome(s,a,'tagged');a.dead=s.drill&&a===s.player?.8:2;a.eliminated=s.elimination;a.hold=false;a.vx=a.vz=a.vy=0;if(!s.elimination&&s.gameMode!=='untouchable')s.score[b.team]++;emit(s,'tag',{team:b.team,player:a===s.player,victim:a.id})}finalizePasses(s,b);return}
  const deliberate=bodyPose(a).amount>.12&&hit.d>=.61&&sweep(old,end,a,true).d<.61;
  if((s.online||a!==s.player)&&hit.d<1.65&&Math.hypot(b.vx,b.vy,b.vz)>6&&(deliberate||a.evade>0||a.y>.25||len(a.vx,a.vz)>4)){b.botNear??={};b.botScored??={};if(!b.botScored[a.id]){b.botNear[a.id]=Math.min(b.botNear[a.id]??Infinity,hit.d);if(deliberate){b.manualNearBy??={};b.manualNearBy[a.id]=true}}}
  if(!s.online&&a===s.player&&!b.seen&&hit.d<1.65&&Math.hypot(b.vx,b.vy,b.vz)>6&&(deliberate||a.evade>0||a.y>.25||len(a.vx,a.vz)>4)){b.near=Math.min(b.near??Infinity,hit.d);if(deliberate)b.manualNear=true}
@@ -348,7 +397,7 @@ export function step(s,input={},real=STEP){
  if(s.ended)return;if(s.roundBreak>0){s.roundBreak=Math.max(0,s.roundBreak-real);if(s.roundBreak===0)nextRound(s);return}s.time+=real;s.clock=Math.max(0,s.clock-real);s.slow=Math.max(0,s.slow-real);s.focus=clamp(s.focus+real*.16,0,1);
  const p=s.player;if(Number.isFinite(input.yaw))p.yaw=input.yaw;updateBody(p,input,s.slow>0?real*.78:real);applyAthleticInput(s,p,input);
  p.chargePose=active(p)&&p.hold?clamp(input.charging||0,0,1):0;
- if(input.jump)jump(s);if(input.evade)evade(s,p,input.evade,input.dodgeMode);if(input.feint)feint(s,p);if(input.catch)catchBall(s);if(input.throw)throwBall(s,p,input.kind||0,input.assist===false?null:aimTarget(s,p),input.pitch||0,input.charge??1,input.spinDir??1,!!input.precision);
+ if(input.jump)jump(s);if(input.evade)evade(s,p,input.evade,input.dodgeMode);if(input.feint)feint(s,p);if(input.catch)catchBall(s);if(input.pass)passBall(s,p);else if(input.throw)throwBall(s,p,input.kind||0,input.assist===false?null:aimTarget(s,p),input.pitch||0,input.charge??1,input.spinDir??1,!!input.precision);
  const scale=s.slow>0?.28:1,dt=real*scale,pt=s.slow>0?real*.78:real,f=input.forward||0,r=input.right||0;
  move(s,p,pt,Math.sin(p.yaw)*f+Math.cos(p.yaw)*r,Math.cos(p.yaw)*f-Math.sin(p.yaw)*r);
  for(const a of s.actors)if(a!==p){if(s.drill)move(s,a,dt,0,0);else bot(s,a,dt)}
@@ -371,7 +420,7 @@ export function stepOnline(s,inputs={},real=STEP){
   const input=inputs[a.id]||{};if(Number.isFinite(input.yaw))a.yaw=input.yaw;updateBody(a,input,a.focusTimer>0?real*.78:dt);applyAthleticInput(s,a,input);
   a.chargePose=active(a)&&a.hold?clamp(input.charging||0,0,1):0;
   if(input.jump)jump(s,a);if(input.evade)evade(s,a,input.evade,input.dodgeMode);if(input.feint)feint(s,a);if(input.catch)catchBall(s,a);
-  if(input.throw)throwBall(s,a,input.kind||0,input.assist===false?null:aimTarget(s,a),input.pitch||0,input.charge??1,input.spinDir??1,!!input.precision);
+  if(input.pass)passBall(s,a);else if(input.throw)throwBall(s,a,input.kind||0,input.assist===false?null:aimTarget(s,a),input.pitch||0,input.charge??1,input.spinDir??1,!!input.precision);
   const f=input.forward||0,r=input.right||0,pt=a.focusTimer>0?real*.78:dt;move(s,a,pt,Math.sin(a.yaw)*f+Math.cos(a.yaw)*r,Math.cos(a.yaw)*f-Math.sin(a.yaw)*r)
  }
  for(const b of s.balls){const owner=s.actors.find(a=>a.id===b.owner);ballStep(s,b,b.counter&&owner?.focusTimer>0?real*.78:dt)}s.balls=s.balls.filter(b=>b.life>0);evaluateMatch(s)
