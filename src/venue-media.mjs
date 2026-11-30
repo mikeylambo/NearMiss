@@ -29,20 +29,20 @@ export function createVenueDisplays(T,arena,map,index,config={}){
  for(const side of [-1,1])panel(material,Math.min(map.w*1.25,19),3.5,0,5.3,side*(map.d+1.05),side>0?Math.PI:0);
  for(const side of [-1,1]){
   const c=document.createElement('canvas');c.width=1024;c.height=128;const g=c.getContext('2d'),tex=new T.CanvasTexture(c);tex.colorSpace=T.SRGBColorSpace;const fallback=new T.MeshBasicMaterial({map:tex,toneMapped:false});const board=panel(fallback,Math.min(map.d*1.35,24),1.55,side*(map.w+.48),2.4,0,side>0?-Math.PI/2:Math.PI/2);
-  const slot=side<0?0:1;boards.push({g,tex,board,slot,fallback,active:false});resources.push(()=>{tex.dispose();fallback.dispose()});
+  const slot=side<0?0:1;boards.push({g,tex,board,slot,fallback,active:false,media:null,adKey:''});resources.push(()=>{tex.dispose();fallback.dispose()});
   const source=cleanMedia(config[slot]);if(source){
    let alive=true,external=null,media=null;const mount=t=>{if(!alive){t.dispose();return}external=t;external.colorSpace=T.SRGBColorSpace;const m=new T.MeshBasicMaterial({map:t,toneMapped:false});board.material=m;boards[slot].externalMaterial=m;boards[slot].active=true;last='';resources.push(()=>m.dispose())};
-   if(source.type==='video'){media=document.createElement('video');media.muted=true;media.loop=true;media.playsInline=true;media.preload='metadata';media.src=source.src;media.addEventListener('loadeddata',()=>{if(!alive)return;mount(new T.VideoTexture(media));media.play().catch(()=>{if(alive){board.material=fallback;boards[slot].active=false}})},{once:true});media.addEventListener('error',()=>{if(alive){board.material=fallback;boards[slot].active=false}});media.load()}
+   if(source.type==='video'){media=document.createElement('video');boards[slot].media=media;media.muted=true;media.loop=true;media.playsInline=true;media.preload='metadata';media.src=source.src;media.addEventListener('loadeddata',()=>{if(!alive)return;mount(new T.VideoTexture(media));if(!reducedState)media.play().catch(()=>{if(alive){board.material=fallback;boards[slot].active=false}})},{once:true});media.addEventListener('error',()=>{if(alive){board.material=fallback;boards[slot].active=false}});media.load()}
    else{new T.TextureLoader().load(source.src,mount,undefined,()=>{})}
    resources.push(()=>{alive=false;if(media){media.pause();media.removeAttribute('src');media.load()}external?.dispose()})
   }
  }
- let last='';
- function update(s,reduced=false){
+ let last='',reducedState=false;
+ function update(s,reduced=false){if(reduced!==reducedState){reducedState=reduced;for(const b of boards)if(b.media){if(reduced)b.media.pause();else if(b.active)b.media.play().catch(()=>{b.board.material=b.fallback;b.active=false;last=''})}}
   const q=screenContent(index,s),key=JSON.stringify([q,reduced]);if(key===last)return;last=key;
   ctx.fillStyle='#081321';ctx.fillRect(0,0,1024,256);ctx.fillStyle=q.accent;ctx.fillRect(0,0,1024,8);ctx.fillRect(0,248,1024,8);ctx.textAlign='center';ctx.fillStyle='#b4cad8';ctx.font='700 24px system-ui';ctx.fillText(q.subtitle,512,38);ctx.font='900 40px system-ui';ctx.fillStyle='#eef7ff';ctx.fillText(q.title,512,82);
   ctx.font='900 67px system-ui';ctx.fillStyle='#59dfff';ctx.fillText(String(q.score[0]||0),235,174);ctx.fillStyle='#ff5376';ctx.fillText(String(q.score[1]||0),789,174);ctx.fillStyle='#fff';ctx.font='900 56px system-ui';ctx.fillText(q.clock,512,169);ctx.font='700 21px system-ui';ctx.fillStyle='#59dfff';ctx.fillText(String(q.names[0]||'CYAN').slice(0,24),235,210);ctx.fillStyle='#ff5376';ctx.fillText(String(q.names[1]||'CRIMSON').slice(0,24),789,210);ctx.fillStyle=q.accent;ctx.fillText(q.status,512,225);texture.needsUpdate=true;
-  for(const b of boards){if(reduced&&b.active){b.board.material=b.fallback}else if(b.active&&b.externalMaterial){b.board.material=b.externalMaterial}const p=screenContent(index,s,b.slot);if(!b.g)continue;const g=b.g;g.fillStyle='#102032';g.fillRect(0,0,1024,128);g.fillStyle=p.accent;g.fillRect(0,0,1024,6);g.fillRect(0,122,1024,6);g.textAlign='center';g.font='900 48px system-ui';g.fillStyle='#f2f9ff';g.fillText(reduced?v.motto:p.ad,512,62);g.font='700 22px system-ui';g.fillStyle=p.accent;g.fillText('NEAR MISS  /  '+p.motto,512,102);b.tex.needsUpdate=true}
+  for(const b of boards){if(reduced&&b.active){b.board.material=b.fallback}else if(b.active&&b.externalMaterial){b.board.material=b.externalMaterial}const p=screenContent(index,s,b.slot),adKey=reduced?v.motto:p.ad;if(!b.g||b.adKey===adKey)continue;b.adKey=adKey;const g=b.g;g.fillStyle='#102032';g.fillRect(0,0,1024,128);g.fillStyle=p.accent;g.fillRect(0,0,1024,6);g.fillRect(0,122,1024,6);g.textAlign='center';g.font='900 48px system-ui';g.fillStyle='#f2f9ff';g.fillText(reduced?v.motto:p.ad,512,62);g.font='700 22px system-ui';g.fillStyle=p.accent;g.fillText('NEAR MISS  /  '+p.motto,512,102);b.tex.needsUpdate=true}
  }
  return {update,dispose(){for(const dispose of resources.reverse())dispose()}}
 }

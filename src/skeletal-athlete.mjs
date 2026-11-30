@@ -14,16 +14,19 @@ function prepare(gltf){
  const missing=REQUIRED_CLIPS.filter(n=>!clips.has(n));if(missing.length)throw Error('Missing clips: '+missing.join(', '));
  return {scene:gltf.scene,clips}
 }
-export async function loadAthlete(buffer){inspectGLB(buffer);return prepare(await new GLTFLoader().parseAsync(buffer,''))}
+function disposeScene(scene){const geometries=new Set(),materials=new Set(),textures=new Set(),skeletons=new Set();scene.traverse(o=>{if(o.geometry)geometries.add(o.geometry);if(o.isSkinnedMesh&&o.skeleton)skeletons.add(o.skeleton);for(const m of Array.isArray(o.material)?o.material:o.material?[o.material]:[]){materials.add(m);for(const v of Object.values(m))if(v?.isTexture)textures.add(v)}});for(const s of skeletons)s.dispose();for(const g of geometries)g.dispose();for(const m of materials)m.dispose();for(const t of textures)t.dispose()}
+export function disposeAthleteTemplate(template){if(template)disposeScene(template.scene)}
+export async function loadAthlete(buffer){inspectGLB(buffer);const gltf=await new GLTFLoader().parseAsync(buffer,'');try{return prepare(gltf)}catch(e){disposeScene(gltf.scene);throw e}}
 export function attachAthlete(template,root,teamColor){
  const holder=new T.Group(),model=clone(template.scene);holder.add(model);root.add(holder);
- const bones=new Map(),owned=new Set(),rest=new Map(),smoothed=new Map();
+ const bones=new Map(),owned=new Set(),skeletons=new Set(),rest=new Map(),smoothed=new Map();
  model.traverse(o=>{
   if(o.isBone){bones.set(o.name,o);rest.set(o.name,{q:o.quaternion.clone(),p:o.position.clone()});smoothed.set(o.name,o.quaternion.clone())}
+  if(o.isSkinnedMesh&&o.skeleton)skeletons.add(o.skeleton);
   if(o.isMesh){o.frustumCulled=false;const recolor=m=>{const c=m.clone();owned.add(c);if(/crimson|shoe red/i.test(c.name))c.color.setHex(teamColor);return c};o.material=Array.isArray(o.material)?o.material.map(recolor):recolor(o.material)}
  });
  const hips=bones.get('mixamorigHips'),hand=bones.get('mixamorigRightHand'),spines=spineNames.map(n=>bones.get(n));
- if(!hips||!hand||spines.some(x=>!x)){root.remove(holder);for(const m of owned)m.dispose();throw Error('Missing humanoid bones.')}
+ if(!hips||!hand||spines.some(x=>!x)){root.remove(holder);for(const m of owned)m.dispose();for(const s of skeletons)s.dispose();throw Error('Missing humanoid bones.')}
  const ball=new T.Mesh(new T.SphereGeometry(.22,20,12),new T.MeshStandardMaterial({color:teamColor,emissive:teamColor,emissiveIntensity:.35,roughness:.45}));holder.add(ball);
  const releaseMarker=new T.Mesh(new T.SphereGeometry(.065,10,8),new T.MeshBasicMaterial({color:0xffd89b,depthTest:false}));root.add(releaseMarker);releaseMarker.visible=false;
  let phase=0,first=true,lastBase='',lastMirror=null;
@@ -49,5 +52,5 @@ export function attachAthlete(template,root,teamColor){
   const origin=releasePoint(authoritative);root.worldToLocal(v.set(origin.x,origin.y,origin.z));releaseMarker.position.copy(v);releaseMarker.visible=debug;
   first=false;lastBase=plan.base;lastMirror=plan.mirrored;return plan.base
  }
- return {update,holder,ball,releaseMarker,dispose(){root.remove(holder,releaseMarker);for(const m of owned)m.dispose();ball.geometry.dispose();ball.material.dispose();releaseMarker.geometry.dispose();releaseMarker.material.dispose()}}
+ return {update,holder,ball,releaseMarker,dispose(){root.remove(holder,releaseMarker);for(const m of owned)m.dispose();for(const s of skeletons)s.dispose();ball.geometry.dispose();ball.material.dispose();releaseMarker.geometry.dispose();releaseMarker.material.dispose()}}
 }

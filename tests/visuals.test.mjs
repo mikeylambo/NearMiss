@@ -16,5 +16,6 @@ test('all court scenes build and dispose owned net geometry',()=>{const scene=ne
  assert(disposed);assert(textureDisposed);
  const s=createMatch({size:1});const a=s.player,mesh=v.model(a);v.updateAthlete(mesh,a,athletePose(a,0),0);assert.equal(mesh.root.position.z,a.z);
  for(let kind=0;kind<5;kind++){const b=launchState(s,a,kind),p=v.projectile(b);v.updateProjectile(p,b,1);assert(Number.isFinite(p.trail.scale.y))}
+ const shot=launchState(s,a,0),first=v.projectile(shot);v.releaseProjectile(first);const reused=v.projectile(shot);assert.equal(reused,first);v.releaseProjectile(reused);
  v.burst('hit',{x:0,y:1,z:0});v.updateEffects(.03);v.resetEffects();assert(scene.children.length>1)
 });

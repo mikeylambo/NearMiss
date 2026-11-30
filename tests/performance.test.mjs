@@ -1,0 +1,6 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {RenderPool,projectileKey,qualitySample,setText} from '../src/performance.mjs';
+test('pool reuses only matching projectile style and bounds free entries',()=>{const p=new RenderPool(2),a=p.acquire('a',()=>({id:1}));p.release('a',a);assert.equal(p.acquire('a',()=>({id:2})),a);p.release('a',a);p.release('b',{});p.release('c',{});assert.equal(p.size,2);assert.equal(p.acquire('a',()=>null),null);assert(projectileKey({team:0,kind:0,pass:true})!==projectileKey({team:0,kind:0,counter:true}))});
+test('auto quality changes only after sustained measured performance',()=>{let q={ratio:1.5,low:0,high:0};for(let i=0;i<2;i++)q=qualitySample(q,30,1.5);assert.equal(q.ratio,1.5);q=qualitySample(q,30,1.5);assert.equal(q.ratio,1.35);for(let i=0;i<5;i++)q=qualitySample(q,60,1.5);assert.equal(q.ratio,1.45);for(let i=0;i<50;i++)q=qualitySample(q,20,1.5);assert.equal(q.ratio,.75)});
+test('unchanged HUD text does not write DOM again',()=>{let writes=0,value='same';const n={get textContent(){return value},set textContent(v){value=v;writes++}};setText(n,'same');assert.equal(writes,0);setText(n,5);setText(n,5);assert.equal(writes,1)});

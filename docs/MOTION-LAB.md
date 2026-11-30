@@ -98,3 +98,6 @@ Passing athletes begin their return run during the outgoing flight; reception un
 
 ## Phase 2 / 0.19 — specialized Reflex Lab
 Guided fundamentals remains unchanged. Six dedicated preset choices add defensive mastery, release precision, ricochet, aerial precision, passing and free practice. Fixed skill-specific courts and confirmed-stat goals where appropriate. Passing practice uses actual projectiles and a resettable training partner; the partner waits to return or resets to empty when the player has a ball. No competitive progression from practice. Successful goals end targeted sessions early; timeout is distinct. UI selection and results are source-checked but browser unverified.
+
+## Phase 2 — rendering efficiency
+Bounded projectile mesh pool (48 inactive entries, keyed by team/throw/pass/counter), explicit GLB template and clone skeleton disposal on replacement/reset, and auto resolution scaling after sustained measured frame rates (manual quality unchanged). Static ad redraw only on ad changes; reduced-motion pauses configured video. HUD avoids redundant roster text writes, reuses aim query, and displays render ratio and draw calls when FPS enabled. Real Three integration tests added but not executed here; FPS gains not claimed until runtime measurement.

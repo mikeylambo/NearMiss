@@ -23,3 +23,10 @@ Prototype 07: Season Zero procedural sports look, distinct courts, athlete silho
 
 ## Private rooms alpha
 Run npm install, npm run build, npm start; connect two clients to the same port 8080 server. See docs/PLAYTEST.md. No public server deployed.
+
+## Season Zero development branch (0.19)
+Six courts, five throw families, continuous posture control, six combat profiles and temperaments, team possession and tactics, Rival Circuit, local Cup, spectator mode and highlights. Reflex Lab now has seven presets. All are offline unless using private rooms.
+
+`npm run audit:competition -- 30` runs 72 seeded all-AI matches across six courts, four team sizes and three difficulty levels. It checks finite simulation state and prints event counts; it is not a visual or subjective balance test.
+
+See [Phase 2 notes](docs/MOTION-LAB.md) for changes. Current build still needs real browser verification, physical controls, audio and rig review. Capture via `npm run build && npm run capture` (requires Chromium).

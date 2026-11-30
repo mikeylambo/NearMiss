@@ -11,7 +11,8 @@
     "test:browser": "playwright test",
     "start": "node server/index.mjs",
     "dev:server": "node server/index.mjs",
-    "capture": "node scripts/capture.mjs"
+    "capture": "node scripts/capture.mjs",
+    "audit:competition": "node scripts/audit-competition.mjs"
   },
   "dependencies": {
     "three": "0.180.0",

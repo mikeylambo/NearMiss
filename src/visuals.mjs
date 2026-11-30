@@ -1,3 +1,4 @@
+import {RenderPool,projectileKey} from './performance.mjs';
 import {createVenueDisplays} from './venue-media.mjs';
 import {SURFACES,courtSurface} from './court-materials.mjs';
 // NEAR MISS / kinetic athletics. All geometry and materials are original procedural assets.
@@ -154,8 +155,11 @@ export function createVisuals(T,scene,arena,players,projectiles,colors,dark){
   for(let j=0;j<2;j++){m.legs[j].rotation.x=pose.legs[j];m.legs[j].rotation.z=pose.hipSpread?.[j]||0;m.knees[j].rotation.x=pose.knees[j];m.feet[j].rotation.x=pose.feet?.[j]||0;m.arms[j].rotation.x=pose.arms[j];m.arms[j].rotation.z=pose.spread[j];m.elbows[j].rotation.x=pose.elbows[j]}
   const hand=m.elbows[a.shoulder===-1?0:1];if(m.ball.parent!==hand){hand.add(m.ball);m.ball.position.set(0,-.29,.08)}m.ball.visible=a.hold;m.ball.rotation.z=time*2;m.torso.material=mat(a.flash>0?0xffffff:m.base,a.flash>0?.25:0);m.ring.position.y=-a.y+.035;m.shadow.position.y=-a.y+.016;const k=1+Math.min(1,a.y*.12);m.ring.scale.set(.48*k,.48*k,.48*k);const speed=Math.hypot(a.vx,a.vz);m.wake.visible=!reduced&&(a.evade>0||a.motionTime>0)&&speed>2;m.wake.rotation.y=Math.atan2(a.vx,a.vz)-a.yaw;m.wake.scale.z=Math.min(1.7,speed/7);
  }
- function projectile(b){
-  const g=group(projectiles),orb=group(g),c=colors[b.team]??0xffffff;
+ const projectilePool=new RenderPool(48);
+ function projectile(b){const key=projectileKey(b),m=projectilePool.acquire(key,()=>makeProjectile(b));m.key=key;projectiles.add(m.g);m.g.visible=true;return m}
+ function releaseProjectile(m){projectiles.remove(m.g);m.g.visible=false;projectilePool.release(m.key,m)}
+ function makeProjectile(b){
+  const g=new T.Group(),orb=group(g),c=colors[b.team]??0xffffff;
   part(orb,'sphere',c,0,0,0,.22,.22,.22,.7);part(orb,'ring',0xe7f4ff,0,0,0,.222,.222,.222,.25);
   const stripe=part(orb,'ring',c,0,0,0,.226,.226,.226,.85);stripe.rotation.y=Math.PI/2;
   const accent=b.pass?0x9bffc9:[0xdff5ff,0xd9b2ff,0xffd28c,0xa1f4c6,0xffa9bb][b.kind]||0xffffff;const band=part(orb,'ring',accent,0,0,0,.232,.232,.232,.65);band.rotation.x=Math.PI/2;
@@ -186,5 +190,5 @@ export function createVisuals(T,scene,arena,players,projectiles,colors,dark){
  function updateEffects(dt){let n=0;for(const p of particles){if(p.life<=0)continue;p.life-=dt;if(p.life<=0)continue;p.x+=p.vx*dt;p.y+=p.vy*dt;p.z+=p.vz*dt;p.vy-=5*dt;const alpha=p.life/p.total;const i=n*3;positions[i]=p.x;positions[i+1]=p.y;positions[i+2]=p.z;rgb[i]=p.r*alpha;rgb[i+1]=p.g*alpha;rgb[i+2]=p.b*alpha;n++}particleGeo.setDrawRange(0,n);particleGeo.attributes.position.needsUpdate=true;particleGeo.attributes.color.needsUpdate=true;
   for(const r of rings){if(!r.o.visible)continue;r.age+=dt;if(r.age>=r.life){r.o.visible=false;continue}const f=effectEnvelope(r.age,r.life);r.o.material.opacity=f.alpha*.8;r.o.scale.setScalar(f.scale)}
  }
- return {makeCourt,model,updateAthlete,projectile,updateProjectile,burst,updateEffects,resetEffects,updateVenue,updateBroadcast}
+ return {makeCourt,model,updateAthlete,projectile,updateProjectile,burst,updateEffects,resetEffects,updateVenue,updateBroadcast,releaseProjectile}
 }
