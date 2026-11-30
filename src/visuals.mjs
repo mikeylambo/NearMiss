@@ -45,13 +45,15 @@ export function createVisuals(T,scene,arena,players,projectiles,colors,dark){
   const R=(c,x,y,z,r,em=0)=>items.push(['ring',c,x,y,z,r,r,r,em,-Math.PI/2,0,0]);
   B(l.ground,0,-.65,0,map.w*2+22,.6,map.d*2+24);
   B(l.floor,0,-.22,0,map.w*2,.4,map.d*2);
-  surfaceMesh(new T.PlaneGeometry(map.w*2,map.d*2),surface(spec.floor,l.floor,map.w*2/spec.tile,map.d*2/spec.tile,spec),0,-.018,0,-Math.PI/2);
+  surfaceMesh(new T.PlaneGeometry(map.w*2,map.d*2),surface(spec.floor,new T.Color(l.floor).lerp(new T.Color(0xffffff),.28).getHex(),map.w*2/spec.tile,map.d*2/spec.tile,spec),0,-.018,0,-Math.PI/2);
   const padMat=surface('mesh',0x283b4c,3,3,{roughness:.91,metalness:.05,bump:.018});
   // Court markings, broad dark lanes, and a clean central target graphic.
   for(const x of [-.67,0,.67])B(l.steel,x*map.w,.002,0,.11,.014,map.d*2-1);
   for(const side of [-1,1]){const c=colors[side>0?1:0];B(l.trim,0,.013,side*(map.d-2),map.w*2-1,.025,.065);B(c,0,.018,side*(map.d-3.1),map.w*2-2,.025,.095,.32);B(l.steel,side*(map.w-.6),.012,0,.8,.025,map.d*2-1);B(l.accent,side*(map.w-1.1),.02,0,.04,.025,map.d*2-2,.22)}
   // Each half of the court is washed in its team colour so territory reads at a glance (Rocket League's coloured field halves).
-  for(const side of [-1,1]){const tint=new T.MeshBasicMaterial({color:colors[side>0?1:0],transparent:true,opacity:.09,depthWrite:false});const wash=new T.PlaneGeometry(map.w*2-1.2,map.d-.6),m=new T.Mesh(wash,tint);m.position.set(0,.001,side*map.d/2);m.rotation.x=-Math.PI/2;arena.add(m);courtResources.push({dispose(){tint.dispose();wash.dispose()}})}
+  for(const side of [-1,1]){const tint=new T.MeshBasicMaterial({color:colors[side>0?1:0],transparent:true,opacity:.2,depthWrite:false});const wash=new T.PlaneGeometry(map.w*2-1.2,map.d-.6),m=new T.Mesh(wash,tint);m.position.set(0,.001,side*map.d/2);m.rotation.x=-Math.PI/2;arena.add(m);courtResources.push({dispose(){tint.dispose();wash.dispose()}})}
+  // Painted territory: bold centre line, team-coloured goal-zone bands and hash ticks give each half a strong read from the chase camera.
+  for(const side of [-1,1]){const c=colors[side>0?1:0];B(c,0,.006,side*(map.d-6.2),map.w*2-1.4,.012,.5,.5);for(let x=-map.w+3;x<=map.w-3;x+=3)B(l.trim,x,.008,side*(map.d-10),.12,.012,1.3);B(l.trim,0,.007,side*(map.d/2),map.w*2-1.4,.012,.14)}
   B(l.trim,0,.025,0,map.w*2,.025,.085);R(l.trim,0,.03,0,2.7,.13);R(l.accent,0,.035,0,3.15,.3);
   for(const [x,z,boost=12] of map.pads){const padColor=boost>12?0xffdc8f:boost<12?0xd8a3ff:l.accent;B(l.steel,x,.018,z,4.15,.035,4.15);B(0x111d2c,x,.041,z,3.8,.018,3.8);surfaceMesh(new T.PlaneGeometry(3.7,3.7),padMat,x,.052,z,-Math.PI/2);R(padColor,x,.062,z,1.78,.6);if(boost>12)R(padColor,x,.066,z,1.48,.65);R(l.trim,x,.064,z,1.23,.1);
    for(let k=0;k<4;k++){const th=k*Math.PI/2;B(l.accent,x+Math.sin(th)*1.91,.075,z+Math.cos(th)*1.91,.48,.022,.10,.7,0,th)}
