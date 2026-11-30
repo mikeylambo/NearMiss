@@ -43,3 +43,18 @@ export function atmosphere(s){
  if(s.gameMode!=='survival'&&s.target-max<=threshold)return {intensity:.55,kind:'pressure'};
  return {intensity:.08,kind:'normal'}
 }
+
+export function replayCamera(frame,clip,map,mode='orbit',elapsed=0,reduced=false){
+ const a=frame.actors.find(a=>a.id===clip.actor)||frame.actors[0]||{x:0,y:0,z:0,yaw:0};
+ let anchor={x:a.x,y:a.y+1,z:a.z},position;
+ if(mode==='court')return {position:{x:0,y:Math.max(map.w,map.d)*1.65,z:map.d*.75},anchor:{x:0,y:0,z:0},fov:58};
+ if(mode==='ball'){
+  const ball=frame.balls.slice().sort((x,y)=>Math.hypot(x.x-a.x,x.z-a.z)-Math.hypot(y.x-a.x,y.z-a.z))[0];
+  if(ball)anchor={x:ball.x,y:ball.y,z:ball.z}
+ }
+ const angle=reduced?.7:.7+elapsed*.18;
+ position=mode==='ball'?{x:anchor.x+Math.cos(angle)*6,y:anchor.y+3.5,z:anchor.z+Math.sin(angle)*6}:{x:a.x+Math.cos(angle)*7,y:a.y+4.2,z:a.z+Math.sin(angle)*7};
+ position.x=Math.max(-map.w-1,Math.min(map.w+1,position.x));position.z=Math.max(-map.d-1,Math.min(map.d+1,position.z));
+ for(let i=1;i<=16;i++){const t=i/16,p={x:anchor.x+(position.x-anchor.x)*t,y:anchor.y+(position.y-anchor.y)*t,z:anchor.z+(position.z-anchor.z)*t};if(map.cover.some(([x,z,w,d,h])=>p.y<h+.2&&Math.abs(p.x-x)<w/2+.2&&Math.abs(p.z-z)<d/2+.2)){const k=Math.max(0,(i-1)/16);position={x:anchor.x+(position.x-anchor.x)*k,y:Math.max(anchor.y+.5,anchor.y+(position.y-anchor.y)*k),z:anchor.z+(position.z-anchor.z)*k};break}}
+ return {position,anchor,fov:62}
+}

@@ -80,3 +80,6 @@ Six original grayscale procedural albedo and bump tile families with venue-speci
 
 ## 0.16 athletic presentation
 Directional procedural strides, separate shoe articulation, eased slide/dive limb entry and exit relative to authoritative crouched posture, smoother follow-through/catch pose and skinned action fade near recovery. Profile silhouettes vary visually only (no collider changes). Batched animated spectator silhouettes with bounded 12 Hz updates, reduced-motion support, and layered original synthesized event audio. Fixed first semifinal results panel condition and exact replay frame sampling. No IK or release-marker hand alignment guarantee; live WebGL and audio review pending.
+
+## 0.16 competition history and replay direction
+Completed cups archive up to 20 tournaments locally with unique IDs, champion names and per-slot win/title counts. Renames do not change historical champion names; current records follow the persistent slot. Replay camera supports athlete orbit, nearest recorded ball and court overview, with sampled cover avoidance. No deterministic camera tracking of the exact highlight projectile yet.

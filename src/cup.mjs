@@ -8,7 +8,7 @@ const defaults=[
 const cleanName=(n,f)=>typeof n==='string'&&n.trim()?n.trim().slice(0,30):f;
 export function sanitizeSquads(raw){return defaults.map((d,i)=>{const q=Array.isArray(raw)?raw[i]:null;return {id:i,name:cleanName(q?.name,d.name),formation:['auto','wide','compact'].includes(q?.formation)?q.formation:d.formation,lineup:sanitizeLineup([Array.isArray(q?.lineup)?q.lineup:d.lineup])[0]}})}
 export function createCup(squads,options={}){
- return {version:1,squads:sanitizeSquads(squads),size:Number.isInteger(options.size)?Math.max(2,Math.min(4,options.size)):3,difficulty:[0,1,2].includes(options.difficulty)?options.difficulty:1,watch:!!options.watch,results:[],attempts:[0,0,0]}
+ return {version:1,id:typeof options.id==='string'&&options.id.length<=80?options.id:'cup-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,9),squads:sanitizeSquads(squads),size:Number.isInteger(options.size)?Math.max(2,Math.min(4,options.size)):3,difficulty:[0,1,2].includes(options.difficulty)?options.difficulty:1,watch:!!options.watch,results:[],attempts:[0,0,0]}
 }
 export function cupFixture(c){
  if(!c||c.results.length>=3)return null;const i=c.results.length,teams=i===0?[0,1]:i===1?[2,3]:[c.results[0].winner,c.results[1].winner];
@@ -28,3 +28,14 @@ export function restoreCup(raw){
  for(const r of raw.results.slice(0,3)){const f=cupFixture(c);if(!f||!f.teams.includes(r?.winner)||!submitCup(c,f.index,{ended:true,winner:f.teams.indexOf(r.winner),score:r.score}))break}
  if(Array.isArray(raw.attempts))c.attempts=c.attempts.map((n,i)=>Number.isSafeInteger(raw.attempts[i])?Math.min(10000,Math.max(n,raw.attempts[i])):n);return c
 }
+
+export function sanitizeHistory(raw){
+ const out=[];if(!Array.isArray(raw))return out;
+ for(const e of raw){if(!e||typeof e.id!=='string'||e.id.length>80||out.some(x=>x.id===e.id)||!Array.isArray(e.names)||e.names.length!==4||!Array.isArray(e.wins)||e.wins.length!==4||!e.wins.every(x=>Number.isInteger(x)&&x>=0&&x<=2)||e.wins.reduce((a,b)=>a+b,0)!==3||!Number.isInteger(e.champion)||e.champion<0||e.champion>3||e.wins[e.champion]!==2)continue;out.push({id:e.id,names:e.names.map((x,i)=>cleanName(x,defaults[i].name)),wins:[...e.wins],champion:e.champion});if(out.length>=20)break}return out
+}
+export function archiveCup(raw,c){
+ const h=sanitizeHistory(raw);if(!c||c.results.length!==3||h.some(e=>e.id===c.id))return h;
+ const wins=[0,0,0,0];for(const r of c.results)wins[r.winner]++;
+ return sanitizeHistory([{id:c.id,names:c.squads.map(s=>s.name),wins,champion:c.results[2].winner},...h])
+}
+export function squadRecords(raw){const rows=defaults.map((_,id)=>({id,appearances:0,wins:0,titles:0}));for(const h of sanitizeHistory(raw))for(const r of rows){r.appearances++;r.wins+=h.wins[r.id];if(h.champion===r.id)r.titles++}return rows}
