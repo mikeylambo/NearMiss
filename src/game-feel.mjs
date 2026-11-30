@@ -14,7 +14,7 @@ export function spectatorTarget(s,previous=null,auto=true){
 export function cycleSpectator(s,id){const live=s.actors.filter(a=>a.dead<=0&&!a.eliminated);if(!live.length)return s.player.id;return live[(live.findIndex(a=>a.id===id)+1)%live.length].id}
 
 export const ACTION_KEYS={jump:' ',catch:'f',feint:'c',back:'x',leftEvade:'q',rightEvade:'e',evade:'shift',throw:'r',spin:'v',slide:'g',dive:'b',shoulderSwitch:'t',pass:'p'};
-export const AVAILABLE_KEYS=[' ', 'shift', ...'bcefglmopqrtvxyz'.split('')];
+export const AVAILABLE_KEYS=[' ', 'shift', ...'bcefgmopqrtvxyz'.split('')];
 export function sanitizeBindings(raw){
  const result={...ACTION_KEYS};
  for(const [action,key] of Object.entries(raw||{})){
