@@ -18,7 +18,7 @@ export const COURT_LOOKS=[
  {name:'SWITCHYARD',code:'02 / INDUSTRIAL',sky:0x302d3e,fog:0x302d3e,floor:0x343a48,steel:0x34364a,trim:0x908c9c,accent:0xf5ad68,light:0xffd9bc,ground:0x181c28,architecture:'yard'},
  {name:'SKYLINE',code:'03 / ROOFTOP',sky:0x182e42,fog:0x182e42,floor:0x243e46,steel:0x243849,trim:0x91aab4,accent:0x87f2d4,light:0xb8edff,ground:0x10242d,architecture:'sky'},
  {name:'PARKING DECK',code:'04 / RICOCHET',sky:0x0d221a,fog:0x0f2a20,floor:0x3a3f42,steel:0x2c3236,trim:0xc4cdc7,accent:0x4dffa0,light:0xd8ffe8,ground:0x0e1411,architecture:'rebound'},
- {name:'APEX',code:'05 / AERIAL',sky:0x182e50,fog:0x182e50,floor:0x2a3c58,steel:0x30445f,trim:0xa4c4e3,accent:0xffdc8f,light:0xffefca,ground:0x12233a,architecture:'apex'},
+ {name:'APEX',code:'05 / AIR PARK',sky:0x2f7be0,fog:0xa9d4f4,floor:0x2f66cc,steel:0x2b3a78,trim:0xfff4fa,accent:0xff4fa3,light:0xffffff,ground:0x1a2a5c,architecture:'apex'},
  {name:'HOTEL LOBBY',code:'06 / TACTICAL',sky:0x7a5632,fog:0x9a7446,floor:0x8a7860,steel:0x4a3828,trim:0xe0c58a,accent:0xe8c27a,light:0xffe9c4,ground:0x241a12,architecture:'crossline'}
 ];
 export const THROW_LOOKS=[
@@ -83,6 +83,7 @@ export function createVisuals(T,scene,arena,players,projectiles,colors,dark){
   B(l.trim,0,.025,0,map.w*2,.025,.085);R(l.trim,0,.03,0,2.7,.13);R(l.accent,0,.035,0,3.15,.3);
   for(const [x,z,boost=12] of map.pads){const padColor=boost>12?0xffdc8f:boost<12?0xd8a3ff:l.accent;B(l.steel,x,.018,z,4.15,.035,4.15);B(0x111d2c,x,.041,z,3.8,.018,3.8);surfaceMesh(new T.PlaneGeometry(3.7,3.7),padMat,x,.052,z,-Math.PI/2);R(padColor,x,.062,z,1.78,.6);if(boost>12)R(padColor,x,.066,z,1.48,.65);R(l.trim,x,.064,z,1.23,.1);
    for(let k=0;k<4;k++){const th=k*Math.PI/2;B(l.accent,x+Math.sin(th)*1.91,.075,z+Math.cos(th)*1.91,.48,.022,.10,.7,0,th)}
+   if(l.architecture==='apex'){B(0x10183a,x,.075,z,3.5,.03,3.5);for(let k=0;k<4;k++){const th=k*Math.PI/2,sx=Math.sin(th),sz=Math.cos(th);B(k%2?0xffd23a:0xff4fa3,x+sx*2.02,.16,z+sz*2.02,sx?.3:4.3,.26,sz?.3:4.3);for(let q=-1.5;q<=1.5;q+=.5)B(0xd8dff0,x+sx*1.86+(sz?q:0),.1,z+sz*1.86+(sx?q:0),.05,.1,.05)}}
    for(let i=-1.4;i<=1.4;i+=.7){B(l.steel,x+i,.061,z,.018,.008,3.25);B(l.steel,x,.062,z+i,3.25,.008,.018)}
   }
   // Collidable cover dimensions exactly match the simulation. Insets do not extend the footprint.
@@ -135,7 +136,13 @@ export function createVisuals(T,scene,arena,players,projectiles,colors,dark){
     for(let z=-map.d+2;z<=map.d-2;z+=5){const c=cars[(Math.abs(z)+(side>0?2:0))%cars.length];B(c,side*(map.w+6.2),.55,z,2.2,.9,4.4);B(0x1a232b,side*(map.w+6.2),1.25,z+.2,1.9,.6,2.2);B(0xfff2c8,side*(map.w+5.05),.7,z-1.9,.1,.16,.5,.9);B(0xff4a4a,side*(map.w+5.05),.7,z+1.9,.1,.16,.5,.7)}
     for(let z=-map.d;z<=map.d;z+=5){B(0xcfffe0,side*(map.w+3),7.6,z,.2,.12,3.4,1.1);B(l.trim,side*(map.w+9.4),.02,z,.12,.02,4.2)}
    }else if(l.architecture==='apex'){
-    for(let z=-map.d;z<=map.d;z+=9){B(l.steel,side*(map.w+3),7,z,1.2,14,1.2);B(l.accent,side*(map.w+2.3),8,z,.10,8,.18,.7);B(l.trim,side*(map.w+4),13,z,4,.45,2.3)}
+    // Trampoline park: padded wall panels, foam-cube pits, wall hoops and string lights.
+    const pad=[0xff4fa3,0x2fd1ff,0xffd23a,0x7a5cff];
+    for(let z=-map.d+2,i=0;z<=map.d-2;z+=4,i++){B(pad[i%4],side*(map.w+.9),2.1,z,.7,4.2,3.8);B(0xffffff,side*(map.w+.52),4.25,z,.06,.12,3.8,.2)}
+    for(let z=-map.d;z<=map.d;z+=9){B(l.steel,side*(map.w+3),7,z,1.2,14,1.2);B(0xffd23a,side*(map.w+2.3),1.2,z,.1,2.4,1.25);B(l.accent,side*(map.w+2.3),8,z,.10,8,.18,.7);B(l.trim,side*(map.w+4),13,z,4,.45,2.3)}
+    for(let z=-map.d+2;z<=map.d-2;z+=2.2)for(let q=0;q<4;q++)B(pad[(Math.abs(Math.round(z))+q)%4],side*(map.w+6.5+q*1.9),.45+((z*7+q)%3)*.12,z,1.7,.9,2);
+    B(0xf2f6ff,side*(map.w+4.8),5.2,0,.1,2.2,2.4);B(0xff8a3a,side*(map.w+4.4),4.1,0,.9,.1,.9,.2);
+    for(let z=-map.d;z<=map.d;z+=3)B(pad[Math.abs(Math.round(z/3))%4],side*(map.w+4),12.1,z,.22,.22,.22,1.4);
     B(l.steel,side*(map.w+4),11,0,1,.9,map.d*2+5);B(l.accent,side*(map.w+3.4),10.65,0,.08,.12,map.d*2+5,.7);
    }else if(l.architecture==='crossline'){
     // Hotel Lobby: marble pillars with brass bands, plant planters, a chandelier line and a reception desk at each end.
