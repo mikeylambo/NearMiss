@@ -123,11 +123,11 @@ export function choosePass(s,a,t,strategy,eligible){
  const direct=dist(a,t),solidarity=({steady:.65,ace:.75,madman:.35,coward:.4,wildcard:.48,showboat:.4})[a.ai.mind.temperament]??.5;
  const result=s.actors.filter(b=>eligible(s,a,b)).map(b=>{
   const trust=a.ai.mind.relations[b.id]?.trust??.5,chem=a.ai.mind.relations[b.id]?.chemistry??0;
-  const gain=direct-dist(b,t),angle=teamAngle(a,b,t),lane=routeClear(s.map,a,b,.28);
+  const gain=direct-dist(b,t),angle=teamAngle(a,b,t),lane=routeClear(s.map,a,b,.28),calling=b.requestTime>0;
   // Don't pass through a nearby opponent: a passing lane must be useful as well as visible.
   const dx=b.x-a.x,dz=b.z-a.z,den=dx*dx+dz*dz;
   const blocked=s.actors.some(e=>e.team!==a.team&&e.dead<=0&&!e.eliminated&&e.spawn<=0&&e.y<1.8&&(()=>{const u=((e.x-a.x)*dx+(e.z-a.z)*dz)/den;return u>0&&u<1&&Math.hypot(e.x-a.x-u*dx,e.z-a.z-u*dz)<1.6})());
-  return {b,score:gain*.55+angle*2+trust*2+chem+solidarity*2+(strategy.holdLead?1:0)-dist(a,b)*.08,valid:lane&&!blocked&&(gain>2||angle>.9||strategy.holdLead&&b.hp>a.hp)}
+  return {b,score:gain*.55+angle*2+trust*2+chem+solidarity*2+(calling?2.5+trust:0)+(strategy.holdLead?1:0)-dist(a,b)*.08,valid:lane&&!blocked&&(gain>2||angle>.9||strategy.holdLead&&b.hp>a.hp||calling&&gain>-3&&trust>.35)}
  }).filter(q=>q.valid&&q.score>5).sort((x,y)=>y.score-x.score||x.b.id-y.b.id);
  return result[0]?.b||null
 }

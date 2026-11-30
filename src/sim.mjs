@@ -27,11 +27,11 @@ const len=(x,z)=>Math.hypot(x,z);
 const norm=(x,z)=>{const d=len(x,z)||1;return [x/d,z/d]};
 const angle=(x)=>Math.atan2(Math.sin(x),Math.cos(x));
 function random(s){s.seed=(Math.imul(s.seed,1664525)+1013904223)>>>0;return s.seed/4294967296}
-function actor(s,team,i,n){return {id:team*n+i,team,x:(i-(n-1)/2)*4,z:(team?1:-1)*(s.map.d-5),y:0,vx:0,vy:0,vz:0,yaw:team?Math.PI:0,hp:3,hold:true,reload:0,cd:.6+i*.25,evade:0,catch:0,dead:0,eliminated:false,flash:0,phase:i*2+team,spawn:0,dir:1,dodgeMode:'side',dodgeLock:0,release:0,feint:0,feintLock:0,airDodge:false,chargePose:0,catchPose:0,land:0,stamina:1,lean:0,bend:0,crouch:0,shoulder:1,motion:'',motionTime:0,motionLock:0,passLock:0,assistFrom:null,assistUntil:0,ai:{profile:team===1&&s.rival>=0?s.rival:(i+team*2)%PROFILES.length,think:0,react:0,threatId:null,planned:null,windup:0,target:-1,waypoint:null,seekPad:false,action:'POSITION',caught:false,trickLock:0,focusCounter:0,posture:null,postureTime:0,defenseLabel:'',observed:{},opponents:{},bait:null,fake:null,teamWait:0,mind:makeMind(team*n+i,s.temperament||TEMPERAMENTS[(i+team*3)%TEMPERAMENTS.length].id)}}}
+function actor(s,team,i,n){return {id:team*n+i,team,x:(i-(n-1)/2)*4,z:(team?1:-1)*(s.map.d-5),y:0,vx:0,vy:0,vz:0,yaw:team?Math.PI:0,hp:3,hold:true,reload:0,cd:.6+i*.25,evade:0,catch:0,dead:0,eliminated:false,flash:0,phase:i*2+team,spawn:0,dir:1,dodgeMode:'side',dodgeLock:0,release:0,feint:0,feintLock:0,airDodge:false,chargePose:0,catchPose:0,land:0,stamina:1,lean:0,bend:0,crouch:0,shoulder:1,motion:'',motionTime:0,motionLock:0,passLock:0,requestTime:0,requestLock:0,assistFrom:null,assistUntil:0,ai:{profile:team===1&&s.rival>=0?s.rival:(i+team*2)%PROFILES.length,think:0,react:0,threatId:null,planned:null,windup:0,target:-1,waypoint:null,seekPad:false,action:'POSITION',caught:false,trickLock:0,focusCounter:0,posture:null,postureTime:0,defenseLabel:'',observed:{},opponents:{},bait:null,fake:null,teamWait:0,mind:makeMind(team*n+i,s.temperament||TEMPERAMENTS[(i+team*3)%TEMPERAMENTS.length].id)}}}
 export function createMatch(options={}){
  let {map=0,size=3,difficulty=1,seed=13,target=12,duration=180,drill=false,rival=-1,gameMode,stage}=modeConfig(options);
  map=Number.isInteger(map)&&MAPS[map]?map:0;difficulty=Number.isInteger(difficulty)?clamp(difficulty,0,2):1;
- const s={map:MAPS[map],mapIndex:map,gameMode,stage,round:1,roundLimit:duration,roundBreak:0,winner:null,elimination:gameMode==='elimination'||gameMode==='survival',rival:Number.isInteger(rival)&&rival>=0&&rival<PROFILES.length?rival:-1,drill:!!drill,drillTimer:1.8,drillCount:0,drillPattern:'mixed',temperament:modeConfig(options).temperament||null,size:clamp(Math.round(size),1,4),difficulty:clamp(difficulty,0,2),seed:seed>>>0,score:[0,0],clock:duration,target,focus:1,slow:0,time:0,actors:[],balls:[],nextBall:1,events:[],stats:{throws:0,hits:0,dodges:0,catches:0,style:0,feints:0,counters:0,airDodges:0,perfect:0,bankHits:0,airHits:0,perfectReleases:0,manualDodges:0,slides:0,dives:0,shoulderSwaps:0,passes:0,completedPasses:0,receives:0,interceptions:0,assists:0},aiStats:{throws:0,evades:0,catches:0,feints:0,jumps:0,trickShots:0,postures:0,slides:0,dives:0,nearMisses:0,manualDodges:0,counterThrows:0,baits:0,baitPunishes:0,athleticThrows:0,predictedThrows:0,teamStaggers:0,crossfireThrows:0,adaptedThrows:0,leadTicks:0,chaseTicks:0,supportTicks:0,relationshipUpdates:0,passes:0,completedPasses:0,receives:0,interceptions:0,assists:0},ended:false};
+ const s={map:MAPS[map],mapIndex:map,gameMode,stage,round:1,roundLimit:duration,roundBreak:0,winner:null,elimination:gameMode==='elimination'||gameMode==='survival',rival:Number.isInteger(rival)&&rival>=0&&rival<PROFILES.length?rival:-1,drill:!!drill,drillTimer:1.8,drillCount:0,drillPattern:'mixed',temperament:modeConfig(options).temperament||null,size:clamp(Math.round(size),1,4),difficulty:clamp(difficulty,0,2),seed:seed>>>0,score:[0,0],clock:duration,target,focus:1,slow:0,time:0,actors:[],balls:[],nextBall:1,events:[],stats:{throws:0,hits:0,dodges:0,catches:0,style:0,feints:0,counters:0,airDodges:0,perfect:0,bankHits:0,airHits:0,perfectReleases:0,manualDodges:0,slides:0,dives:0,shoulderSwaps:0,passes:0,completedPasses:0,receives:0,interceptions:0,assists:0,requests:0},aiStats:{throws:0,evades:0,catches:0,feints:0,jumps:0,trickShots:0,postures:0,slides:0,dives:0,nearMisses:0,manualDodges:0,counterThrows:0,baits:0,baitPunishes:0,athleticThrows:0,predictedThrows:0,teamStaggers:0,crossfireThrows:0,adaptedThrows:0,leadTicks:0,chaseTicks:0,supportTicks:0,relationshipUpdates:0,passes:0,completedPasses:0,receives:0,interceptions:0,assists:0,requests:0},ended:false};
  if(gameMode==='survival'){s.score=Array(6).fill(0);for(let i=0;i<6;i++)s.actors.push(spawnActor(s,i))}else{for(let t=0;t<2;t++)for(let i=0;i<s.size;i++)s.actors.push(spawnActor(s,t*s.size+i))}
  s.player=s.actors[gameMode==='survival'?0:Math.floor(s.size/2)];s.player.cd=0;if(s.drill){s.player.x=0;s.player.z=-3;s.actors.find(a=>a.team===1).z=s.map.d-3}return s
 }
@@ -102,11 +102,18 @@ export function throwBall(s,a,kind=0,target=null,pitch=0,charge=1,spinDir=1,prec
 }
 // A pass is a separate, non-damaging projectile; it never awards Focus or style.
 export function eligibleReceiver(s,a,b){
- return !!b&&b.id!==a.id&&b.team===a.team&&active(b)&&b.spawn<=0&&!b.hold&&b.reload>.35&&!s.balls.some(q=>q.pass&&q.receiver===b.id&&q.life>0)&&len(b.x-a.x,b.z-a.z)>=2&&len(b.x-a.x,b.z-a.z)<=20&&clearSight(s,a,b)
+ return !!b&&b.id!==a.id&&b.team===a.team&&active(b)&&b.spawn<=0&&!b.hold&&b.reload>len(b.x-a.x,b.z-a.z)/22+.12&&!s.balls.some(q=>q.pass&&q.receiver===b.id&&q.life>0)&&len(b.x-a.x,b.z-a.z)>=2&&len(b.x-a.x,b.z-a.z)<=20&&clearSight(s,a,b)
 }
 export function passTarget(s,a,yaw=a.yaw){
  return s.actors.filter(b=>eligibleReceiver(s,a,b)).map(b=>({b,error:Math.abs(angle(Math.atan2(b.x-a.x,b.z-a.z)-yaw)),distance:len(b.x-a.x,b.z-a.z)})).filter(o=>o.error<1.25).sort((x,y)=>x.error*8+x.distance*.15-y.error*8-y.distance*.15||x.b.id-y.b.id)[0]?.b||null
 }
+export function requestPass(s,a=s.player){
+ if(s.ended||!active(a)||a.hold||a.spawn>0||a.requestLock>0||a.reload<.45||!s.actors.some(b=>b!==a&&b.team===a.team&&active(b)))return false;
+ a.requestTime=Math.min(1.25,a.reload);a.requestLock=1.6;
+ if(human(s,a))statsFor(s,a).requests++;else s.aiStats.requests++;
+ emit(s,'passRequest',{requester:a.id,team:a.team});return true
+}
+export function passAction(s,a=s.player){return a.hold?passBall(s,a):requestPass(s,a)}
 export function passBall(s,a=s.player,target=passTarget(s,a)){
  if(s.ended||!active(a)||!a.hold||a.cd>0||a.feint>0||a.passLock>0||!eligibleReceiver(s,a,target))return false;
  const origin=launchState(s,a,0),speed=22;
@@ -151,10 +158,10 @@ function move(s,a,dt,dx,dz){
  if(a.eliminated)return;
  if(a.dead>0){a.dead-=dt;if(a.dead<=0){const mind=a.ai.mind,fresh=spawnActor(s,a.id);Object.assign(a,fresh,{spawn:1.25});a.ai.mind=mind;if(s.online)a.focusTimer=0}return}
  if(!s.online||!a.human)a.stamina=clamp(a.stamina+dt*.16,0,1);
- for(const k of ['dodgeLock','motionLock','passLock','release','feint','feintLock','catchPose','land'])a[k]=Math.max(0,a[k]-dt);
+ for(const k of ['dodgeLock','motionLock','passLock','requestTime','requestLock','release','feint','feintLock','catchPose','land'])a[k]=Math.max(0,a[k]-dt);
  a.cd=Math.max(0,a.cd-dt);a.catch=Math.max(0,a.catch-dt);a.flash=Math.max(0,a.flash-dt);a.spawn=Math.max(0,a.spawn-dt);
  if(!a.hold&&(a.reload-=dt)<=0)a.hold=true;
- if(a.hold)a.catch=0;
+ if(a.hold){a.catch=0;a.requestTime=0}
  if(a.motionTime>0){a.motionTime=Math.max(0,a.motionTime-dt);const drag=MOTION[a.motion]?.drag||3;a.vx*=Math.exp(-drag*dt);a.vz*=Math.exp(-drag*dt);if(a.motionTime===0)a.motion=''}else if(a.evade>0){a.evade=Math.max(0,a.evade-dt);a.vx*=Math.exp(-2.4*dt);a.vz*=Math.exp(-2.4*dt)}else{
  let speed=(human(s,a)?7.8:5.2+s.difficulty*.55)*bodySpeed(a),m=Math.max(1,len(dx,dz)),k=1-Math.exp(-12*dt);a.vx+=(dx/m*speed-a.vx)*k;a.vz+=(dz/m*speed-a.vz)*k}
  for(const axis of ['x','z']){const old=a[axis];a[axis]=clamp(old+a['v'+axis]*dt,-(axis==='x'?s.map.w:s.map.d)+.45,(axis==='x'?s.map.w:s.map.d)-.45);
@@ -219,6 +226,7 @@ function bot(s,a,dt){
   const d=len(t.x-a.x,t.z-a.z),visible=clearSight(s,a,t);
   if(visible)brain.opponents[t.id]=observeOpponent(brain.opponents[t.id],t,s.time);
   const obs=brain.opponents[t.id],coord=teamCoordination(s,a,t);
+  if(!a.hold&&a.reload>.85&&a.requestLock<=0&&visible&&d<18&&s.actors.some(b=>b.team===a.team&&b!==a&&b.hold&&b.passLock<=0&&eligibleReceiver(s,b,a)&&len(b.x-t.x,b.z-t.z)>d+3))requestPass(s,a);
   if(brain.bait&&(brain.bait.target!==t.id||s.time>brain.bait.until||!a.hold))brain.bait=null;
   if(brain.bait&&visible&&obs?.evade&&obs.time>brain.bait.started)brain.bait.triggered=true;
   if(!brain.planned&&!a.evade){
@@ -345,7 +353,7 @@ function passStep(s,b,segments){
   if(hits.length){
    const {a,friendly,intercept,entry}=hits[0];for(const k of ['x','y','z'])b[k]=seg.from[k]+(seg.to[k]-seg.from[k])*entry;b.life=0;
    if(friendly||intercept){
-    a.hold=true;a.reload=0;a.cd=Math.max(a.cd,.16);a.catch=0;a.catchPose=.24;a.passLock=1.25;a.ai.planned=null;a.ai.windup=0;
+    a.hold=true;a.reload=0;a.cd=Math.max(a.cd,.16);a.catch=0;a.catchPose=.24;a.passLock=1.25;a.requestTime=0;a.ai.planned=null;a.ai.windup=0;
     a.assistFrom=friendly?b.owner:null;a.assistUntil=friendly?s.time+3:0;
     if(friendly){if(owner){if(human(s,owner))statsFor(s,owner).completedPasses++;else s.aiStats.completedPasses++;relationOutcome(owner.ai.mind,a.id,'pass');relationOutcome(a.ai.mind,owner.id,'pass')}
      if(human(s,a))statsFor(s,a).receives++;else s.aiStats.receives++;
@@ -397,7 +405,7 @@ export function step(s,input={},real=STEP){
  if(s.ended)return;if(s.roundBreak>0){s.roundBreak=Math.max(0,s.roundBreak-real);if(s.roundBreak===0)nextRound(s);return}s.time+=real;s.clock=Math.max(0,s.clock-real);s.slow=Math.max(0,s.slow-real);s.focus=clamp(s.focus+real*.16,0,1);
  const p=s.player;if(Number.isFinite(input.yaw))p.yaw=input.yaw;updateBody(p,input,s.slow>0?real*.78:real);applyAthleticInput(s,p,input);
  p.chargePose=active(p)&&p.hold?clamp(input.charging||0,0,1):0;
- if(input.jump)jump(s);if(input.evade)evade(s,p,input.evade,input.dodgeMode);if(input.feint)feint(s,p);if(input.catch)catchBall(s);if(input.pass)passBall(s,p);else if(input.throw)throwBall(s,p,input.kind||0,input.assist===false?null:aimTarget(s,p),input.pitch||0,input.charge??1,input.spinDir??1,!!input.precision);
+ if(input.jump)jump(s);if(input.evade)evade(s,p,input.evade,input.dodgeMode);if(input.feint)feint(s,p);if(input.catch)catchBall(s);if(input.pass)passAction(s,p);else if(input.throw)throwBall(s,p,input.kind||0,input.assist===false?null:aimTarget(s,p),input.pitch||0,input.charge??1,input.spinDir??1,!!input.precision);
  const scale=s.slow>0?.28:1,dt=real*scale,pt=s.slow>0?real*.78:real,f=input.forward||0,r=input.right||0;
  move(s,p,pt,Math.sin(p.yaw)*f+Math.cos(p.yaw)*r,Math.cos(p.yaw)*f-Math.sin(p.yaw)*r);
  for(const a of s.actors)if(a!==p){if(s.drill)move(s,a,dt,0,0);else bot(s,a,dt)}
@@ -420,7 +428,7 @@ export function stepOnline(s,inputs={},real=STEP){
   const input=inputs[a.id]||{};if(Number.isFinite(input.yaw))a.yaw=input.yaw;updateBody(a,input,a.focusTimer>0?real*.78:dt);applyAthleticInput(s,a,input);
   a.chargePose=active(a)&&a.hold?clamp(input.charging||0,0,1):0;
   if(input.jump)jump(s,a);if(input.evade)evade(s,a,input.evade,input.dodgeMode);if(input.feint)feint(s,a);if(input.catch)catchBall(s,a);
-  if(input.pass)passBall(s,a);else if(input.throw)throwBall(s,a,input.kind||0,input.assist===false?null:aimTarget(s,a),input.pitch||0,input.charge??1,input.spinDir??1,!!input.precision);
+  if(input.pass)passAction(s,a);else if(input.throw)throwBall(s,a,input.kind||0,input.assist===false?null:aimTarget(s,a),input.pitch||0,input.charge??1,input.spinDir??1,!!input.precision);
   const f=input.forward||0,r=input.right||0,pt=a.focusTimer>0?real*.78:dt;move(s,a,pt,Math.sin(a.yaw)*f+Math.cos(a.yaw)*r,Math.cos(a.yaw)*f-Math.sin(a.yaw)*r)
  }
  for(const b of s.balls){const owner=s.actors.find(a=>a.id===b.owner);ballStep(s,b,b.counter&&owner?.focusTimer>0?real*.78:dt)}s.balls=s.balls.filter(b=>b.life>0);evaluateMatch(s)

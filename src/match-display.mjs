@@ -13,8 +13,9 @@ export function matchPressure(s){
  if(s.gameMode!=='elimination'&&s.target-other<=(s.gameMode==='untouchable'?200:1))return {label:'OPPONENT MATCH POINT',tone:'urgent'};
  return {label:own===other?'EVEN MATCH':own>other?'LEADING':'TRAILING',tone:own>other?'advantage':own<other?'urgent':'neutral'}
 }
+export function teamPossession(s,team){const live=s.actors.filter(a=>a.team===team&&!a.eliminated&&a.dead<=0&&a.spawn<=0);return {ready:live.filter(a=>a.hold).length,active:live.length,inFlight:s.balls.filter(b=>b.team===team&&b.pass&&b.life>0).length}}
 export function rosterStatus(a){
- return {hp:Math.max(0,a.hp),status:a.eliminated?'OUT':a.dead>0?'RETURN':a.spawn>0?'ENTRY':a.motionTime>0?a.motion.toUpperCase():a.hold?'READY':'RELOAD'}
+ return {hp:Math.max(0,a.hp),status:a.eliminated?'OUT':a.dead>0?'RETURN':a.spawn>0?'ENTRY':a.requestTime>0&&!a.hold?'CALLING':a.motionTime>0?a.motion.toUpperCase():a.hold?'READY':'RELOAD'}
 }
 export function threatDirection(p,b,yaw=p.yaw){
  const dx=b.x-p.x,dz=b.z-p.z,localX=dx*Math.cos(yaw)-dz*Math.sin(yaw),localZ=dx*Math.sin(yaw)+dz*Math.cos(yaw);
