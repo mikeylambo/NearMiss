@@ -123,11 +123,51 @@ export function choosePass(s,a,t,strategy,eligible){
  const direct=dist(a,t),solidarity=({steady:.65,ace:.75,madman:.35,coward:.4,wildcard:.48,showboat:.4})[a.ai.mind.temperament]??.5;
  const result=s.actors.filter(b=>eligible(s,a,b)).map(b=>{
   const trust=a.ai.mind.relations[b.id]?.trust??.5,chem=a.ai.mind.relations[b.id]?.chemistry??0;
-  const gain=direct-dist(b,t),angle=teamAngle(a,b,t),lane=routeClear(s.map,a,b,.28),calling=b.requestTime>0;
+  const gain=direct-dist(b,t),angle=teamAngle(a,b,t),lane=routeClear(s.map,a,b,.28),calling=b.requestTime>0,returning=b.returnMate===a.id&&b.returnUntil>s.time&&Math.hypot(b.x-b.returnX,b.z-b.returnZ)>2,airborne=b.y>1.1;
   // Don't pass through a nearby opponent: a passing lane must be useful as well as visible.
   const dx=b.x-a.x,dz=b.z-a.z,den=dx*dx+dz*dz;
   const blocked=s.actors.some(e=>e.team!==a.team&&e.dead<=0&&!e.eliminated&&e.spawn<=0&&e.y<1.8&&(()=>{const u=((e.x-a.x)*dx+(e.z-a.z)*dz)/den;return u>0&&u<1&&Math.hypot(e.x-a.x-u*dx,e.z-a.z-u*dz)<1.6})());
-  return {b,score:gain*.55+angle*2+trust*2+chem+solidarity*2+(calling?2.5+trust:0)+(strategy.holdLead?1:0)-dist(a,b)*.08,valid:lane&&!blocked&&(gain>2||angle>.9||strategy.holdLead&&b.hp>a.hp||calling&&gain>-3&&trust>.35)}
+  return {b,score:gain*.55+angle*2+trust*2+chem+solidarity*2+(calling?2.5+trust:0)+(returning?2.5:0)+(airborne?1.4:0)+(strategy.holdLead?1:0)-dist(a,b)*.08,valid:lane&&!blocked&&(gain>2||angle>.9||strategy.holdLead&&b.hp>a.hp||calling&&gain>-3&&trust>.35||returning&&gain>-2||airborne&&gain>0)}
  }).filter(q=>q.valid&&q.score>5).sort((x,y)=>y.score-x.score||x.b.id-y.b.id);
  return result[0]?.b||null
+}
+
+// Team movement is a local, deterministic tactical overlay. No teleporting, forced possession or scripted hits.
+export function offBallGoal(s,a,t,strategy,base){
+ const peers=s.actors.filter(b=>b!==a&&b.team===a.team&&!b.eliminated&&b.dead<=0&&b.spawn<=0);
+ if(!peers.length||s.drill||s.gameMode==='survival')return {goal:base,role:'SOLO'};
+ const usable=p=>Math.abs(p.x)<s.map.w-.8&&Math.abs(p.z)<s.map.d-.8&&!s.map.cover.some(([x,z,w,d])=>Math.abs(p.x-x)<w/2+.8&&Math.abs(p.z-z)<d/2+.8);
+ const clip=p=>({x:clamp(p.x,-s.map.w+.85,s.map.w-.85),z:clamp(p.z,-s.map.d+.85,s.map.d-.85)});
+ const incoming=s.balls.find(b=>b.pass&&b.team===a.team&&b.receiver===a.id&&b.life>0);
+ if(incoming&&!a.hold){
+  const v2=incoming.vx**2+incoming.vz**2,dt=clamp(((a.x-incoming.x)*incoming.vx+(a.z-incoming.z)*incoming.vz)/(v2||1),0,Math.min(.65,incoming.life));
+  const p=clip({x:incoming.x+incoming.vx*dt,z:incoming.z+incoming.vz*dt});
+  if(usable(p)&&routeClear(s.map,a,p,.48))return {goal:p,role:'RECEIVE'}
+ }
+ const ready=peers.filter(b=>b.hold),carrier=ready.sort((x,y)=>dist(a,x)-dist(a,y)||x.id-y.id)[0];
+ const vulnerable=peers.filter(b=>!b.hold&&(b.hp===1||b.reload>.8)).sort((x,y)=>x.hp-y.hp||dist(a,x)-dist(a,y)||x.id-y.id)[0];
+ // A recent passer relocates into a genuinely different lane, then may call for a return.
+ if(!a.hold&&a.returnUntil>s.time&&carrier&&carrier.id===a.returnMate&&!strategy.holdLead){
+  const dx=t.x-carrier.x,dz=t.z-carrier.z,d=Math.hypot(dx,dz)||1,side=a.id%2?1:-1;
+  const p=clip({x:a.returnX+dx/d*2.7+dz/d*side*4,z:a.returnZ+dz/d*2.7-dx/d*side*4});
+  if(usable(p))return {goal:p,role:'GIVE AND GO'}
+ }
+ if(a.hold&&vulnerable&&(strategy.holdLead||strategy.role==='PROTECTOR'||!ready.length)&&dist(a,vulnerable)<12){
+  const dx=t.x-vulnerable.x,dz=t.z-vulnerable.z,d=Math.hypot(dx,dz)||1,side=a.id%2?1:-1;
+  const p=clip({x:vulnerable.x+dx/d*2.8+dz/d*side*1.7,z:vulnerable.z+dz/d*2.8-dx/d*side*1.7});
+  if(usable(p))return {goal:p,role:'SCREEN'}
+ }
+ if(!a.hold&&carrier&&!strategy.holdLead&&a.reload>.5){
+  const dx=t.x-carrier.x,dz=t.z-carrier.z,d=Math.hypot(dx,dz)||1;
+  const side=a.id%2?1:-1,spread=s.formation==='compact'?3:s.formation==='wide'?8:5.5;
+  const forward=clamp(d-7,2,7),points=[side,-side].map(sign=>clip({x:carrier.x+dx/d*forward+dz/d*sign*spread,z:carrier.z+dz/d*forward-dx/d*sign*spread}));
+  const legal=points.filter(p=>usable(p)&&routeClear(s.map,carrier,p,.35)&&!peers.some(b=>dist(b,p)<2.4)).sort((x,y)=>dist(a,x)-dist(a,y));
+  if(legal.length)return {goal:legal[0],role:a.ai.mind.temperament==='showboat'?'DECOY RUN':'OPEN LANE'}
+ }
+ if(a.hold&&ready.length&&dist(a,t)<22&&strategy.intention==='CHASE SCORE'){
+  const dx=a.x-t.x,dz=a.z-t.z,d=Math.hypot(dx,dz)||1,side=a.id%2?1:-1;
+  const p=clip({x:t.x+dx/d*8+dz/d*side*4,z:t.z+dz/d*8-dx/d*side*4});
+  if(usable(p))return {goal:p,role:'OVERLOAD'}
+ }
+ return {goal:base,role:strategy.holdLead?'ANCHOR':'SPREAD'}
 }

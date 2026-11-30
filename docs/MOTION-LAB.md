@@ -56,3 +56,6 @@ Pass to an empty teammate within 20 units, with clear sight and aim cone (P / LT
 
 ## Off-ball support 0.12
 The pass control calls for the ball when empty-handed. Calls are temporary, rate-limited and only valid in team play. Bots honor safe, useful calls with a trust-weighted preference and may request a pass when ahead of a ready teammate. Receivers need enough remaining reload time for the projectile to arrive; a call or pass cannot suppress normal reload or guarantee receipt. HUD shows ready-ball counts, call status and incoming teammate passes. Results record calls. Headless tests only; browser and transport deferred.
+
+## Coordinated team tactics 0.13
+Off-ball routing now seeks passing lanes, actual incoming ball interception points, screens for vulnerable teammates, wide/compact formations, overload angles under score pressure and relocation after a pass. A give-and-go is credited only when a recent sender moved at least two units and physically receives a return before natural reload. Airborne passes estimate vertical motion using existing gravity; no homing or guaranteed reception. Catch-to-pass releases are recorded as relays. AI may choose a counter relay instead of a counterthrow, with standard passing restrictions. New stats are action counts, not bonus points. No runtime visual review.
