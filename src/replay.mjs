@@ -17,7 +17,7 @@ export class HighlightRecorder{
   if(this.pending&&s.time>=this.pending.time+REPLAY_POST)this.finish()
  }
  event(e,s){const info=highlightInfo(e);if(!info)return false;
-  if(this.pending){if(s.time-this.pending.time<.65&&info.rank>this.pending.rank){this.pending={...info,time:s.time};return true}return false}
+  if(this.pending){if(s.time-this.pending.time<=REPLAY_POST&&info.rank>this.pending.rank){this.pending={...info,time:s.time};return true}return false}
   if(this.clips.some(c=>Math.abs(c.time-s.time)<2))return false;
   this.pending={...info,time:s.time};return true
  }

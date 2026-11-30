@@ -159,7 +159,7 @@ export function offBallGoal(s,a,t,strategy,base){
  }
  if(!a.hold&&carrier&&!strategy.holdLead&&a.reload>.5){
   const dx=t.x-carrier.x,dz=t.z-carrier.z,d=Math.hypot(dx,dz)||1;
-  const side=a.id%2?1:-1,spread=s.formation==='compact'?3:s.formation==='wide'?8:5.5;
+  const side=a.id%2?1:-1,formation=s.teamFormations?.[a.team]||s.formation,spread=formation==='compact'?3:formation==='wide'?8:5.5;
   const forward=clamp(d-7,2,7),points=[side,-side].map(sign=>clip({x:carrier.x+dx/d*forward+dz/d*sign*spread,z:carrier.z+dz/d*forward-dx/d*sign*spread}));
   const legal=points.filter(p=>usable(p)&&routeClear(s.map,carrier,p,.35)&&!peers.some(b=>dist(b,p)<2.4)).sort((x,y)=>dist(a,x)-dist(a,y));
   if(legal.length)return {goal:legal[0],role:a.ai.mind.temperament==='showboat'?'DECOY RUN':'OPEN LANE'}

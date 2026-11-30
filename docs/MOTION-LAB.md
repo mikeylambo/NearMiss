@@ -71,3 +71,6 @@ Adaptive/steady camera modes, keyboard action rebinding with collision swaps (mo
 
 ## 0.15 — highlight broadcast
 Offline and spectator matches record bounded 30 Hz render-only snapshots; confirmed special plays retain up to five clips (3s pre-roll, 1.25s post-roll where available). Pause/results offer restart, scrub, speed and close. Playback never advances or modifies live match state, and uses procedural athletes even if an experimental skin is loaded. No online recording or persistent video export. A gentle arena-light intensity change and scoreboard treatment indicate pressure; reduced-motion disables event pulses. Added landing, assist and interception audio cues. Browser and sound review pending.
+
+## Season Zero Cup
+Four persistent, editable squad slots store lineups and spacing. Offline knockout bracket uses three actual exhibition matches (90s, first to six), independent squad formations and a seeded rematch after draws. Play as squad one or watch all fixtures; other fixtures use the same all-AI simulation. Completed fixtures and squad snapshots persist locally; interrupted fixtures restart. No online cup or persistent cross-match AI relationships. Results use confirmed match winners, not fabricated outcomes. Replay highlights remain in-memory only.
