@@ -62,10 +62,10 @@ function personal(s,a,type,extra={}){emit(s,type,{...extra,...(s.online?{recipie
 function active(a){return a.dead<=0&&!a.eliminated}
 export function clearSight(s,a,b){for(const [x,z,w,d,h] of s.map.cover){const dx=b.x-a.x,dz=b.z-a.z;let lo=0,hi=1;for(const [p,v,c,half] of [[a.x,dx,x,w/2],[a.z,dz,z,d/2]]){if(Math.abs(v)<1e-8){if(Math.abs(p-c)>half){lo=2;break}}else{let t0=(c-half-p)/v,t1=(c+half-p)/v;if(t0>t1)[t0,t1]=[t1,t0];lo=Math.max(lo,t0);hi=Math.min(hi,t1)}}if(lo<=hi&&Math.min(a.y+1.25+(b.y-a.y)*lo,a.y+1.25+(b.y-a.y)*hi)<h)return false}return true}
 export function aimTarget(s,a,yaw=a.yaw){return s.actors.filter(b=>b.team!==a.team&&active(b)&&b.spawn<=0).map(b=>({b,d:len(b.x-a.x,b.z-a.z),error:Math.abs(angle(Math.atan2(b.x-a.x,b.z-a.z)-yaw))})).filter(o=>o.error<.22&&o.d<32&&clearSight(s,a,o.b)).sort((x,y)=>x.error-y.error)[0]?.b||null}
-export function threatInfo(s,a=s.player,visibleOnly=false){
+export function threatInfo(s,a=s.player,visibleOnly=false,passOnly=false){
  let best=null;
  for(const b of s.balls){
-  if(b.team===a.team||b.life<=0||b.pass&&(!visibleOnly||a.hold))continue;
+  if(b.team===a.team||b.life<=0||passOnly&&!b.pass||b.pass&&(!visibleOnly||a.hold))continue;
   const vx=b.vx-a.vx,vz=b.vz-a.vz,dx=b.x-a.x,dz=b.z-a.z,v2=vx*vx+vz*vz;
   if(v2<1)continue;
   const front=dx*Math.sin(a.yaw)+dz*Math.cos(a.yaw);
@@ -202,7 +202,7 @@ function bot(s,a,dt){
  if(incoming&&incoming.time<level.notice){
   let obs=brain.observed[incoming.id];if(!obs)obs=brain.observed[incoming.id]={react:level.reaction,roll:random(s),done:false};
   brain.threatId=incoming.id;brain.react=obs.react;
-  if(!obs.done&&obs.react<=0&&incoming.time<=Math.max(.34,level.notice-level.reaction)&&a.evade<=0&&a.motionTime<=0&&brain.postureTime<=0){
+  if(!obs.done&&obs.react<=0&&incoming.time<=(incoming.pass?.32:Math.max(.34,level.notice-level.reaction))&&(!incoming.pass||incoming.frontal)&&a.evade<=0&&a.motionTime<=0&&brain.postureTime<=0){
    obs.done=true;brain.defended=true;
    if(obs.roll<level.defense){
     const cancel=()=>{brain.planned=null;brain.windup=0;a.chargePose=0};
@@ -364,7 +364,7 @@ function passStep(s,b,segments){
    const {a,friendly,intercept,entry}=hits[0];for(const k of ['x','y','z'])b[k]=seg.from[k]+(seg.to[k]-seg.from[k])*entry;b.life=0;
    if(friendly||intercept){
     a.hold=true;a.reload=0;a.cd=Math.max(a.cd,.16);a.catch=0;a.catchPose=.24;a.passLock=friendly?.65:1.25;a.requestTime=0;a.ai.planned=null;a.ai.windup=0;
-    a.assistFrom=friendly?b.owner:null;a.assistUntil=friendly?s.time+3:0;
+    a.assistFrom=friendly?b.owner:null;a.assistUntil=friendly?s.time+3:0;a.ai.caught=!friendly;
     if(friendly){if(owner){if(human(s,owner))statsFor(s,owner).completedPasses++;else s.aiStats.completedPasses++;relationOutcome(owner.ai.mind,a.id,'pass');relationOutcome(a.ai.mind,owner.id,'pass')}
      if(human(s,a))statsFor(s,a).receives++;else s.aiStats.receives++;if(heightAboveSupport(s.map,a)>1.1){highlight(s,'aerial',a,{x:b.x,y:b.y,z:b.z});if(human(s,a))statsFor(s,a).aerialReceives++;else s.aiStats.aerialReceives++}if(b.returnPass&&a.id===b.receiver){if(owner&&human(s,owner))statsFor(s,owner).returnPasses++;else s.aiStats.returnPasses++;emit(s,'giveAndGo',{owner:b.owner,receiver:a.id,team:a.team});highlight(s,'return',a,{x:b.x,y:b.y,z:b.z})}
      emit(s,'passComplete',{owner:b.owner,receiver:a.id,team:a.team,x:b.x,y:b.y,z:b.z})

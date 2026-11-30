@@ -107,3 +107,6 @@ Neutral-score risk now influences spacing and windup choices; Wildcard varies ri
 
 ## Phase 2 — athletic contact and spatial presentation
 Ground height is tracked independently of world elevation: standing on elevated cover is not an aerial throw, reception or airborne animation. Pass prediction respects supported receiver height. Corrected threat-arrow handedness to match the existing camera convention; original synthesized event layers now support distance attenuation and stereo direction. Procedural release arm uses a reach-limited two-segment solver toward the nominal gameplay release point. This is a visual alignment pass, not guaranteed exact contact or a full custom-rig IK solution; actual scene/audio review pending.
+
+## Phase 2 — pass interception calibration
+The first 72-match audit found no AI interceptions. Pass-specific reaction now waits until the real catch window rather than consuming the defense decision too early. Empty-handed players get a contextual intercept hint when a visible enemy pass is catchable; harmless passes do not replace ordinary threat warnings. A completed interception can be used as a relay. Actual interception frequency is a balance metric, not a forced outcome.
