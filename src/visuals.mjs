@@ -101,6 +101,13 @@ export function createVisuals(T,scene,arena,players,projectiles,colors,dark){
    }
   }
   if(l.architecture==='vault')for(let z=-map.d-4;z<=map.d+4;z+=7){B(l.steel,0,12,z,map.w*2+11,.7,.72);B(l.accent,0,11.57,z,map.w*2+5,.09,.18,.6)}
+  // Launch Court: a continuous ring stadium (rising tiers, rim lights, hanging banners) wrapped around the rectangular playfield.
+  if(l.architecture==='vault'){const N=44,rimColor=l.accent;for(let tier=0;tier<5;tier++){const rx=map.w+11+tier*2.3,rz=map.d+11+tier*2.3,y=1.2+tier*1.15;for(let i=0;i<N;i++){const a=i/N*Math.PI*2,na=(i+1)/N*Math.PI*2,x=Math.cos(a)*rx,z=Math.sin(a)*rz,len=Math.hypot(Math.cos(na)*rx-x,Math.sin(na)*rz-z)+.15;B(tier%2?l.steel:l.floor,x,y,z,len,1.1,2.4,0,0,-Math.atan2(Math.sin(na)*rz-z,Math.cos(na)*rx-x),0)}}
+   for(let i=0;i<N;i++){const a=i/N*Math.PI*2,na=(i+1)/N*Math.PI*2,rx=map.w+10,rz=map.d+10,x=Math.cos(a)*rx,z=Math.sin(a)*rz,len=Math.hypot(Math.cos(na)*rx-x,Math.sin(na)*rz-z)+.1;B(rimColor,x,.95,z,len,.12,.14,.9,0,-Math.atan2(Math.sin(na)*rz-z,Math.cos(na)*rx-x),0)}
+   for(let i=0;i<8;i++){const a=(i+.5)/8*Math.PI*2,x=Math.cos(a)*(map.w+8),z=Math.sin(a)*(map.d+8),ry=-a+Math.PI/2;B(colors[i%2],x,9,z,4.4,9,.22,.35,0,ry,0);B(l.trim,x,13.6,z,4.6,.2,.3,0,0,ry,0)}}
+  // Switchyard: container stacks and a gantry crane silhouette beyond both end lines.
+  if(l.architecture==='yard'){const box=[0xb5482f,0x2f7f8c,0xd9a23a,0x3d5f9e,0x8a8f98,0x6b3a2a];for(const side of [-1,1]){for(let i=0;i<7;i++){const x=-map.w+4+i*((map.w*2-8)/6),stack=1+((i+(side>0?3:0))%3);for(let k=0;k<stack;k++)B(box[(i*2+k+(side>0?1:0))%box.length],x,2.2+k*2.5,side*(map.d+14),5.6,2.4,2.4,0)}
+    B(l.steel,-map.w-3,10,side*(map.d+22),1.1,20,1.1);B(l.steel,map.w+3,10,side*(map.d+22),1.1,20,1.1);B(l.steel,0,20,side*(map.d+22),map.w*2+8,1.2,1.6);B(l.accent,0,19.2,side*(map.d+22),map.w*2+6,.14,.3,.7);B(l.steel,map.w*.25,15,side*(map.d+22),.18,9,.18);B(box[(side+3)%box.length],map.w*.25,10,side*(map.d+22),5,2.2,2.2)}}
   if(l.architecture==='yard')for(const side of [-1,1]){B(l.trim,0,9,side*(map.d+6),map.w*2+14,.5,.6);B(l.accent,0,8.65,side*(map.d+6),map.w*2+10,.08,.2,.6)}
   if(l.architecture==='sky')for(const side of [-1,1])for(let x=-map.w-10;x<=map.w+10;x+=7){const height=8+Math.abs(x*3%17);B(l.steel,x,height/2-6,side*(map.d+12),4,height,5);B(l.accent,x,height-6,side*(map.d+12),4,.07,.1,.3)}
   // Signature venue architecture, outside the playable bounds: no collision changes.
