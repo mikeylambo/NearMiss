@@ -11,7 +11,7 @@ export function updateBody(a,input,dt){
 }
 export function bodyPose(a){
  if(a.evade>0)return {arch:0,lean:0,drop:0,crouch:0,amount:0};
- const p=bodyInput(a),amount=Math.max(Math.hypot(p.lean,p.bend),p.crouch);
+ const p=bodyInput(a),motion=a.motionTime>0?a.motion:'',q=motion==='slide'?.92:motion==='dive'?.86:0;p.crouch=Math.max(p.crouch,q);if(motion==='dive')p.bend=Math.max(p.bend,.86);const amount=Math.max(Math.hypot(p.lean,p.bend),p.crouch);
  return {arch:p.bend*1.16,lean:-p.lean*1.12,drop:-p.crouch*.44,crouch:p.crouch,amount}
 }
 export function bodySpeed(a){const p=bodyPose(a);return 1-.27*Math.hypot(p.lean/1.12,p.arch/1.16)-.32*p.crouch}
@@ -26,12 +26,21 @@ export function bodySegments(a){
  return [[lo,hip],[hip,head]]
 }
 export function releasePoint(a){
- const p=bodyPose(a);if(p.amount<.001)return bodyWorld(a,{x:0,y:1.25,z:.65});
- const point=upperLocal(a,0,.42,.65);
+ const p=bodyPose(a);const side=a.shoulder===-1?-1:1;if(p.amount<.001)return bodyWorld(a,{x:side*.24,y:1.25,z:.65});
+ const point=upperLocal(a,side*.24,.42,.65);
  point.y=Math.max(.38,point.y);return bodyWorld(a,point)
 }
 export function pointSegmentDistance(p,a,b){
  const x=b.x-a.x,y=b.y-a.y,z=b.z-a.z,d=x*x+y*y+z*z;
  const t=d?bodyClamp(((p.x-a.x)*x+(p.y-a.y)*y+(p.z-a.z)*z)/d,0,1):0;
  return Math.hypot(p.x-a.x-x*t,p.y-a.y-y*t,p.z-a.z-z*t)
+}
+
+export const MOTION={slide:{duration:.64,cost:.18,minSpeed:4.5,drag:2.1,lock:.96},dive:{duration:.48,cost:.32,minSpeed:0,drag:2.8,lock:1.25}};
+export function motionVector(a,input={},type='slide'){
+ const speed=Math.hypot(a.vx,a.vz),f=bodyClamp(finite(input.forward),-1,1),r=bodyClamp(finite(input.right),-1,1),c=Math.cos(a.yaw),s=Math.sin(a.yaw);
+ let x=s*f+c*r,z=c*f-s*r;
+ if(type==='slide'&&speed>0){x=a.vx;z=a.vz}else if(Math.hypot(x,z)<.1){x=s;z=c}
+ const n=Math.hypot(x,z)||1,mag=type==='slide'?Math.min(10.5,speed*1.24):11.5;
+ return {vx:x/n*mag,vz:z/n*mag}
 }

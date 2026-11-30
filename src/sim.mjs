@@ -2,7 +2,7 @@
 import {PROFILES,AI_LEVELS,routeWaypoint,selectTarget,tacticalGoal,adaptiveProfile} from './ai.mjs';
 export {PROFILES} from './ai.mjs';
 import {modeConfig} from './modes.mjs';
-import {bodyPose,updateBody,bodySpeed,bodySegments,releasePoint,pointSegmentDistance} from './body.mjs';
+import {bodyPose,updateBody,bodySpeed,bodySegments,releasePoint,pointSegmentDistance,MOTION,motionVector} from './body.mjs';
 export const STEP=1/120;
 export const MAPS=[
  {name:'Launch Court',w:13,d:19,pads:[[-8,-8],[8,-8],[-8,8],[8,8],[0,0]],cover:[[-6,0,3,2,1.45],[6,0,3,2,1.45]],floor:0x233b4e},
@@ -22,7 +22,7 @@ const len=(x,z)=>Math.hypot(x,z);
 const norm=(x,z)=>{const d=len(x,z)||1;return [x/d,z/d]};
 const angle=(x)=>Math.atan2(Math.sin(x),Math.cos(x));
 function random(s){s.seed=(Math.imul(s.seed,1664525)+1013904223)>>>0;return s.seed/4294967296}
-function actor(s,team,i,n){return {id:team*n+i,team,x:(i-(n-1)/2)*4,z:(team?1:-1)*(s.map.d-5),y:0,vx:0,vy:0,vz:0,yaw:team?Math.PI:0,hp:3,hold:true,reload:0,cd:.6+i*.25,evade:0,catch:0,dead:0,eliminated:false,flash:0,phase:i*2+team,spawn:0,dir:1,dodgeMode:'side',dodgeLock:0,release:0,feint:0,feintLock:0,airDodge:false,chargePose:0,catchPose:0,land:0,stamina:1,lean:0,bend:0,crouch:0,ai:{profile:team===1&&s.rival>=0?s.rival:(i+team*2)%PROFILES.length,think:0,react:0,threatId:null,planned:null,windup:0,target:-1,waypoint:null,seekPad:false,action:'POSITION',caught:false,trickLock:0,focusCounter:0}}}
+function actor(s,team,i,n){return {id:team*n+i,team,x:(i-(n-1)/2)*4,z:(team?1:-1)*(s.map.d-5),y:0,vx:0,vy:0,vz:0,yaw:team?Math.PI:0,hp:3,hold:true,reload:0,cd:.6+i*.25,evade:0,catch:0,dead:0,eliminated:false,flash:0,phase:i*2+team,spawn:0,dir:1,dodgeMode:'side',dodgeLock:0,release:0,feint:0,feintLock:0,airDodge:false,chargePose:0,catchPose:0,land:0,stamina:1,lean:0,bend:0,crouch:0,shoulder:1,motion:'',motionTime:0,motionLock:0,ai:{profile:team===1&&s.rival>=0?s.rival:(i+team*2)%PROFILES.length,think:0,react:0,threatId:null,planned:null,windup:0,target:-1,waypoint:null,seekPad:false,action:'POSITION',caught:false,trickLock:0,focusCounter:0}}}
 export function createMatch(options={}){
  let {map=0,size=3,difficulty=1,seed=13,target=12,duration=180,drill=false,rival=-1,gameMode,stage}=modeConfig(options);
  map=Number.isInteger(map)&&MAPS[map]?map:0;difficulty=Number.isInteger(difficulty)?clamp(difficulty,0,2):1;
@@ -62,7 +62,7 @@ export function launchState(s,a,kind=0,target=null,pitch=0,charge=1,spinDir=1,pr
  let speed=spec.speed*charge*(counter?1.12:1)*(precision?1.07:1),dx=Math.sin(a.yaw),dz=Math.cos(a.yaw);
  const origin=releasePoint(a);let x=clamp(origin.x,-s.map.w+.221,s.map.w-.221),z=clamp(origin.z,-s.map.d+.221,s.map.d-.221),y=origin.y,vy=2+pitch*speed;
  // Prevent a shifted release from originating beyond or inside nearby cover.
- if(s.map.cover.some(([ox,oz,w,d,h])=>y<h+.22&&Math.abs(x-ox)<w/2+.22&&Math.abs(z-oz)<d/2+.22)){x=a.x;z=a.z}
+ for(let i=1;i<=8;i++){const t=i/8,px=a.x+(x-a.x)*t,pz=a.z+(z-a.z)*t;if(s.map.cover.some(([ox,oz,w,d,h])=>y<h+.22&&Math.abs(px-ox)<w/2+.22&&Math.abs(pz-oz)<d/2+.22)){const safe=(i-1)/8;x=a.x+(x-a.x)*safe;z=a.z+(z-a.z)*safe;break}}
  // Curve and bank are free-aim skill shots. Skip assists horizontal direction only.
  if(target&&kind!==1&&kind!==4){let t=clamp(len(target.x-x,target.z-z)/speed,.1,2.2);[dx,dz]=norm(target.x+target.vx*t*.65-x,target.z+target.vz*t*.65-z);vy=(target.y+1-y)/t+spec.gravity*.5*t}
  if(kind===2)vy=-4.4+pitch*4;
@@ -80,7 +80,7 @@ export function throwBall(s,a,kind=0,target=null,pitch=0,charge=1,spinDir=1,prec
  if(human(s,a)){const st=statsFor(s,a);st.throws++;if(b.counter)st.counters++;if(precision)st.perfectReleases++;personal(s,a,'throw',{focus:b.counter,air:b.air,spike:b.spike,precision})}return true
 }
 export function evade(s,a=s.player,dir=1,mode='side'){
- if(s.ended||!active(a)||a.evade>0||a.dodgeLock>0||(a.y>.15&&a.airDodge)||(human(s,a)?meter(s,a):a.stamina)<.25)return false;
+ if(s.ended||!active(a)||a.evade>0||a.motionTime>0||a.motionLock>0||a.dodgeLock>0||(a.y>.15&&a.airDodge)||(human(s,a)?meter(s,a):a.stamina)<.25)return false;
  a.dir=dir<0?-1:1;a.evade=.38;a.dodgeLock=.52;a.dodgeMode=mode==='back'?'back':'side';
  if(a.dodgeMode==='back'){a.vx=-Math.sin(a.yaw)*7;a.vz=-Math.cos(a.yaw)*7}
  else{a.vx=Math.cos(a.yaw)*a.dir*13;a.vz=-Math.sin(a.yaw)*a.dir*13}
@@ -97,17 +97,24 @@ export function feint(s,a=s.player){
  if(d<16&&f>d*.65&&random(s)<[.65,.46,.25][s.difficulty])evade(s,b,random(s)<.5?-1:1)}
  return true
 }
-export function jump(s,a=s.player){if(!s.ended&&active(a)&&(a.y<.03||s.map.cover.some(([x,z,w,d,h])=>Math.abs(a.y-h)<.03&&Math.abs(a.x-x)<w/2+.42&&Math.abs(a.z-z)<d/2+.42))&&a.vy<=0){a.vy=nearPad(s,a)?12:7.7;if(!human(s,a))s.aiStats.jumps++;return true}return false}
+export function jump(s,a=s.player){if(!s.ended&&active(a)&&a.motionTime<=0&&(a.y<.03||s.map.cover.some(([x,z,w,d,h])=>Math.abs(a.y-h)<.03&&Math.abs(a.x-x)<w/2+.42&&Math.abs(a.z-z)<d/2+.42))&&a.vy<=0){a.vy=nearPad(s,a)?12:7.7;if(!human(s,a))s.aiStats.jumps++;return true}return false}
 export function catchBall(s,a=s.player){if(s.ended||!active(a)||a.catch>0||a.hold)return false;a.catch=.36;a.catchPose=.36;return true}
+export function startMotion(s,a,type,input={}){
+ const spec=MOTION[type];if(!spec||s.ended||!active(a)||a.evade>0||a.dodgeLock>0||a.motionTime>0||a.motionLock>0||Math.abs(a.vy)>.05||a.y>.03||(human(s,a)?meter(s,a):a.stamina)<spec.cost||Math.hypot(a.vx,a.vz)<spec.minSpeed)return false;
+ Object.assign(a,motionVector(a,input,type),{motion:type,motionTime:spec.duration,motionLock:spec.lock});
+ if(human(s,a)){gain(s,a,-spec.cost);personal(s,a,'motion',{motion:type})}else a.stamina-=spec.cost;
+ return true
+}
+function applyAthleticInput(s,a,input){if(!active(a))return;if(input.shoulderSwitch)a.shoulder=a.shoulder===-1?1:-1;if(input.dive)startMotion(s,a,'dive',input);else if(input.slide)startMotion(s,a,'slide',input)}
 function move(s,a,dt,dx,dz){
  if(a.eliminated)return;
  if(a.dead>0){a.dead-=dt;if(a.dead<=0){const fresh=spawnActor(s,a.id);Object.assign(a,fresh,{spawn:1.25});if(s.online)a.focusTimer=0}return}
  if(!s.online||!a.human)a.stamina=clamp(a.stamina+dt*.16,0,1);
- for(const k of ['dodgeLock','release','feint','feintLock','catchPose','land'])a[k]=Math.max(0,a[k]-dt);
+ for(const k of ['dodgeLock','motionLock','release','feint','feintLock','catchPose','land'])a[k]=Math.max(0,a[k]-dt);
  a.cd=Math.max(0,a.cd-dt);a.catch=Math.max(0,a.catch-dt);a.flash=Math.max(0,a.flash-dt);a.spawn=Math.max(0,a.spawn-dt);
  if(!a.hold&&(a.reload-=dt)<=0)a.hold=true;
  if(a.hold)a.catch=0;
- if(a.evade>0){a.evade=Math.max(0,a.evade-dt);a.vx*=Math.exp(-2.4*dt);a.vz*=Math.exp(-2.4*dt)}else{
+ if(a.motionTime>0){a.motionTime=Math.max(0,a.motionTime-dt);const drag=MOTION[a.motion]?.drag||3;a.vx*=Math.exp(-drag*dt);a.vz*=Math.exp(-drag*dt);if(a.motionTime===0)a.motion=''}else if(a.evade>0){a.evade=Math.max(0,a.evade-dt);a.vx*=Math.exp(-2.4*dt);a.vz*=Math.exp(-2.4*dt)}else{
  let speed=(human(s,a)?7.8:5.2+s.difficulty*.55)*bodySpeed(a),m=Math.max(1,len(dx,dz)),k=1-Math.exp(-12*dt);a.vx+=(dx/m*speed-a.vx)*k;a.vz+=(dz/m*speed-a.vz)*k}
  for(const axis of ['x','z']){const old=a[axis];a[axis]=clamp(old+a['v'+axis]*dt,-(axis==='x'?s.map.w:s.map.d)+.45,(axis==='x'?s.map.w:s.map.d)-.45);
  if(s.map.cover.some(([x,z,w,d,h])=>a.y<h&&Math.abs(a.x-x)<w/2+.42&&Math.abs(a.z-z)<d/2+.42)){a[axis]=old;a['v'+axis]=0}}
@@ -257,7 +264,7 @@ function ballStep(s,b,dt){
 }
 export function step(s,input={},real=STEP){
  if(s.ended)return;if(s.roundBreak>0){s.roundBreak=Math.max(0,s.roundBreak-real);if(s.roundBreak===0)nextRound(s);return}s.time+=real;s.clock=Math.max(0,s.clock-real);s.slow=Math.max(0,s.slow-real);s.focus=clamp(s.focus+real*.16,0,1);
- const p=s.player;if(Number.isFinite(input.yaw))p.yaw=input.yaw;updateBody(p,input,real);
+ const p=s.player;if(Number.isFinite(input.yaw))p.yaw=input.yaw;updateBody(p,input,real);applyAthleticInput(s,p,input);
  p.chargePose=active(p)&&p.hold?clamp(input.charging||0,0,1):0;
  if(input.jump)jump(s);if(input.evade)evade(s,p,input.evade,input.dodgeMode);if(input.feint)feint(s,p);if(input.catch)catchBall(s);if(input.throw)throwBall(s,p,input.kind||0,input.assist===false?null:aimTarget(s,p),input.pitch||0,input.charge??1,input.spinDir??1,!!input.precision);
  const scale=s.slow>0?.28:1,dt=real*scale,pt=s.slow>0?real*.78:real,f=input.forward||0,r=input.right||0;
@@ -279,7 +286,7 @@ export function stepOnline(s,inputs={},real=STEP){
  s.time+=real;s.clock=Math.max(0,s.clock-real);for(const a of s.actors){a.focusTimer=Math.max(0,(a.focusTimer||0)-real);if(a.human)a.stamina=clamp(a.stamina+real*.16,0,1)}
  s.slow=Math.max(0,...s.actors.filter(a=>a.human).map(a=>a.focusTimer));const dt=real*(s.slow>0?.28:1);
  for(const a of s.actors){if(!a.human){bot(s,a,dt);continue}
-  const input=inputs[a.id]||{};if(Number.isFinite(input.yaw))a.yaw=input.yaw;updateBody(a,input,real);
+  const input=inputs[a.id]||{};if(Number.isFinite(input.yaw))a.yaw=input.yaw;updateBody(a,input,real);applyAthleticInput(s,a,input);
   a.chargePose=active(a)&&a.hold?clamp(input.charging||0,0,1):0;
   if(input.jump)jump(s,a);if(input.evade)evade(s,a,input.evade,input.dodgeMode);if(input.feint)feint(s,a);if(input.catch)catchBall(s,a);
   if(input.throw)throwBall(s,a,input.kind||0,input.assist===false?null:aimTarget(s,a),input.pitch||0,input.charge??1,input.spinDir??1,!!input.precision);

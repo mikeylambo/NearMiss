@@ -11,5 +11,7 @@ export function athletePose(a,time=0){
  if(catching&&!release){p.arms=[-1.55,-1.55];p.elbows=[.48,.48];p.spread=[-.22,.22]}
  const posture=bodyPose(a);p.upperArch=posture.arch;p.upperLean=posture.lean;p.drop+=posture.drop;
  if(posture.crouch>0&&!air){const q=posture.crouch;p.legs=p.legs.map(v=>v*(1-q*.65)-.52*q);p.knees=p.knees.map(v=>v+1.05*q)}
+ if(a.motionTime>0){if(a.motion==='slide'){p.legs=[-1.15,.25];p.knees=[.25,1.3]}else if(a.motion==='dive'){p.legs=[.5,.78];p.knees=[.35,.5]}}
+ if(a.shoulder===-1){p.arms.reverse();p.elbows.reverse();p.spread=p.spread.map(v=>-v).reverse();p.twist=-p.twist}
  return p
 }
