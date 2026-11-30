@@ -10,7 +10,8 @@
     "test": "node --test tests/*.test.mjs",
     "test:browser": "playwright test",
     "start": "node server/index.mjs",
-    "dev:server": "node server/index.mjs"
+    "dev:server": "node server/index.mjs",
+    "capture": "node scripts/capture.mjs"
   },
   "dependencies": {
     "three": "0.180.0",

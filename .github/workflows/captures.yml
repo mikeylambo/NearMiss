@@ -1,0 +1,27 @@
+name: Presentation captures
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'scripts/capture.mjs'
+      - '.github/workflows/captures.yml'
+jobs:
+  capture:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install
+      - run: npx playwright install --with-deps chromium
+      - run: npm run build
+      - run: npm run capture
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: near-miss-presentation-captures
+          path: art-captures/
+          if-no-files-found: warn
