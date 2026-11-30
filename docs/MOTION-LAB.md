@@ -38,3 +38,6 @@ Reviewed Jetpack Arena main's personality configuration and BotInput decision la
 
 ## Competitive Intelligence 2.7 — gameplay-first
 Initial mood classification (composed, tilt, clutch, apprehensive, flow, complacent) alters risk appetite, spacing and feint preference, not damage, aim skill or physics. Motivation labels identify the default temperament's theme; no separate motivation controller yet. Disciplined lead holders avoid unnecessary close-range windups, prefer longer spacing, and avoid pad chasing; finishing chances and counters remain available. The reserve gate is for proactive throws, not a new stamina charge. Removed spurious relationship updates on ordinary damage. Mind Lab deliberately deferred; no art changes. Tuning and live browser validation pending.
+
+## Competitive Intelligence 2.8
+Motivation weights now influence spacing, risk and feint preference. Contribution, confidence, trust and composure determine each athlete's preferred field leader with hysteresis. Trusted followers may choose the leader's visible target. Confirmed hits and evasions build opponent-specific respect, rivalry and grievance; targeting bias is capped. Leadership is an individual assessment, not a guaranteed single team captain. Tested headlessly, not browser-verified.

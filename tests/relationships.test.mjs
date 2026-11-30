@@ -1,0 +1,8 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {makeMind,chooseLeader,opponentOutcome,relationshipBias,motivationWeights,strategicDecision,selfOutcome} from '../src/strategy.mjs';
+import {createMatch,step} from '../src/sim.mjs';
+test('leadership is earned through contribution, trust and composure',()=>{const s=createMatch({size:3,temperament:'steady'}),a=s.actors[3],b=s.actors[4];assert.equal(chooseLeader(s,a),a.id);for(let i=0;i<4;i++)selfOutcome(b.ai.mind,'hit');assert.equal(chooseLeader(s,a),b.id);b.eliminated=true;assert.equal(chooseLeader(s,a),a.id)});
+test('rivalry alters target preference without shared omniscient memory',()=>{const m=makeMind(0,'madman'),n=makeMind(1,'madman');for(let i=0;i<5;i++)opponentOutcome(m,1,'damage');assert(relationshipBias(m,1)<0);assert.equal(relationshipBias(n,0),0);assert(m.opponents[1].respect>.35)});
+test('motivation is distinct from temperament and actually influences spacing',()=>{const s=createMatch({size:1,temperament:'steady'}),a=s.actors[1],m=a.ai.mind;m.motivation='SURVIVAL';const safe=strategicDecision(s,a);m.motivation='DOMINANCE';const bold=strategicDecision(s,a);assert(safe.rangeMul>bold.rangeMul);assert(safe.risk<bold.risk)});
+test('confirmed damage creates opponent-specific relationship state',()=>{const s=createMatch({size:1}),p=s.player,a=s.actors[1];p.x=0;p.z=0;a.x=0;a.z=5;a.cd=10;s.balls.push({id:99,x:0,y:1,z:.2,vx:0,vy:0,vz:-20,team:1,owner:a.id,kind:0,life:2,spin:0,bounces:0,near:null,seen:false});step(s);assert(p.ai.mind.opponents[a.id].grievance>0);assert(a.ai.mind.opponents[p.id].rivalry>0)});

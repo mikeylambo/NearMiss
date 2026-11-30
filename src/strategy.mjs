@@ -10,7 +10,7 @@ export const TEMPERAMENTS=[
  {id:'ace',risk:.38,discipline:.96,solidarity:.75,recovery:.90}
 ];
 export function makeMind(id,temperament='steady'){
- return {id,temperament:TEMPERAMENTS.some(t=>t.id===temperament)?temperament:'steady',relations:{},intention:'CONTEST',role:'INDEPENDENT',urgency:0,margin:0,holdLead:false,confidence:.55,frustration:0,mood:'COMPOSED',motivation:({steady:'VICTORY',madman:'DOMINANCE',coward:'SURVIVAL',wildcard:'DISCOVERY',showboat:'EXPRESSION',ace:'MASTERY'})[temperament]||'VICTORY',lastOutcome:0}
+ return {id,temperament:TEMPERAMENTS.some(t=>t.id===temperament)?temperament:'steady',relations:{},intention:'CONTEST',role:'INDEPENDENT',urgency:0,margin:0,holdLead:false,confidence:.55,frustration:0,mood:'COMPOSED',motivation:({steady:'VICTORY',madman:'DOMINANCE',coward:'SURVIVAL',wildcard:'DISCOVERY',showboat:'EXPRESSION',ace:'MASTERY'})[temperament]||'VICTORY',lastOutcome:0,contribution:0,opponents:{},leaderId:null}
 }
 export function matchSituation(s,a){
  const alive=b=>!b.eliminated&&b.dead<=0,team=s.actors.filter(b=>b.team===a.team),opponents=s.actors.filter(b=>b.team!==a.team);
@@ -27,7 +27,7 @@ export function matchSituation(s,a){
 export function strategicDecision(s,a,mind=a.ai.mind){
  const ctx=matchSituation(s,a),p=TEMPERAMENTS.find(t=>t.id===mind.temperament)||TEMPERAMENTS[0];
  // A comfortable lead changes risk appetite but never removes all offensive opportunities.
- const mood=emotionalState(mind,ctx,p),risk=stratClamp(p.risk+mood.riskDelta,.05,.98);
+ const mood=emotionalState(mind,ctx,p),mot=motivationWeights(mind.motivation),risk=stratClamp(p.risk+mood.riskDelta+mot.risk,.05,.98);
  const protect=ctx.protect&&p.discipline>=.50&&mood.label!=='TILT';
  const desperate=ctx.margin<0&&ctx.remaining<45,health=a.hp<=1;
  let intention=protect?'PROTECT LEAD':desperate?'CHASE SCORE':ctx.mode==='survival'?'SURVIVE':'CONTEST';
@@ -35,14 +35,15 @@ export function strategicDecision(s,a,mind=a.ai.mind){
  const teammates=s.actors.filter(b=>b!==a&&b.team===a.team&&!b.eliminated&&b.dead<=0);
  const vulnerable=teammates.filter(b=>b.hp===1).sort((x,y)=>(mind.relations[y.id]?.trust??.5)-(mind.relations[x.id]?.trust??.5)||x.id-y.id)[0];
  const canSupport=vulnerable&&p.solidarity>=.6&&a.hp>1&&ctx.remaining>8&&Math.hypot(a.x-vulnerable.x,a.z-vulnerable.z)<11;
- let role=teammates.length?(canSupport?'PROTECTOR':protect?'ANCHOR':p.risk>.7?'INITIATOR':a.id%2?'FLANKER':'CLOSER'):'INDEPENDENT';
+ const leaderId=teammates.length?chooseLeader(s,a,mind):null;
+ let role=teammates.length?(canSupport?'PROTECTOR':leaderId===a.id?'FIELD LEADER':protect?'ANCHOR':p.risk>.7?'INITIATOR':a.id%2?'FLANKER':'CLOSER'):'INDEPENDENT';
  let rangeMul=protect?1+.65*p.discipline:desperate?1-.30*(.5+risk*.5):intention==='SURVIVE'?1.25:1;
- rangeMul*=1-mood.riskDelta*.35;
+ rangeMul*=1-mood.riskDelta*.35;rangeMul*=mot.range;
  let windupMul=desperate?1-.18*risk:1;
- let feintMul=(protect?.45:desperate?.75:1)*mood.feintMul;
+ let feintMul=(protect?.45:desperate?.75:1)*mood.feintMul*mot.feint;
  let attackRange=protect?19:desperate?29:29;
  // At the end of a lost round with no time for travel, prefer ordinary direct releases.
- return {...ctx,holdLead:protect,intention,role,supportId:canSupport?vulnerable.id:null,rangeMul,windupMul,feintMul,attackRange,risk,discipline:p.discipline,mood:mood.label,reserve:protect?.28+.20*p.discipline:.12,releasePatience:protect?.45+.45*p.discipline:0,retreatRange:protect?7+4*p.discipline:0};
+ return {...ctx,holdLead:protect,intention,role,leaderId,supportId:canSupport?vulnerable.id:null,rangeMul,windupMul,feintMul,attackRange,risk,discipline:p.discipline,mood:mood.label,reserve:protect?.28+.20*p.discipline:.12,releasePatience:protect?.45+.45*p.discipline:0,retreatRange:protect?7+4*p.discipline:0};
 }
 export function relationOutcome(mind,otherId,kind){
  if(otherId===mind.id||!['hit','catch','tagged','crossfire'].includes(kind))return;
@@ -55,10 +56,10 @@ export function selfOutcome(mind,kind){
  const p=TEMPERAMENTS.find(t=>t.id===mind.temperament)||TEMPERAMENTS[0],factor=1.2-p.recovery*.5;
  if(kind==='hit'||kind==='catch'){mind.confidence=stratClamp(mind.confidence+.08,0,1);mind.frustration=stratClamp(mind.frustration-.09,0,1)}
  else if(kind==='damage'){mind.confidence=stratClamp(mind.confidence-.09*factor,0,1);mind.frustration=stratClamp(mind.frustration+.13*factor,0,1)}
- mind.lastOutcome++;
+ if(kind==='hit'||kind==='catch')mind.contribution+=kind==='catch'?1.3:1;else if(kind==='damage')mind.contribution=Math.max(0,mind.contribution-.4);mind.lastOutcome++;
 }
 export function updateMind(mind,decision,dt){
- for(const k of ['intention','role','urgency','margin','holdLead','mood'])mind[k]=decision[k];
+ for(const k of ['intention','role','urgency','margin','holdLead','mood','leaderId'])mind[k]=decision[k];
  const k=1-Math.exp(-Math.max(0,dt)/18);mind.confidence+=(.55-mind.confidence)*k;mind.frustration*=1-k;
 }
 
@@ -78,4 +79,25 @@ export function shouldInitiate(strategy,a,target,distance){
  if(strategy.need<=(strategy.mode==='untouchable'?200:1)&&strategy.mode!=='elimination')return true;
  if(target.hp===1&&target.motionTime<=0&&target.evade<=0)return true;
  return distance>=strategy.retreatRange&&a.stamina>=strategy.reserve
+}
+
+export function motivationWeights(id){
+ return ({VICTORY:{risk:0,range:1,feint:1},DOMINANCE:{risk:.08,range:.9,feint:.85},SURVIVAL:{risk:-.07,range:1.12,feint:.85},DISCOVERY:{risk:.02,range:1,feint:1.22},EXPRESSION:{risk:.06,range:.98,feint:1.35},MASTERY:{risk:-.03,range:1.03,feint:.9}})[id]||{risk:0,range:1,feint:1}
+}
+export function chooseLeader(s,a,mind=a.ai.mind){
+ const live=s.actors.filter(b=>b.team===a.team&&!b.eliminated&&b.dead<=0);
+ const score=b=>{const m=b.ai.mind,trust=b.id===a.id?.5:mind.relations[b.id]?.trust??.5;return Math.min(6,m.contribution||0)*.45+trust*1.2+(m.confidence||.55)*.55-(m.frustration||0)*.7+(b.id===mind.leaderId?.35:0)};
+ return live.sort((x,y)=>score(y)-score(x)||x.id-y.id)[0]?.id??null
+}
+export function opponentOutcome(mind,id,kind){
+ if(id===mind.id||!['hit','damage','evaded'].includes(kind))return;
+ const r=mind.opponents[id]??={respect:.35,rivalry:0,grievance:0};
+ if(kind==='damage'){r.respect=stratClamp(r.respect+.08,0,1);r.grievance=stratClamp(r.grievance+.12,0,1)}
+ if(kind==='evaded'){r.respect=stratClamp(r.respect+.05,0,1);r.grievance=stratClamp(r.grievance+.06,0,1)}
+ r.rivalry=stratClamp(r.rivalry+.07,0,1);
+}
+export function relationshipBias(mind,id){
+ const r=mind?.opponents?.[id];if(!r)return 0;
+ const p=TEMPERAMENTS.find(t=>t.id===mind.temperament)||TEMPERAMENTS[0];
+ return Math.max(-2,Math.min(3,r.respect*(.65-p.risk)*2-r.grievance*p.risk*3-r.rivalry*.5))
 }

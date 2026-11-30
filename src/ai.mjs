@@ -1,3 +1,4 @@
+import {relationshipBias} from './strategy.mjs';
 // Deterministic tactical profiles. No difficulty-based damage or projectile bonuses.
 export const PROFILES=[
  {name:'Sniper',range:17,strafe:.35,pad:.05,catch:.42,feint:.08,manual:.9,slide:.22,dive:.16,jump:.25,counter:.55,throws:[0,0,0,3]},
@@ -43,7 +44,7 @@ export function routeWaypoint(map,start,goal){
  let i=1;while(prev[i]>0)i=prev[i];return nodes[i]
 }
 export function selectTarget(s,a){
- return s.actors.filter(b=>b.team!==a.team&&b.dead<=0&&!b.eliminated&&b.spawn<=0).map(b=>({b,cost:dist(a,b)+(b.hp-1)*1.3+(b.hold?-.6:0)+(b.id===a.ai.target?-1.5:0)})).sort((x,y)=>x.cost-y.cost||x.b.id-y.b.id)[0]?.b||null
+ return s.actors.filter(b=>b.team!==a.team&&b.dead<=0&&!b.eliminated&&b.spawn<=0).map(b=>({b,cost:dist(a,b)+(b.hp-1)*1.3+(b.hold?-.6:0)+(b.id===a.ai.target?-1.5:0)+relationshipBias(a.ai.mind,b.id)})).sort((x,y)=>x.cost-y.cost||x.b.id-y.b.id)[0]?.b||null
 }
 export function tacticalGoal(s,a,t,profile){
  const d=dist(a,t)||1,dx=(t.x-a.x)/d,dz=(t.z-a.z)/d;
@@ -112,6 +113,7 @@ export function teamAngle(a,b,t){const x=a.x-t.x,z=a.z-t.z,u=b.x-t.x,v=b.z-t.z;r
 export function teamCoordination(s,a,t){
  const peers=s.actors.filter(b=>b!==a&&b.team===a.team&&b.dead<=0&&!b.eliminated&&b.spawn<=0);
  const same=peers.filter(b=>b.ai.planned?.target===t.id);
+ const leader=peers.find(b=>b.id===a.ai.mind?.leaderId),trusted=leader&&(a.ai.mind.relations[leader.id]?.trust??.5)>.60;
  const aligned=same.filter(b=>teamAngle(a,b,t)<.60);
- return {delay:aligned.length>0,crossfire:same.some(b=>teamAngle(a,b,t)>=.60),flank:peers.length?(peers.filter(b=>b.id<a.id).length%2?1:-1):0}
+ return {delay:aligned.length>0,crossfire:same.some(b=>teamAngle(a,b,t)>=.60),flank:peers.length?(peers.filter(b=>b.id<a.id).length%2?1:-1):0,followTarget:trusted?leader.ai.planned?.target??null:null}
 }
