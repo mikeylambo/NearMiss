@@ -26,4 +26,4 @@ export function advanceRoom(room){if(!room.state||room.state.ended)return;room.t
  stepOnline(room.state,inputs,STEP)
 }
 export function roomSnapshot(room,member){return {...onlineSnapshot(room.state,member.id),ack:member.input.seq,tick:room.tick}}
-export function disconnect(member){member.connected=false;member.edges={};member.input={seq:member.input.seq};member.chargeStart=null;member.chargeHeld=false}
+export function disconnect(member){member.connected=false;member.edges={};member.input={seq:member.input.seq,yaw:member.input.yaw};member.chargeStart=null;member.chargeHeld=false}

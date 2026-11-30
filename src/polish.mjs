@@ -1,0 +1,18 @@
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+export const DEFAULT_OPTIONS={volume:.65,sensitivity:1,fov:65,quality:'auto',invertY:false,haptics:true,showFps:false};
+export function presentationOptions(raw={}){
+ const o={...DEFAULT_OPTIONS};if(!raw||typeof raw!=='object')return o;
+ for(const [k,lo,hi] of [['volume',0,1],['sensitivity',.35,2.5],['fov',55,85]])if(typeof raw[k]==='number'&&Number.isFinite(raw[k]))o[k]=clamp(raw[k],lo,hi);
+ if(['auto','performance','quality'].includes(raw.quality))o.quality=raw.quality;
+ for(const k of ['invertY','haptics','showFps'])if(typeof raw[k]==='boolean')o[k]=raw[k];return o
+}
+export function pixelRatio(quality,dpr,coarse=false){const limit=quality==='performance'?1:quality==='quality'?2:coarse?1.35:1.75;return clamp(Number.isFinite(dpr)?dpr:1,.75,limit)}
+export const LESSONS=[
+ {title:'01 / RELEASE',text:'Hold and release THROW (mouse / R / RT). Time the gold release window.',stat:'throws'},
+ {title:'02 / EVADE',text:'Wait for an incoming ball. Sidestep with Q/E or DODGE; lean under high balls with X / LEAN.',stat:'dodges'},
+ {title:'03 / CATCH',text:'Throw first to empty your hands, then face an incoming ball and press F / CATCH just before contact.',stat:'catches'},
+ {title:'04 / DECEIVE',text:'Hold a ball and use C / FEINT to fake a throw without spending it.',stat:'feints'},
+ {title:'05 / COUNTER',text:'Earn Focus from a close pass, then release a throw before the window ends.',stat:'counters'}
+];
+export function lessonIndex(stats={},skipped=[]){return LESSONS.findIndex((l,i)=>!(stats[l.stat]>0)&&!skipped.includes(i))}
+export function smoothPosition(old,next,dt,teleport=false){const distance=Math.hypot(next.x-old.x,next.y-old.y,next.z-old.z),a=teleport||distance>3?1:1-Math.exp(-Math.max(0,dt)*24);return {x:old.x+(next.x-old.x)*a,y:old.y+(next.y-old.y)*a,z:old.z+(next.z-old.z)*a}}
