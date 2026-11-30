@@ -1,3 +1,4 @@
+import {SURFACES,courtSurface} from './court-materials.mjs';
 // NEAR MISS / kinetic athletics. All geometry and materials are original procedural assets.
 export const COURT_LOOKS=[
  {name:'LAUNCH COURT',code:'01 / INDOOR',sky:0x131e34,fog:0x131e34,floor:0x26394c,steel:0x223447,trim:0x869bad,accent:0x80d9f0,light:0xdbeaff,ground:0x101a2b,architecture:'vault'},
@@ -18,7 +19,9 @@ export function createVisuals(T,scene,arena,players,projectiles,colors,dark){
   cylinder:new T.CylinderGeometry(1,1,1,20),taper:new T.CylinderGeometry(.76,1,1,12),
   ring:new T.TorusGeometry(1,.035,6,32),capsule:new T.CapsuleGeometry(.5,1,4,10)
  };
- const materials=new Map(),temp=new T.Object3D();
+ const materials=new Map(),temp=new T.Object3D();const courtResources=[];let structural=null;
+ function surface(type,color,rx,ry,params){const r=courtSurface(T,type,color,rx,ry,params);courtResources.push(r);return r.material}
+ function surfaceMesh(geometry,material,x,y,z,rx=0){const o=new T.Mesh(geometry,material);o.position.set(x,y,z);o.rotation.x=rx;o.userData.surfaceGeometry=true;arena.add(o);return o}
  const netMaterial=new T.LineBasicMaterial({color:0x91bacb,transparent:true,opacity:.22,depthWrite:false});
  function mat(color,em=0,metal=.16){const k=[color,em,metal].join('/');if(!materials.has(k))materials.set(k,new T.MeshStandardMaterial({color,emissive:color,emissiveIntensity:em,metalness:metal,roughness:.63}));return materials.get(k)}
  function part(parent,kind,color,x,y,z,sx,sy,sz,em=0,metal=.16){
@@ -28,26 +31,28 @@ export function createVisuals(T,scene,arena,players,projectiles,colors,dark){
  function group(p,x=0,y=0,z=0){const g=new T.Group();g.position.set(x,y,z);p.add(g);return g}
  function batch(parent,items){
   const groups=new Map();for(const i of items){const k=[i[0],i[1],i[8]||0].join('/');if(!groups.has(k))groups.set(k,[]);groups.get(k).push(i)}
-  for(const entries of groups.values()){const [kind,c,,,,,,,em]=entries[0],inst=new T.InstancedMesh(geo[kind],mat(c,em||0),entries.length);
+  for(const entries of groups.values()){const [kind,c,,,,,,,em]=entries[0],inst=new T.InstancedMesh(geo[kind],(!em&&structural?.color===c&&kind==='box'?structural.material:mat(c,em||0)),entries.length);
    entries.forEach(([, ,x,y,z,w,h,d, ,rx=0,ry=0,rz=0],i)=>{temp.position.set(x,y,z);temp.scale.set(w,h,d);temp.rotation.set(rx,ry,rz);temp.updateMatrix();inst.setMatrixAt(i,temp.matrix)});inst.instanceMatrix.needsUpdate=true;inst.computeBoundingSphere();parent.add(inst)}
  }
- function clearCourt(){for(const o of arena.children){if(o.isInstancedMesh)o.dispose();if(o.userData?.courtNet)o.geometry.dispose();if(o.userData?.sign){o.geometry.dispose();o.material.map.dispose();o.material.dispose()}}arena.clear()}
+ function clearCourt(){for(const o of arena.children){if(o.isInstancedMesh)o.dispose();if(o.userData?.courtNet||o.userData?.surfaceGeometry)o.geometry.dispose();if(o.userData?.sign){o.geometry.dispose();o.material.map.dispose();o.material.dispose()}}arena.clear();for(const r of courtResources.splice(0))r.dispose();structural=null}
  function makeCourt(map,index){
-  clearCourt();const l=COURT_LOOKS[index]||COURT_LOOKS[0];scene.background=new T.Color(l.sky);scene.fog=new T.Fog(l.fog,40,115);
+  clearCourt();const l=COURT_LOOKS[index]||COURT_LOOKS[0],spec=SURFACES[index]||SURFACES[0];structural={color:l.steel,material:surface(spec.structure,l.steel,2,2,{roughness:spec.structure==='glass'?.34:.72,metalness:spec.structure==='glass'?.35:.22,bump:.014})};scene.background=new T.Color(l.sky);scene.fog=new T.Fog(l.fog,40,115);
   const items=[],B=(c,x,y,z,w,h,d,em=0,rx=0,ry=0,rz=0)=>items.push(['box',c,x,y,z,w,h,d,em,rx,ry,rz]);
   const R=(c,x,y,z,r,em=0)=>items.push(['ring',c,x,y,z,r,r,r,em,-Math.PI/2,0,0]);
   B(l.ground,0,-.65,0,map.w*2+22,.6,map.d*2+24);
   B(l.floor,0,-.22,0,map.w*2,.4,map.d*2);
+  surfaceMesh(new T.PlaneGeometry(map.w*2,map.d*2),surface(spec.floor,l.floor,map.w*2/spec.tile,map.d*2/spec.tile,spec),0,-.018,0,-Math.PI/2);
+  const padMat=surface('mesh',0x283b4c,3,3,{roughness:.91,metalness:.05,bump:.018});
   // Court markings, broad dark lanes, and a clean central target graphic.
   for(const x of [-.67,0,.67])B(l.steel,x*map.w,.002,0,.11,.014,map.d*2-1);
   for(const side of [-1,1]){const c=colors[side>0?1:0];B(l.trim,0,.013,side*(map.d-2),map.w*2-1,.025,.065);B(c,0,.018,side*(map.d-3.1),map.w*2-2,.025,.095,.32);B(l.steel,side*(map.w-.6),.012,0,.8,.025,map.d*2-1);B(l.accent,side*(map.w-1.1),.02,0,.04,.025,map.d*2-2,.22)}
   B(l.trim,0,.025,0,map.w*2,.025,.085);R(l.trim,0,.03,0,2.7,.13);R(l.accent,0,.035,0,3.15,.3);
-  for(const [x,z,boost=12] of map.pads){const padColor=boost>12?0xffdc8f:boost<12?0xd8a3ff:l.accent;B(l.steel,x,.018,z,4.15,.035,4.15);B(0x111d2c,x,.041,z,3.8,.018,3.8);R(padColor,x,.062,z,1.78,.6);if(boost>12)R(padColor,x,.066,z,1.48,.65);R(l.trim,x,.064,z,1.23,.1);
+  for(const [x,z,boost=12] of map.pads){const padColor=boost>12?0xffdc8f:boost<12?0xd8a3ff:l.accent;B(l.steel,x,.018,z,4.15,.035,4.15);B(0x111d2c,x,.041,z,3.8,.018,3.8);surfaceMesh(new T.PlaneGeometry(3.7,3.7),padMat,x,.052,z,-Math.PI/2);R(padColor,x,.062,z,1.78,.6);if(boost>12)R(padColor,x,.066,z,1.48,.65);R(l.trim,x,.064,z,1.23,.1);
    for(let k=0;k<4;k++){const th=k*Math.PI/2;B(l.accent,x+Math.sin(th)*1.91,.075,z+Math.cos(th)*1.91,.48,.022,.10,.7,0,th)}
    for(let i=-1.4;i<=1.4;i+=.7){B(l.steel,x+i,.061,z,.018,.008,3.25);B(l.steel,x,.062,z+i,3.25,.008,.018)}
   }
   // Collidable cover dimensions exactly match the simulation. Insets do not extend the footprint.
-  for(const [x,z,w,d,h] of map.cover){B(l.steel,x,h/2,z,w,h,d);B(l.trim,x,h-.09,z,w,.18,d);B(l.accent,x,h*.66,z-d/2+.013,w*.72,.055,.027,.5);B(l.accent,x,h*.66,z+d/2-.013,w*.72,.055,.027,.5);for(const side of [-1,1])B(l.trim,x+side*(w/2-.05),h*.35,z,.10,h*.54,d*.84)}
+  for(const [x,z,w,d,h] of map.cover){surfaceMesh(new T.BoxGeometry(w,h,d),surface(spec.cover,l.steel,Math.max(1,w/1.6),Math.max(1,h/1.2),{roughness:.84,metalness:.12,bump:.024}),x,h/2,z);B(l.trim,x,h-.09,z,w,.18,d);B(l.accent,x,h*.66,z-d/2+.013,w*.72,.055,.027,.5);B(l.accent,x,h*.66,z+d/2-.013,w*.72,.055,.027,.5);for(const side of [-1,1])B(l.trim,x+side*(w/2-.05),h*.35,z,.10,h*.54,d*.84)}
   // Low arena rails are presentation only; ball collision uses the existing full-height boundary plane.
   for(const side of [-1,1]){const c=colors[side>0?1:0];
    B(l.steel,side*(map.w+.2),.67,0,.4,1.34,map.d*2);B(l.trim,side*(map.w+.2),1.36,0,.44,.06,map.d*2);B(l.steel,0,.67,side*(map.d+.2),map.w*2+.8,1.34,.4);B(c,0,1.36,side*(map.d+.2),map.w*2+.8,.06,.44,.45);

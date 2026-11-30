@@ -1,0 +1,44 @@
+// Original deterministic periodic surface tiles; grayscale maps preserve the venue palette.
+export const SURFACES=[
+ {floor:'rubber',structure:'alloy',cover:'rubber',tile:3.2,roughness:.88,metalness:.03,bump:.018},
+ {floor:'concrete',structure:'corrugated',cover:'plate',tile:4,roughness:.87,metalness:.06,bump:.035},
+ {floor:'paver',structure:'glass',cover:'alloy',tile:3,roughness:.68,metalness:.14,bump:.024},
+ {floor:'resin',structure:'cushion',cover:'cushion',tile:2.8,roughness:.63,metalness:.02,bump:.012},
+ {floor:'composite',structure:'alloy',cover:'composite',tile:4,roughness:.74,metalness:.12,bump:.016},
+ {floor:'plate',structure:'concrete',cover:'plate',tile:3.5,roughness:.81,metalness:.18,bump:.026}
+];
+const types=['rubber','concrete','paver','resin','composite','plate','alloy','corrugated','glass','cushion','mesh'];
+const clampSurface=(x,a,b)=>Math.max(a,Math.min(b,x));
+const mod=(x,n)=>((x%n)+n)%n;
+function hash(x,y,seed){let n=Math.imul(x+seed*101,374761393)^Math.imul(y+seed*17,668265263);n=Math.imul(n^(n>>>13),1274126177);return ((n^(n>>>16))>>>0)/4294967295}
+function grain(x,y,size,seed,cell){const n=size/cell,ix=Math.floor(x/cell),iy=Math.floor(y/cell),u=x/cell-ix,v=y/cell-iy,a=u*u*(3-2*u),b=v*v*(3-2*v);const h=(i,j)=>hash(mod(i,n),mod(j,n),seed);return (h(ix,iy)*(1-a)+h(ix+1,iy)*a)*(1-b)+(h(ix,iy+1)*(1-a)+h(ix+1,iy+1)*a)*b}
+export function surfaceTile(type,size=128,seed=1){
+ if(!types.includes(type)||![32,64,128,256].includes(size))throw Error('Invalid surface tile');
+ const albedo=new Uint8Array(size*size*4),height=new Uint8Array(albedo.length);
+ for(let y=0;y<size;y++)for(let x=0;x<size;x++){
+  const u=x/size,v=y/size,n=hash(x,y,seed)-.5,coarse=grain(x,y,size,seed+5,16)-.5,fine=grain(x,y,size,seed+11,4)-.5;
+  const seam=(q,repeat=1)=>Math.min(mod(q*repeat,1),1-mod(q*repeat,1));
+  const grid=Math.min(seam(u,2),seam(v,2));let a=225+n*12+coarse*15,h=128+n*18;
+  switch(type){
+   case 'rubber':a=222+n*28+fine*9;h=128+n*58;break;
+   case 'concrete':a=226+coarse*35+fine*24+n*13-(n<-.46?30:0);h=128+coarse*35+fine*24+n*30;break;
+   case 'paver':{const j=Math.min(seam(u+(v>=.5?.25:0),2),seam(v,2));a=218+coarse*18+n*8-(j<.018?58:j<.04?14:0);h=150-(j<.018?100:j<.04?45:0)+n*10;break}
+   case 'resin':a=233+fine*6+n*5;h=128+fine*10+n*5;break;
+   case 'composite':{const weave=(Math.floor(u*16)+Math.floor(v*16))%2?1:-1;a=226+weave*6+fine*9+n*6;h=128+weave*15+n*8;break}
+   case 'plate':{const rib=Math.abs(Math.sin((u+v)*Math.PI*16))>.94&&Math.abs(Math.sin((u-v)*Math.PI*8))>.65?1:0;a=220+rib*17+coarse*8+n*5-(grid<.015?40:0);h=126+rib*50-(grid<.015?60:0)+n*8;break}
+   case 'alloy':a=229+(hash(x,0,seed)-.5)*16+coarse*12-(seam(v,1)<.015?24:0);h=128+(hash(x,0,seed)-.5)*14;break;
+   case 'corrugated':{const ridge=Math.cos(u*Math.PI*16);a=222+ridge*25+n*8;h=128+ridge*70;break}
+   case 'glass':a=232+(grid<.022?-65:0)+coarse*5+n*6;h=128+(grid<.022?-15:0)+n*5;break;
+   case 'cushion':a=218+(grid<.025?-28:0)+n*10;h=140+(grid<.025?-45:0)+fine*12;break;
+   case 'mesh':{const wire=seam(u,16)<.18||seam(v,16)<.18;a=(wire?217:125)+n*12;h=(wire?170:80)+n*8;break}
+  }
+  const i=(y*size+x)*4;albedo.fill(Math.round(clampSurface(a,0,255)),i,i+3);height.fill(Math.round(clampSurface(h,0,255)),i,i+3);albedo[i+3]=height[i+3]=255
+ }
+ return {size,albedo,height}
+}
+export function courtSurface(T,type,color,repeatX=1,repeatY=1,params={}){
+ const tile=surfaceTile(type),make=(data,srgb)=>{const t=new T.DataTexture(data,tile.size,tile.size,T.RGBAFormat);t.wrapS=t.wrapT=T.RepeatWrapping;t.repeat.set(repeatX,repeatY);t.colorSpace=srgb?T.SRGBColorSpace:T.NoColorSpace;t.magFilter=T.LinearFilter;t.minFilter=T.LinearMipmapLinearFilter;t.generateMipmaps=true;t.anisotropy=4;t.needsUpdate=true;return t};
+ const map=make(tile.albedo,true),bumpMap=make(tile.height,false);
+ const material=new T.MeshStandardMaterial({color,map,bumpMap,bumpScale:params.bump??.018,roughness:params.roughness??.76,metalness:params.metalness??.12});
+ return {material,dispose(){material.dispose();map.dispose();bumpMap.dispose()}}
+}

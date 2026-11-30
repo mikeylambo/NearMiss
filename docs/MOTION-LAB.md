@@ -74,3 +74,6 @@ Offline and spectator matches record bounded 30 Hz render-only snapshots; confir
 
 ## Season Zero Cup
 Four persistent, editable squad slots store lineups and spacing. Offline knockout bracket uses three actual exhibition matches (90s, first to six), independent squad formations and a seeded rematch after draws. Play as squad one or watch all fixtures; other fixtures use the same all-AI simulation. Completed fixtures and squad snapshots persist locally; interrupted fixtures restart. No online cup or persistent cross-match AI relationships. Results use confirmed match winners, not fabricated outcomes. Replay highlights remain in-memory only.
+
+## Venue surface pass
+Six original grayscale procedural albedo and bump tile families with venue-specific roughness, metalness and world-scale floor repeats. Launch Court rubber, Switchyard concrete, Skyline pavers, Rebound Hall resin, Apex woven composite, Crossline anti-slip plate. Shared structural materials (alloy/corrugation/glazing-style/cushioned panels), textured cover bodies and woven trampoline mesh. Existing colors, markings and collision dimensions remain authoritative. Texture generation occurs at court build; court-owned textures, materials and geometries are disposed on rebuild. No external assets, no new render pass. Actual WebGL appearance pending.
