@@ -41,3 +41,6 @@ Initial mood classification (composed, tilt, clutch, apprehensive, flow, complac
 
 ## Competitive Intelligence 2.8
 Motivation weights now influence spacing, risk and feint preference. Contribution, confidence, trust and composure determine each athlete's preferred field leader with hysteresis. Trusted followers may choose the leader's visible target. Confirmed hits and evasions build opponent-specific respect, rivalry and grievance; targeting bias is capped. Leadership is an individual assessment, not a guaranteed single team captain. Tested headlessly, not browser-verified.
+
+## Season Zero presentation 0.10
+Temperament selection is available in the match setup and validated by private room options. Broadcast match-pressure labels, team readiness/health cards, player-relative threat arrow, extended post-match athletic statistics and opponent temperament readout. Launch Court receives stepped spectator silhouettes and LED gantries, Switchyard container stacks and cranes, Skyline a deeper skyline and rooftop edge. Projectile bands distinguish shot types and Focus counters. All new geometry is decorative outside collision bounds except flat markings. Browser screenshot/playtest and real Three scene validation remain pending; no new character artwork.

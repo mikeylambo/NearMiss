@@ -62,6 +62,21 @@ export function createVisuals(T,scene,arena,players,projectiles,colors,dark){
   if(l.architecture==='vault')for(let z=-map.d-4;z<=map.d+4;z+=7){B(l.steel,0,12,z,map.w*2+11,.7,.72);B(l.accent,0,11.57,z,map.w*2+5,.09,.18,.6)}
   if(l.architecture==='yard')for(const side of [-1,1]){B(l.trim,0,9,side*(map.d+6),map.w*2+14,.5,.6);B(l.accent,0,8.65,side*(map.d+6),map.w*2+10,.08,.2,.6)}
   if(l.architecture==='sky')for(const side of [-1,1])for(let x=-map.w-10;x<=map.w+10;x+=7){const height=8+Math.abs(x*3%17);B(l.steel,x,height/2-6,side*(map.d+12),4,height,5);B(l.accent,x,height-6,side*(map.d+12),4,.07,.1,.3)}
+  // Signature venue architecture, outside the playable bounds: no collision changes.
+  for(const side of [-1,1]){
+   if(l.architecture==='vault'){
+    for(let z=-map.d;z<=map.d;z+=3.2){for(let tier=0;tier<4;tier++){const x=side*(map.w+2.8+tier*.9);B(l.trim,x,.85+tier*.65,z,.28,.38,.62);B(l.steel,x,.55+tier*.65,z,.85,.18,2.7)}}
+    B(l.steel,side*(map.w+3.8),5.5,0,.8,1.5,map.d*2+5);B(l.accent,side*(map.w+3.35),5.8,0,.05,.16,map.d*2+4,.8);
+    for(let z=-map.d;z<=map.d;z+=9){B(l.trim,side*(map.w+3.7),8,z,2,.28,2.3);B(0xe4f4ff,side*(map.w+3.65),7.83,z,1.8,.06,1.8,.95)}
+   }else if(l.architecture==='yard'){
+    for(let z=-map.d;z<=map.d;z+=9){B(0x242734,side*(map.w+7),5.6,z,4.5,2.8,5);for(let j=-2;j<=2;j++)B(l.trim,side*(map.w+4.72),5.6,z+j*.8,.08,2.4,.05);B(l.accent,side*(map.w+4.65),4.3,z,.08,.1,4.7,.6)}
+    B(l.steel,side*(map.w+9),10,0,.55,20,.55);B(l.trim,side*(map.w+7),19,0,7,.45,.45);for(let k=0;k<4;k++)B(l.accent,side*(map.w+8),5+k*4,0,.7,.1,.7,.45);
+   }else{
+    for(let j=0;j<9;j++){let z=-map.d-8+j*8,h=12+(j*11+(side+1)*4)%25;B(0x172d42,side*(map.w+17),h/2-12,z,6,h,6);for(let k=0;k<5;k++)B(l.accent,side*(map.w+13.95),h-13-k*2,z,.04,.075,4,.16)}
+    B(l.accent,side*(map.w+1.4),-.9,0,.10,.09,map.d*2+1,.75);
+   }
+  }
+  for(let z=-map.d+2;z<map.d;z+=2)for(const side of [-1,1])B(l.trim,side*(map.w-1.6),.023,z,.36,.018,.035,.12);
   batch(arena,items);
   const net=[];function line(x1,y1,z1,x2,y2,z2){net.push(x1,y1,z1,x2,y2,z2)}
   for(const side of [-1,1]){for(let y=1.55;y<=7.1;y+=.95){line(side*map.w,y,-map.d,side*map.w,y,map.d);line(-map.w,y,side*map.d,map.w,y,side*map.d)}
@@ -109,6 +124,8 @@ export function createVisuals(T,scene,arena,players,projectiles,colors,dark){
   const g=group(projectiles),orb=group(g),c=colors[b.team]??0xffffff;
   part(orb,'sphere',c,0,0,0,.22,.22,.22,.7);part(orb,'ring',0xe7f4ff,0,0,0,.222,.222,.222,.25);
   const stripe=part(orb,'ring',c,0,0,0,.226,.226,.226,.85);stripe.rotation.y=Math.PI/2;
+  const accent=[0xdff5ff,0xd9b2ff,0xffd28c,0xa1f4c6,0xffa9bb][b.kind]||0xffffff;const band=part(orb,'ring',accent,0,0,0,.232,.232,.232,.65);band.rotation.x=Math.PI/2;
+  if(b.counter){const halo=part(orb,'ring',0xffe4a4,0,0,0,.30,.30,.30,.9);halo.rotation.z=Math.PI/4}
   const trail=part(g,'cylinder',c,0,0,0,.035,1,.035,.65);
   const core=part(g,'cylinder',0xe7f4ff,0,0,0,.014,1,.014,.8);
   return {g,orb,trail,core}
