@@ -44,3 +44,16 @@ export function motionVector(a,input={},type='slide'){
  const n=Math.hypot(x,z)||1,mag=type==='slide'?Math.min(10.5,speed*1.24):11.5;
  return {vx:x/n*mag,vz:z/n*mag}
 }
+
+export function movementVelocity(a,dx,dz,speed,dt,grounded){
+ const m=Math.max(1,Math.hypot(dx,dz)),tx=dx/m*speed,tz=dz/m*speed;
+ const moving=Math.hypot(tx,tz)>.05,current=Math.hypot(a.vx,a.vz),dot=tx*a.vx+tz*a.vz;
+ const rate=grounded?(moving?(current>.8&&dot<0?19:14):20):(moving?5.5:2.2);
+ const k=1-Math.exp(-rate*Math.max(0,dt));
+ return {vx:a.vx+(tx-a.vx)*k,vz:a.vz+(tz-a.vz)*k}
+}
+export function groundHeight(map,a){
+ let floor=0;
+ for(const [x,z,w,d,h] of map.cover)if(Math.abs(a.x-x)<w/2+.42&&Math.abs(a.z-z)<d/2+.42&&a.y>=h-.025)floor=Math.max(floor,h);
+ return floor
+}

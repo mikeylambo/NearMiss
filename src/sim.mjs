@@ -3,7 +3,7 @@ import {PROFILES,AI_LEVELS,routeWaypoint,selectTarget,tacticalGoal,adaptiveProfi
 export {PROFILES} from './ai.mjs';
 import {modeConfig,sanitizeLineup} from './modes.mjs';
 import {TEMPERAMENTS,makeMind,strategicDecision,relationOutcome,selfOutcome,updateMind,shouldInitiate,opponentOutcome} from './strategy.mjs';
-import {bodyPose,updateBody,bodySpeed,bodySegments,releasePoint,pointSegmentDistance,MOTION,motionVector} from './body.mjs';
+import {bodyPose,updateBody,bodySpeed,bodySegments,releasePoint,pointSegmentDistance,MOTION,motionVector,movementVelocity,groundHeight} from './body.mjs';
 export const STEP=1/120;
 export const DRILL_PATTERNS=['mixed','high','body','low','pressure','off'];
 export const MAPS=[
@@ -51,7 +51,7 @@ function nextRound(s){s.round++;s.clock=s.roundLimit;s.balls=[];s.slow=0;s.focus
 function emit(s,type,extra={}){s.events.push({type,...extra});if(s.events.length>128)s.events.shift()}
 export function padBoost(map,a){const p=map.pads.find(([x,z])=>len(x-a.x,z-a.z)<2);return p?(p[2]||12):0}
 function nearPad(s,a){return padBoost(s.map,a)>0}
-const human=(s,a)=>s.online?!!a.human:a===s.player;
+const human=(s,a)=>!s.spectator&&(s.online?!!a.human:a===s.player);
 const statsFor=(s,a)=>s.online?a.personalStats:s.stats;
 const meter=(s,a)=>s.online?a.stamina:s.focus;
 function gain(s,a,amount){if(s.online)a.stamina=clamp(a.stamina+amount,0,1);else s.focus=clamp(s.focus+amount,0,1)}
@@ -163,10 +163,11 @@ function move(s,a,dt,dx,dz){
  if(!a.hold&&(a.reload-=dt)<=0)a.hold=true;
  if(a.hold){a.catch=0;a.requestTime=0;a.returnUntil=0}
  if(a.motionTime>0){a.motionTime=Math.max(0,a.motionTime-dt);const drag=MOTION[a.motion]?.drag||3;a.vx*=Math.exp(-drag*dt);a.vz*=Math.exp(-drag*dt);if(a.motionTime===0)a.motion=''}else if(a.evade>0){a.evade=Math.max(0,a.evade-dt);a.vx*=Math.exp(-2.4*dt);a.vz*=Math.exp(-2.4*dt)}else{
- let speed=(human(s,a)?7.8:5.2+s.difficulty*.55)*bodySpeed(a),m=Math.max(1,len(dx,dz)),k=1-Math.exp(-12*dt);a.vx+=(dx/m*speed-a.vx)*k;a.vz+=(dz/m*speed-a.vz)*k}
- for(const axis of ['x','z']){const old=a[axis];a[axis]=clamp(old+a['v'+axis]*dt,-(axis==='x'?s.map.w:s.map.d)+.45,(axis==='x'?s.map.w:s.map.d)-.45);
+ const speed=(human(s,a)?7.8:5.2+s.difficulty*.55)*bodySpeed(a),grounded=a.vy<=0&&Math.abs(a.y-groundHeight(s.map,a))<.03;Object.assign(a,movementVelocity(a,dx,dz,speed,dt,grounded))}
+ for(const axis of ['x','z']){const old=a[axis];const proposed=old+a['v'+axis]*dt;a[axis]=clamp(proposed,-(axis==='x'?s.map.w:s.map.d)+.45,(axis==='x'?s.map.w:s.map.d)-.45);if(a[axis]!==proposed)a['v'+axis]=0;
  if(s.map.cover.some(([x,z,w,d,h])=>a.y<h&&Math.abs(a.x-x)<w/2+.42&&Math.abs(a.z-z)<d/2+.42)){a[axis]=old;a['v'+axis]=0}}
- if(a.y>0||a.vy>0){const oldY=a.y;a.vy-=18*dt;a.y+=a.vy*dt;const roof=s.map.cover.filter(([x,z,w,d,h])=>Math.abs(a.x-x)<w/2+.42&&Math.abs(a.z-z)<d/2+.42&&oldY>=h&&a.y<=h&&a.vy<0).reduce((h,c)=>Math.max(h,c[4]),0);if(roof){a.y=roof;a.vy=0;a.airDodge=false;a.land=.2}if(a.y<=0){const boost=a.vy<-4?padBoost(s.map,a):0,bounce=boost>0;a.y=0;a.airDodge=false;a.land=.2;a.vy=boost*.875;if(bounce&&human(s,a))personal(s,a,'bounce',{x:a.x,y:.05,z:a.z})}}
+ const support=groundHeight(s.map,a);if(a.vy===0&&Math.abs(a.y-support)<.025){a.y=support;return}
+ if(a.y>0||a.vy>0){const oldY=a.y;a.vy-=18*dt;a.y+=a.vy*dt;const roof=s.map.cover.filter(([x,z,w,d,h])=>Math.abs(a.x-x)<w/2+.42&&Math.abs(a.z-z)<d/2+.42&&oldY>=h&&a.y<=h&&a.vy<0).reduce((h,c)=>Math.max(h,c[4]),0);if(roof){a.y=roof;a.vy=0;a.airDodge=false;a.land=.2;if(human(s,a))personal(s,a,'land',{x:a.x,y:roof+.05,z:a.z})}if(a.y<=0){const boost=a.vy<-4?padBoost(s.map,a):0,bounce=boost>0;a.y=0;a.airDodge=false;a.land=.2;a.vy=boost*.875;if(!bounce&&human(s,a))personal(s,a,'land',{x:a.x,y:.05,z:a.z});if(bounce&&human(s,a))personal(s,a,'bounce',{x:a.x,y:.05,z:a.z})}}
 }
 // Search a small deterministic set of candidate curved and bank trajectories.
 export function planTrickShot(s,a,t,kind){
@@ -402,8 +403,10 @@ export function spawnDrillFeed(s){
  s.balls.push({id:s.nextBall++,x:p.x+dx*range,y,z:p.z+dz*range,vx:-dx*speed,vy:5.1*flight,vz:-dz*speed,team:1,owner:-1,kind:0,spin:0,bounces:0,life:1.6,near:null,seen:false});
  s.drillCount++;emit(s,'drill',{high:kind==='high',height:kind});return true
 }
+export function createSpectatorMatch(options={}){const gameMode=['exhibition','elimination','untouchable','survival'].includes(options.gameMode)?options.gameMode:'exhibition';const s=createMatch({...options,gameMode});s.spectator=true;s.player.cd=.6;return s}
 export function step(s,input={},real=STEP){
  if(s.ended)return;if(s.roundBreak>0){s.roundBreak=Math.max(0,s.roundBreak-real);if(s.roundBreak===0)nextRound(s);return}s.time+=real;s.clock=Math.max(0,s.clock-real);s.slow=Math.max(0,s.slow-real);s.focus=clamp(s.focus+real*.16,0,1);
+ if(s.spectator){for(const a of s.actors)bot(s,a,real);for(const b of s.balls)ballStep(s,b,real);s.balls=s.balls.filter(b=>b.life>0);evaluateMatch(s);return}
  const p=s.player;if(Number.isFinite(input.yaw))p.yaw=input.yaw;updateBody(p,input,s.slow>0?real*.78:real);applyAthleticInput(s,p,input);
  p.chargePose=active(p)&&p.hold?clamp(input.charging||0,0,1):0;
  if(input.jump)jump(s);if(input.evade)evade(s,p,input.evade,input.dodgeMode);if(input.feint)feint(s,p);if(input.catch)catchBall(s);if(input.pass)passAction(s,p);else if(input.throw)throwBall(s,p,input.kind||0,input.assist===false?null:aimTarget(s,p),input.pitch||0,input.charge??1,input.spinDir??1,!!input.precision);

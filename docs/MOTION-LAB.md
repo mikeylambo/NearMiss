@@ -62,3 +62,6 @@ Off-ball routing now seeks passing lanes, actual incoming ball interception poin
 
 ## Custom teams / 0.13
 Custom exhibition, elimination and Untouchable matches support individual per-seat profile and temperament overrides for both teams, including online room validation. Settings persist locally; seat selections override global defaults, but Circuit, Survival and practice ignore custom lineups. Adaptive, wide and compact spacing options control off-ball routing. Human attributes are unchanged. Match report counts completed return passes, aerial receptions and catch relays. Browser interaction coverage added but not run.
+
+## Game feel / movement and spectator foundation
+Ground acceleration, braking and reversals have distinct response rates; air movement preserves more momentum. Boundary contacts clear blocked velocity. Roof support avoids continuously retriggering the landing animation. Spectator matches run every athlete through the same AI loop and ignore player inputs. Pure camera intent and spectator selection helpers provide adaptive framing and reduced-motion behavior. Physical-device tuning pending.

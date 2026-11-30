@@ -1,0 +1,11 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {createMatch,createSpectatorMatch,step,STEP} from '../src/sim.mjs';
+import {movementVelocity,groundHeight} from '../src/body.mjs';
+import {cameraIntent,spectatorTarget,cycleSpectator} from '../src/game-feel.mjs';
+test('ground braking and reversal are quicker than air correction',()=>{const a={vx:7,vz:0},brake=movementVelocity(a,0,0,7,.1,true),air=movementVelocity(a,0,0,7,.1,false),reverse=movementVelocity(a,-1,0,7,.1,true);assert(brake.vx<air.vx);assert(reverse.vx<0);assert(air.vx>0)});
+test('movement remains symmetric and time-step independent for fixed acceleration',()=>{const a={vx:0,vz:0},b=movementVelocity(a,1,0,7,.1,true),c=movementVelocity(movementVelocity(a,1,0,7,.05,true),1,0,7,.05,true);assert(Math.abs(b.vx-c.vx)<1e-9);assert.equal(movementVelocity(a,-1,0,7,.1,true).vx,-b.vx)});
+test('standing on cover does not continually reset landing pose',()=>{const s=createMatch({size:1}),a=s.player,[x,z,w,d,h]=s.map.cover[0];Object.assign(a,{x,z,y:h,vy:0,land:.1});assert.equal(groundHeight(s.map,a),h);for(let i=0;i<30;i++)step(s);assert.equal(a.y,h);assert.equal(a.land,0)});
+test('spectator runs all athletes through AI and ignores human input',()=>{const a=createSpectatorMatch({size:2,seed:22,duration:8}),b=createSpectatorMatch({size:2,seed:22,duration:8});for(let i=0;i<960;i++){step(a,{forward:1,throw:true});step(b,{})}assert.equal(JSON.stringify(a.score),JSON.stringify(b.score));assert.equal(a.aiStats.throws,b.aiStats.throws);assert(a.aiStats.throws>0);assert.equal(a.stats.throws,0);assert(a.ended)});
+test('camera reduced motion suppresses kinetic zoom and roll',()=>{const a={vx:7,vz:0,shoulder:-1,motionTime:.2,motion:'slide'},normal=cameraIntent(a,1),reduced=cameraIntent(a,1,true);assert(normal.distance>reduced.distance);assert.equal(reduced.roll,0);assert.equal(reduced.fovDelta,0);assert(normal.height<reduced.height);assert(normal.shoulder<0)});
+test('spectator prefers visible activity and cycles live athletes only',()=>{const s=createSpectatorMatch({size:2});s.actors[2].release=.4;s.actors[1].eliminated=true;assert.equal(spectatorTarget(s).id,2);assert.equal(spectatorTarget(s,0,false).id,0);assert.equal(cycleSpectator(s,0),2)});
