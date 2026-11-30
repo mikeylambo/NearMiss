@@ -3,9 +3,9 @@ export const VENUES=[
  {title:'LAUNCH COURT',district:'THE NATIONAL ATHLETICS CENTRE',motto:'THE STANDARD OF SPEED',ads:['KINETIC ATHLETICS','PRECISION IS POWER','SEASON ZERO'],accent:'#80d9f0'},
  {title:'SWITCHYARD',district:'INDUSTRIAL DISTRICT / DOCK 06',motto:'MAKE THE ANGLE',ads:['SHIFT / INDUSTRIAL SERIES','BANK THE IMPOSSIBLE','NEAR MISS'],accent:'#f5ad68'},
  {title:'SKYLINE',district:'METROPOLITAN ROOFTOP SERIES',motto:'ABOVE THE COMPETITION',ads:['SKYLINE / NIGHT SERIES','OWN THE HORIZON','KINETIC ATHLETICS'],accent:'#87f2d4'},
- {title:'REBOUND HALL',district:'THE RICOCHET INSTITUTE',motto:'CONTROL THE RETURN',ads:['REBOUND / PRECISION SERIES','CHANGE THE ANGLE','SEASON ZERO'],accent:'#d8a3ff'},
+ {title:'PARKING DECK',district:'LEVEL P2 / DOWNTOWN GARAGE',motto:'CONTROL THE RETURN',ads:['REBOUND / PRECISION SERIES','CHANGE THE ANGLE','SEASON ZERO'],accent:'#7dffb0'},
  {title:'APEX',district:'VERTICAL PERFORMANCE CENTRE',motto:'BEYOND THE GROUND',ads:['APEX / VERTICAL SERIES','ELEVATE YOUR GAME','NEAR MISS'],accent:'#ffdc8f'},
- {title:'CROSSLINE',district:'TACTICAL PERFORMANCE COMPLEX',motto:'WIN THE SPACE',ads:['CROSSLINE / TACTICAL SERIES','MAKE SPACE. TAKE SPACE.','KINETIC ATHLETICS'],accent:'#c3ef91'}
+ {title:'HOTEL LOBBY',district:'THE GRAND / AFTER HOURS',motto:'WIN THE SPACE',ads:['LOBBY / TACTICAL SERIES','MAKE SPACE. TAKE SPACE.','KINETIC ATHLETICS'],accent:'#e8c27a'}
 ];
 export function cleanMedia(raw){
  if(!raw||typeof raw.src!=='string'||!/^\/arena-media\/[a-zA-Z0-9_/-]+\.(mp4|webm|png|jpg|jpeg|webp)$/i.test(raw.src)||raw.src.includes('..'))return null;

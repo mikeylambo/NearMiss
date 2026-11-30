@@ -9,17 +9,17 @@ export const SKIES=[
  {top:0x050a1c,mid:0x0e2650,horizon:0x2a6fc4,sun:0x6fd0ff,sunDir:[.2,.18,-1],glow:.5,clouds:0,fog:0x16356a},
  {top:0x2a2866,mid:0xc4584a,horizon:0xffb56a,sun:0xffd08a,sunDir:[-.5,.06,-1],glow:1.2,clouds:12,cloud:0xffc89a,fog:0xb9684f},
  {top:0x0a0622,mid:0x3a1668,horizon:0xc2399c,sun:0xff4fd0,sunDir:[.4,.1,-1],glow:.6,clouds:0,fog:0x3a1a5e},
- {top:0x0d0820,mid:0x261a52,horizon:0x6a46b8,sun:0xb48cff,sunDir:[0,.3,-1],glow:.4,clouds:0,fog:0x261a4a},
+ {top:0x050c0a,mid:0x0d221a,horizon:0x1d5a40,sun:0x7dffb0,sunDir:[0,.3,-1],glow:.3,clouds:0,fog:0x0f2a20},
  {top:0x2f7be0,mid:0x74b8f2,horizon:0xdff2ff,sun:0xfff2c8,sunDir:[.35,.55,-1],glow:1,clouds:16,cloud:0xffffff,fog:0xa9d4f4},
- {top:0x8ea4bd,mid:0xc3d1de,horizon:0xf0f5f9,sun:0xffffff,sunDir:[0,.4,-1],glow:.3,clouds:14,cloud:0xe9eef4,fog:0xdfe7ee}
+ {top:0x2a1a10,mid:0x7a5632,horizon:0xe8c27a,sun:0xffe2a8,sunDir:[0,.5,-1],glow:.5,clouds:0,fog:0x9a7446}
 ];
 export const COURT_LOOKS=[
  {name:'LAUNCH COURT',code:'01 / INDOOR',sky:0x131e34,fog:0x131e34,floor:0x26394c,steel:0x223447,trim:0x869bad,accent:0x80d9f0,light:0xdbeaff,ground:0x101a2b,architecture:'vault'},
  {name:'SWITCHYARD',code:'02 / INDUSTRIAL',sky:0x302d3e,fog:0x302d3e,floor:0x343a48,steel:0x34364a,trim:0x908c9c,accent:0xf5ad68,light:0xffd9bc,ground:0x181c28,architecture:'yard'},
  {name:'SKYLINE',code:'03 / ROOFTOP',sky:0x182e42,fog:0x182e42,floor:0x243e46,steel:0x243849,trim:0x91aab4,accent:0x87f2d4,light:0xb8edff,ground:0x10242d,architecture:'sky'},
- {name:'REBOUND HALL',code:'04 / RICOCHET',sky:0x181727,fog:0x181727,floor:0x33364b,steel:0x28293e,trim:0xb2a9c6,accent:0xd8a3ff,light:0xf2d9ff,ground:0x14131e,architecture:'rebound'},
+ {name:'PARKING DECK',code:'04 / RICOCHET',sky:0x0d221a,fog:0x0f2a20,floor:0x3a3f42,steel:0x2c3236,trim:0xc4cdc7,accent:0x4dffa0,light:0xd8ffe8,ground:0x0e1411,architecture:'rebound'},
  {name:'APEX',code:'05 / AERIAL',sky:0x182e50,fog:0x182e50,floor:0x2a3c58,steel:0x30445f,trim:0xa4c4e3,accent:0xffdc8f,light:0xffefca,ground:0x12233a,architecture:'apex'},
- {name:'CROSSLINE',code:'06 / TACTICAL',sky:0x28372f,fog:0x28372f,floor:0x36443f,steel:0x33463e,trim:0xa3bbad,accent:0xc3ef91,light:0xe2f7ce,ground:0x192720,architecture:'crossline'}
+ {name:'HOTEL LOBBY',code:'06 / TACTICAL',sky:0x7a5632,fog:0x9a7446,floor:0x8a7860,steel:0x4a3828,trim:0xe0c58a,accent:0xe8c27a,light:0xffe9c4,ground:0x241a12,architecture:'crossline'}
 ];
 export const THROW_LOOKS=[
  {name:'DRIVE',length:1.75,spin:10},{name:'CURVE',length:1.35,spin:22},{name:'SKIP',length:1.15,spin:16},{name:'LOB',length:.85,spin:6},{name:'BANK',length:1.8,spin:13}
@@ -128,16 +128,24 @@ export function createVisuals(T,scene,arena,players,projectiles,colors,dark){
   // New venues: architecture is outside the collision plane. All playable geometry derives from MAPS.
   for(const side of [-1,1]){
    if(l.architecture==='rebound'){
-    for(let z=-map.d;z<=map.d;z+=4){B(l.steel,side*(map.w+1.5),4,z,1.6,8,3.7);B(l.accent,side*(map.w+.65),4,z,.06,5.8,.15,.55);B(l.trim,side*(map.w+.65),1.7,z,.06,.14,3.3,.18)}
+    // Parking Deck: concrete columns with hazard bands, parked cars bay by bay, fluorescent tubes and bay numbers.
+    const cars=[0xb5482f,0x2f7f8c,0xd9a23a,0x3d5f9e,0x8a8f98,0xe8e8e8];
+    for(let z=-map.d;z<=map.d;z+=4){B(l.steel,side*(map.w+1.5),4,z,1.6,8,3.7);B(0xe8c23a,side*(map.w+.62),.9,z,.08,.7,1.5,.2);B(l.accent,side*(map.w+.65),4.6,z,.06,3.8,.15,.55)}
     B(l.trim,side*(map.w+1.5),8.2,0,1.7,.5,map.d*2+4);
+    for(let z=-map.d+2;z<=map.d-2;z+=5){const c=cars[(Math.abs(z)+(side>0?2:0))%cars.length];B(c,side*(map.w+6.2),.55,z,2.2,.9,4.4);B(0x1a232b,side*(map.w+6.2),1.25,z+.2,1.9,.6,2.2);B(0xfff2c8,side*(map.w+5.05),.7,z-1.9,.1,.16,.5,.9);B(0xff4a4a,side*(map.w+5.05),.7,z+1.9,.1,.16,.5,.7)}
+    for(let z=-map.d;z<=map.d;z+=5){B(0xcfffe0,side*(map.w+3),7.6,z,.2,.12,3.4,1.1);B(l.trim,side*(map.w+9.4),.02,z,.12,.02,4.2)}
    }else if(l.architecture==='apex'){
     for(let z=-map.d;z<=map.d;z+=9){B(l.steel,side*(map.w+3),7,z,1.2,14,1.2);B(l.accent,side*(map.w+2.3),8,z,.10,8,.18,.7);B(l.trim,side*(map.w+4),13,z,4,.45,2.3)}
     B(l.steel,side*(map.w+4),11,0,1,.9,map.d*2+5);B(l.accent,side*(map.w+3.4),10.65,0,.08,.12,map.d*2+5,.7);
    }else if(l.architecture==='crossline'){
-    for(let z=-map.d;z<=map.d;z+=5){B(l.steel,side*(map.w+2.6),2.7,z,3,5.4,3.8);B(l.trim,side*(map.w+1.05),2.65,z,.1,3.3,3.1);B(l.accent,side*(map.w+.96),4.2,z,.08,.1,3.2,.5)}
+    // Hotel Lobby: marble pillars with brass bands, plant planters, a chandelier line and a reception desk at each end.
+    for(let z=-map.d;z<=map.d;z+=5){B(0xe9e2d6,side*(map.w+2.6),4.5,z,1.9,9,1.9);B(0xd2a24a,side*(map.w+1.55),1.1,z,.12,.5,2.1,.35);B(0xd2a24a,side*(map.w+1.55),7.6,z,.12,.5,2.1,.35);B(0x3f7a52,side*(map.w+1.6),.7,z+2.5,.9,1.2,.9);B(0x2c5a3b,side*(map.w+1.6),1.6,z+2.5,1.2,.9,1.2)}
+    B(0x1b1410,side*(map.w+5),5,0,.5,10,map.d*2+8);B(0xd2a24a,side*(map.w+4.7),9.6,0,.2,.3,map.d*2+8,.5)
    }
   }
   if(l.architecture==='rebound')for(let z=-map.d;z<=map.d;z+=5)B(l.trim,0,8.5,z,map.w*2+4,.4,.5);
+  if(l.architecture==='crossline'){for(const z of [-map.d*.55,0,map.d*.55]){R(0xffe2a8,0,9.5,z,2.6,.9);B(0xffe2a8,0,9,z,.12,1.4,.12,.9);for(let k=0;k<6;k++){const a=k/6*Math.PI*2;B(0xfff0c8,Math.cos(a)*1.6,8.4,z+Math.sin(a)*1.6,.18,.5,.18,1.2)}}
+   for(const side of [-1,1]){B(0x2a1d14,0,.8,side*(map.d+4),9,1.6,1.6);B(0xd2a24a,0,1.65,side*(map.d+4),9.2,.12,1.8,.4);for(let i=0;i<7;i++)B(0xe9e2d6,side>0?-5+i*1.7:-5+i*1.7,.2+i*.25,side*(map.d+9+i*.7),9,.3,.9)}}
   if(l.architecture==='apex')for(const z of [-map.d-2,map.d+2]){B(l.steel,0,14,z,map.w*2+8,.8,1);B(l.accent,0,13.5,z,map.w*2+6,.13,.18,.8)}
   for(let z=-map.d+2;z<map.d;z+=2)for(const side of [-1,1])B(l.trim,side*(map.w-1.6),.023,z,.36,.018,.035,.12);
   const roof=i=>i[0]==='box'&&i[3]>=8&&Math.abs(i[2])<.1&&i[5]>=map.w*2;batch(arena,items.filter(i=>!roof(i)));const before=arena.children.length;batch(arena,items.filter(roof));overhead=arena.children.slice(before);
