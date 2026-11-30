@@ -68,3 +68,6 @@ Ground acceleration, braking and reversals have distinct response rates; air mov
 
 ## Game feel 0.14
 Adaptive/steady camera modes, keyboard action rebinding with collision swaps (movement/posture fixed), optional quick tap release (ordinary minimum charge), all-AI match button with auto director/manual follow/overview, no spectator progression credit. Procedural venue signs and athletic motion streaks, landing effects, reduced motion suppresses streaks and camera kinetics. Browser and real Three scene review remain pending.
+
+## 0.15 — highlight broadcast
+Offline and spectator matches record bounded 30 Hz render-only snapshots; confirmed special plays retain up to five clips (3s pre-roll, 1.25s post-roll where available). Pause/results offer restart, scrub, speed and close. Playback never advances or modifies live match state, and uses procedural athletes even if an experimental skin is loaded. No online recording or persistent video export. A gentle arena-light intensity change and scoreboard treatment indicate pressure; reduced-motion disables event pulses. Added landing, assist and interception audio cues. Browser and sound review pending.
