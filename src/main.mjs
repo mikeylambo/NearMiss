@@ -5,6 +5,7 @@ import {MAPS,THROWS,STEP,DRILL_PATTERNS,setDrillPattern,createMatch,createSpecta
 import {athletePose} from './pose.mjs';
 import {loadAthlete,attachAthlete,disposeAthleteTemplate} from './skeletal-athlete.mjs';
 import {createVisuals} from './visuals.mjs';
+import {setExternalTextures} from './court-materials.mjs';
 import {RoomClient} from './network.mjs';
 import {presentationOptions,pixelRatio,LESSONS,lessonIndex,smoothPosition} from './polish.mjs';
 import {MODES,CIRCUIT,sanitizeProgress,recordResult,sanitizeLineup,LINEUP_TEMPERAMENTS} from './modes.mjs';
@@ -23,6 +24,7 @@ const canvas=renderer.domElement,colors=[0x59dfff,0xff5376,0xf6c45b,0xa18bff,0x7
 const light=new T.HemisphereLight(0xd3eaff,0x364050,2.4),sun=new T.DirectionalLight(0xffeddb,2.1);sun.position.set(5,18,-10);scene.add(light,sun);
 let arena=new T.Group(),players=new T.Group(),projectiles=new T.Group();scene.add(arena,players,projectiles);
 const visuals=createVisuals(T,scene,arena,players,projectiles,colors,dark);
+fetch('/textures/manifest.json').then(r=>r.ok?r.json():{}).then(x=>setExternalTextures(x)).catch(()=>{});
 let arenaMedia={};fetch('/arena-media/manifest.json').then(r=>r.ok?r.json():{}).then(x=>{if(x&&typeof x==='object')arenaMedia=x}).catch(()=>{});
 let rigTemplate=null,rigs=new Map(),rigGeneration=0;
 function clearRigs(){for(const rig of rigs.values())rig.dispose();rigs.clear();for(const m of actorMeshes.values())m.body.visible=true}

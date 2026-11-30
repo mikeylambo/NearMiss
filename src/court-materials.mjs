@@ -42,3 +42,14 @@ export function courtSurface(T,type,color,repeatX=1,repeatY=1,params={}){
  const material=new T.MeshStandardMaterial({color,map,bumpMap,bumpScale:params.bump??.018,roughness:params.roughness??.76,metalness:params.metalness??.12});
  return {material,dispose(){material.dispose();map.dispose();bumpMap.dispose()}}
 }
+
+// Optional CC0 PBR sets. public/textures/manifest.json maps a surface type to {dir,tile?}; files are albedo/normal/roughness .jpg|.png inside dir.
+// Anything missing or failing silently falls back to the procedural tile, so the game always renders.
+export const EXTERNAL_TEXTURES={};
+export function validTextureDir(d){return typeof d==='string'&&/^\/textures\/[a-z0-9_-]+(\/[a-z0-9_-]+)*$/i.test(d)&&!d.includes('..')}
+export function setExternalTextures(m){for(const k of Object.keys(EXTERNAL_TEXTURES))delete EXTERNAL_TEXTURES[k];if(!m||typeof m!=='object')return;for(const t of types)if(m[t]&&validTextureDir(m[t].dir))EXTERNAL_TEXTURES[t]={dir:m[t].dir,ext:m[t].ext==='png'?'png':'jpg'}}
+export function upgradeSurface(T,material,type,rx,ry,loader=new T.TextureLoader()){
+ const e=EXTERNAL_TEXTURES[type];if(!e)return;const base=`${e.dir}/`;
+ const load=(name,srgb,key)=>loader.load(`${base}${name}.${e.ext}`,t=>{t.wrapS=t.wrapT=T.RepeatWrapping;t.repeat.set(rx,ry);t.colorSpace=srgb?T.SRGBColorSpace:T.NoColorSpace;t.anisotropy=8;material[key]=t;if(key==='map'){material.bumpMap=null}material.needsUpdate=true},undefined,()=>{});
+ load('albedo',true,'map');load('normal',false,'normalMap');load('roughness',false,'roughnessMap')
+}

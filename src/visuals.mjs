@@ -2,7 +2,7 @@ import {releasePoint} from './body.mjs';
 import {solveReach} from './kinematics.mjs';
 import {RenderPool,projectileKey} from './performance.mjs';
 import {createVenueDisplays} from './venue-media.mjs';
-import {SURFACES,courtSurface} from './court-materials.mjs';
+import {SURFACES,courtSurface,upgradeSurface} from './court-materials.mjs';
 // NEAR MISS / kinetic athletics. All geometry and materials are original procedural assets.
 export const COURT_LOOKS=[
  {name:'LAUNCH COURT',code:'01 / INDOOR',sky:0x131e34,fog:0x131e34,floor:0x26394c,steel:0x223447,trim:0x869bad,accent:0x80d9f0,light:0xdbeaff,ground:0x101a2b,architecture:'vault'},
@@ -24,7 +24,7 @@ export function createVisuals(T,scene,arena,players,projectiles,colors,dark){
   ring:new T.TorusGeometry(1,.035,6,32),capsule:new T.CapsuleGeometry(.5,1,4,10)
  };
  const materials=new Map(),temp=new T.Object3D();const courtResources=[];let structural=null,crowd=null,crowdAt=-Infinity,displays=null,fillLights=[],overhead=[],venueFog=null;
- function surface(type,color,rx,ry,params){const r=courtSurface(T,type,color,rx,ry,params);courtResources.push(r);return r.material}
+ function surface(type,color,rx,ry,params){const r=courtSurface(T,type,color,rx,ry,params);courtResources.push(r);try{upgradeSurface(T,r.material,type,rx,ry)}catch{}return r.material}
  function surfaceMesh(geometry,material,x,y,z,rx=0){const o=new T.Mesh(geometry,material);o.position.set(x,y,z);o.rotation.x=rx;o.userData.surfaceGeometry=true;arena.add(o);return o}
  const netMaterial=new T.LineBasicMaterial({color:0x91bacb,transparent:true,opacity:.22,depthWrite:false});
  function mat(color,em=0,metal=.16){const k=[color,em,metal].join('/');if(!materials.has(k))materials.set(k,new T.MeshStandardMaterial({color,emissive:color,emissiveIntensity:em,metalness:metal,roughness:.63}));return materials.get(k)}
