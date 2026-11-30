@@ -33,3 +33,15 @@ export function clipTime(duration,progress,phase,seconds){
  if(Number.isFinite(progress))return limit(progress,0,1)*duration;
  return duration>0?((phase%duration)+duration)%duration:0
 }
+
+export function inspectGLB(buffer){
+ if(!(buffer instanceof ArrayBuffer)||buffer.byteLength<20||buffer.byteLength>32*1024*1024)throw Error('Use a self-contained GLB smaller than 32 MB.');
+ const v=new DataView(buffer);
+ if(v.getUint32(0,true)!==0x46546c67||v.getUint32(4,true)!==2||v.getUint32(8,true)!==buffer.byteLength||v.getUint32(16,true)!==0x4e4f534a)throw Error('Invalid GLB 2.0 header.');
+ const n=v.getUint32(12,true);if(n>buffer.byteLength-20)throw Error('Invalid GLB JSON chunk.');
+ const j=JSON.parse(new TextDecoder().decode(new Uint8Array(buffer,20,n)));
+ if([...(j.buffers||[]),...(j.images||[])].some(x=>x.uri&&!x.uri.startsWith('data:')))throw Error('External GLB resources are not supported.');
+ if(j.extensionsRequired?.length)throw Error('Compressed or extension-dependent GLB not supported in this lab.');
+ if(!j.skins?.length||!j.meshes?.length)throw Error('A skinned model is required; animation-only GLBs belong in Motion Lab.');
+ return j
+}

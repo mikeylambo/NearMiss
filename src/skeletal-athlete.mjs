@@ -1,7 +1,7 @@
 import * as T from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {clone} from 'three/addons/utils/SkeletonUtils.js';
-import {motionPlan,trackRole,clipTime,REQUIRED_CLIPS} from './animation-plan.mjs';
+import {motionPlan,trackRole,clipTime,REQUIRED_CLIPS,inspectGLB} from './animation-plan.mjs';
 import {releasePoint} from './body.mjs';
 
 const spineNames=['mixamorigSpine','mixamorigSpine1','mixamorigSpine2'];
@@ -14,7 +14,7 @@ function prepare(gltf){
  const missing=REQUIRED_CLIPS.filter(n=>!clips.has(n));if(missing.length)throw Error('Missing clips: '+missing.join(', '));
  return {scene:gltf.scene,clips}
 }
-export async function loadAthlete(buffer){if(!(buffer instanceof ArrayBuffer)||buffer.byteLength>32*1024*1024)throw Error('Use a self-contained GLB smaller than 32 MB.');return prepare(await new GLTFLoader().parseAsync(buffer,''))}
+export async function loadAthlete(buffer){inspectGLB(buffer);return prepare(await new GLTFLoader().parseAsync(buffer,''))}
 export function attachAthlete(template,root,teamColor){
  const holder=new T.Group(),model=clone(template.scene);holder.add(model);root.add(holder);
  const bones=new Map(),owned=new Set(),rest=new Map(),smoothed=new Map();
@@ -28,7 +28,7 @@ export function attachAthlete(template,root,teamColor){
  const releaseMarker=new T.Mesh(new T.SphereGeometry(.065,10,8),new T.MeshBasicMaterial({color:0xffd89b,depthTest:false}));root.add(releaseMarker);releaseMarker.visible=false;
  let phase=0,first=true,lastBase='',lastMirror=null;
  function parentRotation(b){parentQ.identity();const chain=[];let p=b.parent;while(p&&p!==holder){chain.push(p);p=p.parent}for(let i=chain.length-1;i>=0;i--)parentQ.multiply(chain[i].quaternion);return parentQ}
- function update(a,dt,debug=false){
+ function update(a,dt,debug=false,authoritative=a){
   const plan=motionPlan(a,phase);phase+=Math.max(0,dt)*(plan.speed>1?clamp(plan.speed/4,.55,1.8):1);
   holder.scale.x=plan.mirrored?-1:1;
   const base=template.clips.get(plan.base)||template.clips.get('Fighting_Idle'),time=clipTime(base.duration,plan.progress,phase);
@@ -46,8 +46,8 @@ export function attachAthlete(template,root,teamColor){
   model.position.y=-(a.motionTime>0||a.evade>0?0:Math.max(0,(a.crouch||0)-.35)*.12);
   holder.updateWorldMatrix(true,true);hand.getWorldPosition(v);holder.worldToLocal(v);ball.position.copy(v);ball.visible=!!a.hold;
   // The gold point is the authoritative release origin; it exposes visual mismatch for later IK calibration.
-  const origin=releasePoint(a);root.worldToLocal(v.set(origin.x,origin.y,origin.z));releaseMarker.position.copy(v);releaseMarker.visible=debug;
+  const origin=releasePoint(authoritative);root.worldToLocal(v.set(origin.x,origin.y,origin.z));releaseMarker.position.copy(v);releaseMarker.visible=debug;
   first=false;lastBase=plan.base;lastMirror=plan.mirrored;return plan.base
  }
- return {update,dispose(){root.remove(holder,releaseMarker);for(const m of owned)m.dispose();ball.geometry.dispose();ball.material.dispose();releaseMarker.geometry.dispose();releaseMarker.material.dispose()}}
+ return {update,holder,ball,releaseMarker,dispose(){root.remove(holder,releaseMarker);for(const m of owned)m.dispose();ball.geometry.dispose();ball.material.dispose();releaseMarker.geometry.dispose();releaseMarker.material.dispose()}}
 }

@@ -102,7 +102,7 @@ function updateLesson(){const l=LESSONS[lesson];$('lessonTitle').textContent=l?.
 function skipLesson(){if(mode==='play'&&state.drill&&lesson>=0){skippedLessons.push(lesson);lesson=lessonIndex(state.stats,skippedLessons);updateLesson()}}
 $('lessonSkip').onclick=skipLesson;
 function render(dt){const p=state.player;
- for(const a of state.actors){const mesh=actorMeshes.get(a.id),poseActor=state.online?{...a,...smoothPosition(mesh.root.position,a,dt,a.dead>0)}:a;visuals.updateAthlete(mesh,poseActor,athletePose(a,state.time),state.time);const rig=rigs.get(a.id);if(rig){const scale=state.slow>0?(state.online?(a.focusTimer>0?.78:.28):a===state.player?.78:.28):1;rig.update(poseActor,mode==='play'?dt*scale:0,$('rigDebug').checked&&a.id===p.id)}}
+ for(const a of state.actors){const mesh=actorMeshes.get(a.id),poseActor=state.online?{...a,...smoothPosition(mesh.root.position,a,dt,a.dead>0)}:a;visuals.updateAthlete(mesh,poseActor,athletePose(a,state.time),state.time);const rig=rigs.get(a.id);if(rig){const scale=state.slow>0?(state.online?(a.focusTimer>0?.78:.28):a===state.player?.78:.28):1;rig.update(poseActor,mode==='play'?dt*scale:0,$('rigDebug').checked&&a.id===p.id,a)}}
  const live=new Set();for(const b of state.balls){live.add(b.id);let mesh=ballMeshes.get(b.id);if(!mesh){mesh=visuals.projectile(b);ballMeshes.set(b.id,mesh)}visuals.updateProjectile(mesh,b,state.time)}
  for(const [id,mesh] of ballMeshes)if(!live.has(id)){projectiles.remove(mesh.g);ballMeshes.delete(id)}
  visuals.updateEffects(mode==='play'?dt:0);
