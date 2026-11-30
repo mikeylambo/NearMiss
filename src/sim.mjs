@@ -282,6 +282,9 @@ function bot(s,a,dt){
  move(s,a,dt,!brain.postureTime&&d>.2?dx/Math.max(1,d):0,!brain.postureTime&&d>.2?dz/Math.max(1,d):0)
 }
 // Relative swept collision against a vertical capsule. Closest point on the segment to the capsule's axis.
+// Upper-body capsules extend at most .72 horizontally from the athlete center.
+// A 2.4-unit broad phase is conservative for the 1.65-unit near-miss envelope.
+export function sweepMayApproach(b0,b1,a){return a.x>=Math.min(b0.x,b1.x)-2.4&&a.x<=Math.max(b0.x,b1.x)+2.4&&a.z>=Math.min(b0.z,b1.z)-2.4&&a.z<=Math.max(b0.z,b1.z)+2.4}
 export function sweep(b0,b1,a,neutral=false,radius=0){
  const dx=b1.x-b0.x,dy=b1.y-b0.y,dz=b1.z-b0.z;
  const cx=a.x,cz=a.z,lo=a.y+.36,hi=a.y+(a.evade>0?(a.dodgeMode==='back'?.86:1.10):1.55);
@@ -347,7 +350,7 @@ function passStep(s,b,segments){
  for(const seg of segments){
   const hits=[];
   for(const a of s.actors){
-   if(a.id===b.owner||!active(a)||a.spawn>0)continue;
+   if(a.id===b.owner||!active(a)||a.spawn>0||!sweepMayApproach(seg.from,seg.to,a))continue;
    const friendly=a.team===b.team;if(friendly&&a.hold)continue;
    const frontal=(seg.from.x-a.x)*Math.sin(a.yaw)+(seg.from.z-a.z)*Math.cos(a.yaw)>0,intercept=!friendly&&!a.hold&&a.catch>0&&frontal;
    const hit=sweep(seg.from,seg.to,a,false,friendly||intercept?1.02:.61);
@@ -357,7 +360,7 @@ function passStep(s,b,segments){
   if(hits.length){
    const {a,friendly,intercept,entry}=hits[0];for(const k of ['x','y','z'])b[k]=seg.from[k]+(seg.to[k]-seg.from[k])*entry;b.life=0;
    if(friendly||intercept){
-    a.hold=true;a.reload=0;a.cd=Math.max(a.cd,.16);a.catch=0;a.catchPose=.24;a.passLock=1.25;a.requestTime=0;a.ai.planned=null;a.ai.windup=0;
+    a.hold=true;a.reload=0;a.cd=Math.max(a.cd,.16);a.catch=0;a.catchPose=.24;a.passLock=friendly?.65:1.25;a.requestTime=0;a.ai.planned=null;a.ai.windup=0;
     a.assistFrom=friendly?b.owner:null;a.assistUntil=friendly?s.time+3:0;
     if(friendly){if(owner){if(human(s,owner))statsFor(s,owner).completedPasses++;else s.aiStats.completedPasses++;relationOutcome(owner.ai.mind,a.id,'pass');relationOutcome(a.ai.mind,owner.id,'pass')}
      if(human(s,a))statsFor(s,a).receives++;else s.aiStats.receives++;if(a.y>1.1){highlight(s,'aerial',a,{x:b.x,y:b.y,z:b.z});if(human(s,a))statsFor(s,a).aerialReceives++;else s.aiStats.aerialReceives++}if(b.returnPass&&a.id===b.receiver){if(owner&&human(s,owner))statsFor(s,owner).returnPasses++;else s.aiStats.returnPasses++;emit(s,'giveAndGo',{owner:b.owner,receiver:a.id,team:a.team});highlight(s,'return',a,{x:b.x,y:b.y,z:b.z})}
@@ -374,7 +377,7 @@ function ballStep(s,b,dt){
  if(b.pass){passStep(s,b,segments);return}
  for(const segment of segments){const old=segment.from,end=segment.to;
  // Resolve the first intersection, independent of roster order. Catch volume is larger but only frontal.
- const candidates=[];for(const a of s.actors){if(!active(a)||a.spawn>0||a.team===b.team)continue;
+ const candidates=[];for(const a of s.actors){if(!active(a)||a.spawn>0||a.team===b.team||!sweepMayApproach(old,end,a))continue;
  const facing=(old.x-a.x)*Math.sin(a.yaw)+(old.z-a.z)*Math.cos(a.yaw),canCatch=a.catch>0&&!a.hold&&facing>0,hit=sweep(old,end,a,false,canCatch?1.02:.61);
  if(hit.d<1.65)candidates.push({a,hit,canCatch,order:Number.isFinite(hit.entry)?hit.entry:hit.t})}
  candidates.sort((a,b)=>a.order-b.order||a.a.id-b.a.id);

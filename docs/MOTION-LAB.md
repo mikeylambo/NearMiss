@@ -92,3 +92,6 @@ Court setup preview shows the real court dimensions, cover and jump pads; team-m
 
 ## Entry protection fairness
 Respawn invulnerability can no longer be exploited to throw, pass, feint or catch. Athletes can move during protected entry; bots advance out of spawn rather than attacking from invulnerability. A tag clears outstanding charge and near-miss candidates for the eliminated life. Spectator and online Untouchable counter attribution no longer depends on the observer's selected player ID. No change to protection duration or collider shape.
+
+## Phase 2 — competitive audit
+Passing athletes begin their return run during the outgoing flight; reception unlocks a return after 0.65s (sender lock remains 1.25s). Safe return opportunities receive stronger tactical preference. Conservative horizontal collision broad phase skips distant actors without changing near-miss or capsule geometry. Added controlled tests and a deterministic competition audit. Organic return frequency remains a tuning target.

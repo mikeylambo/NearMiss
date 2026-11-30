@@ -1,0 +1,7 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {createMatch,createOnlineMatch,stepOnline,passBall,sweep,sweepMayApproach} from '../src/sim.mjs';
+import {offBallGoal} from '../src/ai.mjs';
+test('passer can relocate while the first pass is still in flight',()=>{const s=createOnlineMatch({size:2},[0,1,2,3]),[a,b,c]=s.actors;Object.assign(a,{x:0,z:-8,yaw:0,cd:0});Object.assign(b,{x:0,z:-2,hold:false,reload:2});Object.assign(c,{x:0,z:8});assert(passBall(s,a,b));assert.equal(offBallGoal(s,a,c,{holdLead:false},a).role,'GIVE AND GO');});
+test('reception unlocks earlier return without extending natural reload',()=>{const s=createOnlineMatch({size:2},[0,1,2,3]),[a,b,c,d]=s.actors;Object.assign(a,{x:0,z:-8,yaw:0,cd:0});Object.assign(b,{x:0,z:-2,hold:false,reload:2,cd:0});Object.assign(c,{x:8,z:8});Object.assign(d,{x:-8,z:8});assert(passBall(s,a,b));for(let i=0;i<120;i++)stepOnline(s);assert(b.hold);assert.equal(b.passLock,0);a.x=3;b.cd=0;assert(passBall(s,b,a));assert(s.balls[0].returnPass);for(let i=0;i<65;i++)stepOnline(s);assert(a.hold);assert.equal(b.personalStats.returnPasses,1)});
+test('sweep broad phase never rejects near candidates over sampled postures and directions',()=>{let s=createMatch({size:1}),a=s.player;a.x=a.z=0;for(let i=0;i<500;i++){a.lean=Math.sin(i*.73);a.bend=Math.cos(i*.61);a.crouch=(1+Math.sin(i))/2;a.yaw=i*.37;const b0={x:Math.sin(i*.19)*5,y:1+Math.cos(i*.24),z:Math.cos(i*.31)*5},b1={x:b0.x+.4*Math.cos(i),y:b0.y+.05,z:b0.z+.4*Math.sin(i)};if(sweep(b0,b1,a).d<1.65)assert(sweepMayApproach(b0,b1,a))}});

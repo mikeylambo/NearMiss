@@ -127,7 +127,7 @@ export function choosePass(s,a,t,strategy,eligible){
   // Don't pass through a nearby opponent: a passing lane must be useful as well as visible.
   const dx=b.x-a.x,dz=b.z-a.z,den=dx*dx+dz*dz;
   const blocked=s.actors.some(e=>e.team!==a.team&&e.dead<=0&&!e.eliminated&&e.spawn<=0&&e.y<1.8&&(()=>{const u=((e.x-a.x)*dx+(e.z-a.z)*dz)/den;return u>0&&u<1&&Math.hypot(e.x-a.x-u*dx,e.z-a.z-u*dz)<1.6})());
-  return {b,score:gain*.55+angle*2+trust*2+chem+solidarity*2+(calling?2.5+trust:0)+(returning?2.5:0)+(airborne?1.4:0)+(strategy.holdLead?1:0)-dist(a,b)*.08,valid:lane&&!blocked&&(gain>2||angle>.9||strategy.holdLead&&b.hp>a.hp||calling&&gain>-3&&trust>.35||returning&&gain>-2||airborne&&gain>0)}
+  return {b,score:gain*.55+angle*2+trust*2+chem+solidarity*2+(calling?2.5+trust:0)+(returning?4:0)+(airborne?1.4:0)+(strategy.holdLead?1:0)-dist(a,b)*.08,valid:lane&&!blocked&&(gain>2||angle>.9||strategy.holdLead&&b.hp>a.hp||calling&&gain>-3&&trust>.35||returning&&gain>-4||airborne&&gain>0)}
  }).filter(q=>q.valid&&q.score>5).sort((x,y)=>y.score-x.score||x.b.id-y.b.id);
  return result[0]?.b||null
 }
@@ -147,10 +147,12 @@ export function offBallGoal(s,a,t,strategy,base){
  const ready=peers.filter(b=>b.hold),carrier=ready.sort((x,y)=>dist(a,x)-dist(a,y)||x.id-y.id)[0];
  const vulnerable=peers.filter(b=>!b.hold&&(b.hp===1||b.reload>.8)).sort((x,y)=>x.hp-y.hp||dist(a,x)-dist(a,y)||x.id-y.id)[0];
  // A recent passer relocates into a genuinely different lane, then may call for a return.
- if(!a.hold&&a.returnUntil>s.time&&carrier&&carrier.id===a.returnMate&&!strategy.holdLead){
-  const dx=t.x-carrier.x,dz=t.z-carrier.z,d=Math.hypot(dx,dz)||1,side=a.id%2?1:-1;
-  const p=clip({x:a.returnX+dx/d*2.7+dz/d*side*4,z:a.returnZ+dz/d*2.7-dx/d*side*4});
-  if(usable(p))return {goal:p,role:'GIVE AND GO'}
+ const returnMate=peers.find(b=>b.id===a.returnMate&&(b.hold||s.balls.some(q=>q.pass&&q.owner===a.id&&q.receiver===b.id&&q.life>0)));
+ if(!a.hold&&a.returnUntil>s.time&&returnMate&&!strategy.holdLead){
+  const dx=t.x-returnMate.x,dz=t.z-returnMate.z,d=Math.hypot(dx,dz)||1,side=a.id%2?1:-1;
+  const choices=[side,-side].map(sign=>clip({x:a.returnX+dx/d*2.7+dz/d*sign*3.4,z:a.returnZ+dz/d*2.7-dx/d*sign*3.4}));
+  const p=choices.find(q=>usable(q)&&routeClear(s.map,returnMate,q,.35));
+  if(p)return {goal:p,role:'GIVE AND GO'}
  }
  if(a.hold&&vulnerable&&(strategy.holdLead||strategy.role==='PROTECTOR'||!ready.length)&&dist(a,vulnerable)<12){
   const dx=t.x-vulnerable.x,dz=t.z-vulnerable.z,d=Math.hypot(dx,dz)||1,side=a.id%2?1:-1;

@@ -1,0 +1,4 @@
+import {createSpectatorMatch,step,STEP,MAPS} from '../src/sim.mjs';
+const seconds=Math.min(180,Math.max(5,Number(process.argv[2])||30));
+const rows=[];
+for(let map=0;map<MAPS.length;map++)for(const size of [1,2,3,4])for(const difficulty of [0,1,2]){const s=createSpectatorMatch({map,size,difficulty,seed:900+map*100+size*10+difficulty,duration:seconds,target:999});for(let i=0;i<=Math.ceil(seconds/STEP)+2&&!s.ended;i++){step(s);for(const a of s.actors)if(![a.x,a.y,a.z,a.vx,a.vy,a.vz,a.stamina].every(Number.isFinite)||Math.abs(a.x)>s.map.w||Math.abs(a.z)>s.map.d)throw Error('invalid athlete '+JSON.stringify({map,size,difficulty,i,id:a.id}));for(const b of s.balls)if(![b.x,b.y,b.z,b.vx,b.vy,b.vz].every(Number.isFinite))throw Error('invalid ball');s.events.length=0}if(!s.ended)throw Error('match did not end');rows.push({map:MAPS[map].name,size,difficulty,score:s.score,...s.aiStats})}console.log(JSON.stringify({seconds,matches:rows.length,rows},null,2));
