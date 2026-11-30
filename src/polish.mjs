@@ -1,8 +1,8 @@
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
-export const DEFAULT_OPTIONS={volume:.65,sensitivity:1,fov:65,quality:'auto',invertY:false,haptics:true,showFps:false};
+export const DEFAULT_OPTIONS={volume:.65,musicVolume:.22,sensitivity:1,fov:65,quality:'auto',invertY:false,haptics:true,showFps:false};
 export function presentationOptions(raw={}){
  const o={...DEFAULT_OPTIONS};if(!raw||typeof raw!=='object')return o;
- for(const [k,lo,hi] of [['volume',0,1],['sensitivity',.35,2.5],['fov',55,85]])if(typeof raw[k]==='number'&&Number.isFinite(raw[k]))o[k]=clamp(raw[k],lo,hi);
+ for(const [k,lo,hi] of [['volume',0,1],['musicVolume',0,1],['sensitivity',.35,2.5],['fov',55,85]])if(typeof raw[k]==='number'&&Number.isFinite(raw[k]))o[k]=clamp(raw[k],lo,hi);
  if(['auto','performance','quality'].includes(raw.quality))o.quality=raw.quality;
  for(const k of ['invertY','haptics','showFps'])if(typeof raw[k]==='boolean')o[k]=raw[k];return o
 }

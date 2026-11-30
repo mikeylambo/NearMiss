@@ -96,9 +96,10 @@ export function createVisuals(T,scene,arena,players,projectiles,colors,dark){
   for(let z=-map.d+2;z<map.d;z+=2)for(const side of [-1,1])B(l.trim,side*(map.w-1.6),.023,z,.36,.018,.035,.12);
   batch(arena,items);
   const net=[];function line(x1,y1,z1,x2,y2,z2){net.push(x1,y1,z1,x2,y2,z2)}
-  for(const side of [-1,1]){for(let y=1.55;y<=7.1;y+=.95){line(side*map.w,y,-map.d,side*map.w,y,map.d);line(-map.w,y,side*map.d,map.w,y,side*map.d)}
-   for(let z=-map.d;z<=map.d;z+=2.5)line(side*map.w,1.4,z,side*map.w,7.1,z);
-   for(let x=-map.w;x<=map.w;x+=2.5)line(x,1.4,side*map.d,x,7.1,side*map.d)}
+  const netTop=l.architecture==='apex'?10.5:7.1;
+  for(const side of [-1,1]){for(let y=1.55;y<=netTop;y+=.95){line(side*map.w,y,-map.d,side*map.w,y,map.d);line(-map.w,y,side*map.d,map.w,y,side*map.d)}
+   for(let z=-map.d;z<=map.d;z+=2.5)line(side*map.w,1.4,z,side*map.w,netTop,z);
+   for(let x=-map.w;x<=map.w;x+=2.5)line(x,1.4,side*map.d,x,netTop,side*map.d)}
   const netGeo=new T.BufferGeometry();netGeo.setAttribute('position',new T.Float32BufferAttribute(net,3));const courtNet=new T.LineSegments(netGeo,netMaterial);courtNet.userData.courtNet=true;arena.add(courtNet);return l
  }
  function limb(parent,x,y,z,c,base,length,width){

@@ -47,3 +47,6 @@ Temperament selection is available in the match setup and validated by private r
 
 ## Court expansion / Season Zero
 Three additional courts: Rebound Hall (narrow, reduced-power pads), Apex (larger court, marked higher-energy pads), Crossline (staggered low and medium cover). The simulation owns pad-specific boost and landing rebound; visuals read the same layout and pad data. Existing three courts and throw physics unchanged. Six circuit stages each use their own court, rival and temperament. Browser smoke and capture loops expanded to all six. Runtime visual review deferred.
+
+## Season Zero 0.11 — circuit and match presentation
+Circuit stage briefs and persistent per-stage attempts, wins, best style and fastest win; version-1 progress migrates without losing clears. Stage temperament is locked. Non-blocking venue/round intro and result header, plus original low-level procedural 172 BPM electronic underscore with master and independent music volume, focus lowpass and extra rhythmic pressure near timeout. Training is silent except existing sound effects. Apex's visual net is taller to match aerial readability (still presentation, not a collision change). No actual audio or browser review yet.
