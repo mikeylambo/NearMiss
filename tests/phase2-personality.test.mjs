@@ -1,0 +1,9 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {createMatch,step} from '../src/sim.mjs';
+import {makeMind,strategicDecision,matchSituation,shouldInitiate,temperamentRisk,TEMPERAMENTS} from '../src/strategy.mjs';
+import {observeOpponent,adaptiveProfile,PROFILES} from '../src/ai.mjs';
+test('neutral-score temperament affects spacing and windup without attribute changes',()=>{const s=createMatch({size:1,rival:4}),a=s.actors[1],bold=strategicDecision(s,a,makeMind(a.id,'madman')),safe=strategicDecision(s,a,makeMind(a.id,'coward'));assert(bold.rangeMul<safe.rangeMul);assert(bold.windupMul<safe.windupMul);assert.equal(a.hp,3)});
+test('Wildcard shifts risk deterministically across time',()=>{const p=TEMPERAMENTS.find(t=>t.id==='wildcard');assert(temperamentRisk(p,Math.PI/2/1.2)>temperamentRisk(p,Math.PI*1.5/1.2));assert.equal(temperamentRisk(p,2,4),temperamentRisk(p,2,4))});
+test('late tied match triggers clutch and elimination honors numerical advantage',()=>{const s=createMatch({size:1,temperament:'ace'}),a=s.actors[1];s.clock=3;assert.equal(strategicDecision(s,a).mood,'CLUTCH');const q=createMatch({size:2,gameMode:'elimination',temperament:'ace'});q.actors[0].eliminated=true;const b=q.actors[2],d=strategicDecision(q,b);assert(d.holdLead);assert(!shouldInitiate(d,b,q.actors[1],5));q.actors[3].eliminated=true;q.score=[1,0];q.clock=10;assert.equal(strategicDecision(q,b).intention,'CHASE SCORE')});
+test('observed releases counted only on transition, not held animation frames',()=>{const s=createMatch({size:1}),p=s.player;p.release=.2;let o=observeOpponent(null,p,0);assert.equal(o.releases,1);o=observeOpponent(o,p,.1);assert(o.releases<1);p.release=0;o=observeOpponent(o,p,.2);p.release=.2;o=observeOpponent(o,p,.3);assert(o.releases>1.9);assert(adaptiveProfile(PROFILES[5],{throws:7,dodges:0,catches:0}).range>PROFILES[5].range)});

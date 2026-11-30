@@ -87,13 +87,13 @@ export function defenseChoices(profile,threat,a,roll=.5){
 // Observations are sampled only at tactical cadence and only with line of sight.
 export function observeOpponent(old,t,now){
  const dt=old?now-old.time:0,continuous=dt>0&&dt<.8;
- const evade=!!(t.evade>0||t.motionTime>0),low=t.crouch>.55,catching=t.catch>0||t.catchPose>0;
+ const evade=!!(t.evade>0||t.motionTime>0),low=t.crouch>.55,catching=t.catch>0||t.catchPose>0,releasing=t.release>0;
  const decay=old?Math.exp(-Math.max(0,dt)/12):0;
  const count=(k,flag,prior)=>Math.min(8,(old?.[k]||0)*decay+(flag&&!prior?1:0));
  return {id:t.id,time:now,x:t.x,y:t.y,z:t.z,vx:t.vx,vz:t.vz,
  ax:continuous?clamp((t.vx-old.vx)/dt,-10,10):0,az:continuous?clamp((t.vz-old.vz)/dt,-10,10):0,
- evade,low,catching,recover:Math.max(t.dodgeLock||0,t.motionLock||0),hold:t.hold,
- dodges:count('dodges',evade,old?.evade),crouches:count('crouches',low,old?.low),catches:count('catches',catching,old?.catching)}
+ evade,low,catching,releasing,recover:Math.max(t.dodgeLock||0,t.motionLock||0),hold:t.hold,
+ dodges:count('dodges',evade,old?.evade),crouches:count('crouches',low,old?.low),catches:count('catches',catching,old?.catching),releases:count('releases',releasing,old?.releasing)}
 }
 export function predictedAim(map,a,obs,now,speed,difficulty=1){
  const age=clamp(now-obs.time,0,.35),flight=clamp(dist(a,obs)/Math.max(10,speed),.08,.85);

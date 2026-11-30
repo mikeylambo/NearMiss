@@ -101,3 +101,6 @@ Guided fundamentals remains unchanged. Six dedicated preset choices add defensiv
 
 ## Phase 2 — rendering efficiency
 Bounded projectile mesh pool (48 inactive entries, keyed by team/throw/pass/counter), explicit GLB template and clone skeleton disposal on replacement/reset, and auto resolution scaling after sustained measured frame rates (manual quality unchanged). Static ad redraw only on ad changes; reduced-motion pauses configured video. HUD avoids redundant roster text writes, reuses aim query, and displays render ratio and draw calls when FPS enabled. Real Three integration tests added but not executed here; FPS gains not claimed until runtime measurement.
+
+## Phase 2 — competitive personality calibration
+Neutral-score risk now influences spacing and windup choices; Wildcard varies risk smoothly and deterministically over match time. Late ties can trigger clutch, Elimination considers series pressure when live counts are tied, and the one-HP target exception no longer defeats lead protection in Elimination. All-Rounder uses recent observed release/dodge/catch transitions to adapt its profile; no direct player-input access or attribute bonuses. Calibration remains provisional until playtesting.

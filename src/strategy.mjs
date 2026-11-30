@@ -16,20 +16,23 @@ export function matchSituation(s,a){
  const alive=b=>!b.eliminated&&b.dead<=0,team=s.actors.filter(b=>b.team===a.team),opponents=s.actors.filter(b=>b.team!==a.team);
  const allies=team.filter(alive),enemies=opponents.filter(alive);
  let margin=(s.score[a.team]||0)-Math.max(0,...opponents.map(b=>s.score[b.team]||0)),remaining=s.clock,scale=s.gameMode==='untouchable'?300:1;
- if(s.gameMode==='elimination')margin=allies.length-enemies.length;
+ const seriesMargin=margin;if(s.gameMode==='elimination')margin=allies.length-enemies.length;
  if(s.gameMode==='survival')margin=0;
  const late=stratClamp((60-remaining)/60,0,1),normalized=margin/scale;
- const urgency=stratClamp(late*(margin<0?.64:margin===0?.42:.12)+Math.max(0,-normalized)*.14,0,1);
+ const tiePressure=s.gameMode!=='survival'&&margin===0?stratClamp((15-remaining)/15,0,1)*.50:0;
+ const seriesPressure=s.gameMode==='elimination'&&seriesMargin<0&&margin<=0?late*.24:0;
+ const urgency=stratClamp(late*(margin<0?.64:margin===0?.42:.12)+Math.max(0,-normalized)*.14+tiePressure+seriesPressure,0,1);
  const protect=s.gameMode!=='survival'&&margin>0&&(remaining<=45||s.gameMode==='elimination');
  const need=s.gameMode==='survival'?0:Math.max(0,(s.target||0)-(s.score[a.team]||0));
- return {margin,normalized,remaining,late,urgency,protect,need,allies:allies.length,enemies:enemies.length,mode:s.gameMode};
+ return {margin,seriesMargin,normalized,remaining,late,urgency,protect,need,allies:allies.length,enemies:enemies.length,mode:s.gameMode};
 }
+export function temperamentRisk(p,time=0,id=0){return p.id==='wildcard'?stratClamp(p.risk+Math.sin(time*1.2+id*2.4)*.30,.12,.95):p.risk}
 export function strategicDecision(s,a,mind=a.ai.mind){
  const ctx=matchSituation(s,a),p=TEMPERAMENTS.find(t=>t.id===mind.temperament)||TEMPERAMENTS[0];
  // A comfortable lead changes risk appetite but never removes all offensive opportunities.
- const mood=emotionalState(mind,ctx,p),mot=motivationWeights(mind.motivation),risk=stratClamp(p.risk+mood.riskDelta+mot.risk,.05,.98);
+ const mood=emotionalState(mind,ctx,p),mot=motivationWeights(mind.motivation),risk=stratClamp(temperamentRisk(p,s.time,mind.id)+mood.riskDelta+mot.risk,.05,.98);
  const protect=ctx.protect&&p.discipline>=.50&&mood.label!=='TILT';
- const desperate=ctx.margin<0&&ctx.remaining<45,health=a.hp<=1;
+ const desperate=(ctx.margin<0||ctx.mode==='elimination'&&ctx.margin===0&&ctx.seriesMargin<0)&&ctx.remaining<45,health=a.hp<=1;
  let intention=protect?'PROTECT LEAD':desperate?'CHASE SCORE':ctx.mode==='survival'?'SURVIVE':'CONTEST';
  if(ctx.mode==='elimination'&&health&&!desperate&&ctx.margin>=0)intention='SURVIVE';
  const teammates=s.actors.filter(b=>b!==a&&b.team===a.team&&!b.eliminated&&b.dead<=0);
@@ -38,8 +41,8 @@ export function strategicDecision(s,a,mind=a.ai.mind){
  const leaderId=teammates.length?chooseLeader(s,a,mind):null;
  let role=teammates.length?(canSupport?'PROTECTOR':leaderId===a.id?'FIELD LEADER':protect?'ANCHOR':p.risk>.7?'INITIATOR':a.id%2?'FLANKER':'CLOSER'):'INDEPENDENT';
  let rangeMul=protect?1+.65*p.discipline:desperate?1-.30*(.5+risk*.5):intention==='SURVIVE'?1.25:1;
- rangeMul*=1-mood.riskDelta*.35;rangeMul*=mot.range;
- let windupMul=desperate?1-.18*risk:1;
+ rangeMul*=1-mood.riskDelta*.35;rangeMul*=mot.range*(protect?1:1+(.5-risk)*.42);
+ let windupMul=(desperate?1-.18*risk:1)*(protect?1:1+(.5-risk)*.28);
  let feintMul=(protect?.45:desperate?.75:1)*mood.feintMul*mot.feint;
  let attackRange=protect?19:desperate?29:29;
  // At the end of a lost round with no time for travel, prefer ordinary direct releases.
@@ -78,7 +81,7 @@ export function emotionalState(mind,ctx,p=TEMPERAMENTS.find(t=>t.id===mind.tempe
 export function shouldInitiate(strategy,a,target,distance){
  if(!strategy.holdLead)return true;
  if(strategy.need<=(strategy.mode==='untouchable'?200:1)&&strategy.mode!=='elimination')return true;
- if(target.hp===1&&target.motionTime<=0&&target.evade<=0)return true;
+ if(strategy.mode!=='elimination'&&target.hp===1&&target.motionTime<=0&&target.evade<=0)return true;
  return distance>=strategy.retreatRange&&a.stamina>=strategy.reserve
 }
 
