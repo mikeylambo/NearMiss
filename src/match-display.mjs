@@ -19,5 +19,5 @@ export function rosterStatus(a){
 }
 export function threatDirection(p,b,yaw=p.yaw){
  const dx=b.x-p.x,dz=b.z-p.z,localX=dx*Math.cos(yaw)-dz*Math.sin(yaw),localZ=dx*Math.sin(yaw)+dz*Math.cos(yaw);
- return Math.atan2(localX,localZ)*180/Math.PI
+ return Math.atan2(-localX,localZ)*180/Math.PI
 }

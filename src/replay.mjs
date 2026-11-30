@@ -2,7 +2,7 @@
 export const REPLAY_HZ=30,REPLAY_PRE=3,REPLAY_POST=1.25,REPLAY_LIMIT=5;
 const weights={perfect:90,bank:65,spike:75,counter:85,catch:55,interception:85,assist:80,return:95,aerial:70,tag:40,decisive:100};
 const titles={perfect:'PERFECT EVASION',bank:'RICOCHET STRIKE',spike:'AERIAL SPIKE',counter:'FOCUS COUNTER',catch:'PERFECT CATCH',interception:'INTERCEPTION',assist:'TEAM ASSIST',return:'GIVE AND GO',aerial:'AERIAL RECEPTION',tag:'TAGGED OUT',decisive:'DECISIVE PLAY'};
-const fields='id team x y z vx vy vz yaw phase evade dodgeMode dir release feint chargePose catchPose land hold lean bend crouch motion motionTime shoulder dead eliminated flash hp'.split(' ');
+const fields='id team x y z groundY vx vy vz yaw phase evade dodgeMode dir release feint chargePose catchPose land hold lean bend crouch motion motionTime shoulder dead eliminated flash hp'.split(' ');
 function copyKeys(o,keys){return Object.fromEntries(keys.map(k=>[k,o[k]]))}
 export function replayFrame(s){return {time:s.time,score:[...s.score],clock:s.clock,slow:s.slow,actors:s.actors.map(a=>copyKeys(a,fields)),balls:s.balls.map(b=>copyKeys(b,'id team owner x y z vx vy vz kind spin counter pass'.split(' ')))}}
 export function highlightInfo(e){if(e.type!=='highlight'||!Object.hasOwn(weights,e.kind))return null;return {kind:e.kind,title:titles[e.kind],rank:weights[e.kind],actor:e.actor,team:e.team,x:e.x,y:e.y,z:e.z}}

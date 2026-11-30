@@ -1,0 +1,10 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {createMatch,step,launchState,jump,evade} from '../src/sim.mjs';
+import {athletePose} from '../src/pose.mjs';
+import {motionPlan} from '../src/animation-plan.mjs';
+import {solveReach} from '../src/kinematics.mjs';
+import {spatialMix} from '../src/sport-audio.mjs';
+test('standing on cover is grounded for throw and animation; jumping from it is airborne',()=>{const s=createMatch({size:1}),a=s.player,[x,z,w,d,h]=s.map.cover[0];Object.assign(a,{x,z,y:h,vy:0,cd:0});step(s);assert.equal(a.groundY,h);assert.equal(launchState(s,a,0).air,false);assert.equal(motionPlan(a).base,'Fighting_Idle');assert(jump(s));for(let i=0;i<8;i++)step(s);assert(launchState(s,a,0).air);assert.equal(motionPlan(a).base,'Jump_air')});
+test('two-segment release reach preserves limb lengths for reachable and distant targets',()=>{for(const target of [[.2,-.2,.1],[0,0,0],[0,0,3],[.3,.2,-.1]]){const s=[0,0,0],r=solveReach(s,target,[1,-.5,.2]);assert(Math.abs(Math.hypot(...r.elbow)-.27)<1e-8);assert(Math.abs(Math.hypot(...r.hand.map((x,i)=>x-r.elbow[i]))-.29)<1e-8);assert(r.hand.every(Number.isFinite));if(Math.hypot(...target)>1)assert(r.error>1)}});
+test('audio and threat arrow share actual camera left/right convention',()=>{const p={x:0,y:0,z:0,yaw:0};assert(spatialMix(p,{x:4,y:1,z:0}).pan<0);assert(spatialMix(p,{x:-4,y:1,z:0}).pan>0);assert(spatialMix(p,{x:0,y:1,z:30}).gain<spatialMix(p,{x:0,y:1,z:2}).gain);assert.equal(spatialMix(p,{}).gain,1)});

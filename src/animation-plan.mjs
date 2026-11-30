@@ -8,7 +8,7 @@ export function motionPlan(a,phase=0){
  if(a.motionTime>0&&a.motion==='slide'){const t=limit(1-a.motionTime/.64,0,1);if(t<.24){base='Slide_Start';progress=t/.24}else if(t>.8){base='Slide_Exit';progress=(t-.8)/.2}else{base='Slide';progress=(t-.24)/.56}}
  else if(a.motionTime>0&&a.motion==='dive'){base='Dodge_'+(Math.abs(r)>Math.abs(f)?((r>0)===mirrored?'left':'right'):'back');progress=limit(1-a.motionTime/.48,0,1)}
  else if(a.evade>0){base=a.dodgeMode==='back'?'Dodge_back':((a.dir>0)===mirrored?'Dodge_left':'Dodge_right');progress=limit(1-a.evade/.38,0,1)}
- else if(a.y>.12){base='Jump_air';progress=null}
+ else if(a.y-(a.groundY||0)>.12){base='Jump_air';progress=null}
  else if(a.land>.01){base='Jump_Land';progress=limit(1-a.land/.2,0,1)}
  else if(a.crouch>.35){base=speed>1?'Crouch_Walk':'Crouch_Idle'}
  else if(speed>1){base=f< -Math.abs(r)*.9?'Walk_Backwards':Math.abs(r)>Math.abs(f)*1.15?((r>0)===mirrored?'Strafe_left':'Strafe_right'):speed>6?'Sprint':'Jog'}

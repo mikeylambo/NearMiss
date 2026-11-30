@@ -104,3 +104,6 @@ Bounded projectile mesh pool (48 inactive entries, keyed by team/throw/pass/coun
 
 ## Phase 2 — competitive personality calibration
 Neutral-score risk now influences spacing and windup choices; Wildcard varies risk smoothly and deterministically over match time. Late ties can trigger clutch, Elimination considers series pressure when live counts are tied, and the one-HP target exception no longer defeats lead protection in Elimination. All-Rounder uses recent observed release/dodge/catch transitions to adapt its profile; no direct player-input access or attribute bonuses. Calibration remains provisional until playtesting.
+
+## Phase 2 — athletic contact and spatial presentation
+Ground height is tracked independently of world elevation: standing on elevated cover is not an aerial throw, reception or airborne animation. Pass prediction respects supported receiver height. Corrected threat-arrow handedness to match the existing camera convention; original synthesized event layers now support distance attenuation and stereo direction. Procedural release arm uses a reach-limited two-segment solver toward the nominal gameplay release point. This is a visual alignment pass, not guaranteed exact contact or a full custom-rig IK solution; actual scene/audio review pending.

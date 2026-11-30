@@ -57,3 +57,5 @@ export function groundHeight(map,a){
  for(const [x,z,w,d,h] of map.cover)if(Math.abs(a.x-x)<w/2+.42&&Math.abs(a.z-z)<d/2+.42&&a.y>=h-.025)floor=Math.max(floor,h);
  return floor
 }
+
+export function heightAboveSupport(map,a){return Math.max(0,a.y-groundHeight(map,a))}

@@ -1,3 +1,5 @@
+import {releasePoint} from './body.mjs';
+import {solveReach} from './kinematics.mjs';
 import {RenderPool,projectileKey} from './performance.mjs';
 import {createVenueDisplays} from './venue-media.mjs';
 import {SURFACES,courtSurface} from './court-materials.mjs';
@@ -149,11 +151,13 @@ export function createVisuals(T,scene,arena,players,projectiles,colors,dark){
   const wake=group(root);for(const side of [-1,1])box(wake,c,side*.20,.12,-.8,.045,.045,1.45,.75);wake.visible=false;
   return {root,body,upper,head,torso,legs,knees,feet,arms,elbows,ball,ring,shadow,base,wake}
  }
+ const armTarget=new T.Vector3(),armDir=new T.Vector3(),elbowDir=new T.Vector3(),armDown=new T.Vector3(0,-1,0),armQ=new T.Quaternion(),elbowQ=new T.Quaternion(),inverseArm=new T.Quaternion();
+ function alignRelease(m,a){if(a.release<=.16)return;const j=a.shoulder===-1?0:1,arm=m.arms[j],elbow=m.elbows[j],origin=releasePoint(a);armTarget.set(origin.x,origin.y,origin.z);arm.parent.worldToLocal(armTarget);const shoulder=arm.position.toArray(),solved=solveReach(shoulder,armTarget.toArray(),[j===0?-1:1,-.5,.2]);armDir.fromArray(solved.elbow).sub(arm.position).normalize();armQ.setFromUnitVectors(armDown,armDir);inverseArm.copy(armQ).invert();elbowDir.fromArray(solved.hand).sub(armTarget.fromArray(solved.elbow)).normalize().applyQuaternion(inverseArm);elbowQ.setFromUnitVectors(armDown,elbowDir);const weight=Math.min(1,(a.release-.16)/.10);arm.quaternion.slerp(armQ,weight);elbow.quaternion.slerp(elbowQ,weight)}
  function updateAthlete(m,a,pose,time,reduced=false){
   m.root.visible=a.dead<=0&&!a.eliminated;m.root.position.set(a.x,a.y,a.z);m.root.rotation.y=a.yaw;
   m.body.rotation.set(pose.arch,pose.twist,pose.lean);m.body.position.y=pose.drop;m.upper.rotation.set(pose.upperArch||0,0,pose.upperLean||0);
   for(let j=0;j<2;j++){m.legs[j].rotation.x=pose.legs[j];m.legs[j].rotation.z=pose.hipSpread?.[j]||0;m.knees[j].rotation.x=pose.knees[j];m.feet[j].rotation.x=pose.feet?.[j]||0;m.arms[j].rotation.x=pose.arms[j];m.arms[j].rotation.z=pose.spread[j];m.elbows[j].rotation.x=pose.elbows[j]}
-  const hand=m.elbows[a.shoulder===-1?0:1];if(m.ball.parent!==hand){hand.add(m.ball);m.ball.position.set(0,-.29,.08)}m.ball.visible=a.hold;m.ball.rotation.z=time*2;m.torso.material=mat(a.flash>0?0xffffff:m.base,a.flash>0?.25:0);m.ring.position.y=-a.y+.035;m.shadow.position.y=-a.y+.016;const k=1+Math.min(1,a.y*.12);m.ring.scale.set(.48*k,.48*k,.48*k);const speed=Math.hypot(a.vx,a.vz);m.wake.visible=!reduced&&(a.evade>0||a.motionTime>0)&&speed>2;m.wake.rotation.y=Math.atan2(a.vx,a.vz)-a.yaw;m.wake.scale.z=Math.min(1.7,speed/7);
+  alignRelease(m,a);const hand=m.elbows[a.shoulder===-1?0:1];if(m.ball.parent!==hand){hand.add(m.ball);m.ball.position.set(0,-.29,.08)}m.ball.visible=a.hold;m.ball.rotation.z=time*2;m.torso.material=mat(a.flash>0?0xffffff:m.base,a.flash>0?.25:0);const height=Math.max(0,a.y-(a.groundY||0));m.ring.position.y=-height+.035;m.shadow.position.y=-height+.016;const k=1+Math.min(1,height*.12);m.ring.scale.set(.48*k,.48*k,.48*k);const speed=Math.hypot(a.vx,a.vz);m.wake.visible=!reduced&&(a.evade>0||a.motionTime>0)&&speed>2;m.wake.rotation.y=Math.atan2(a.vx,a.vz)-a.yaw;m.wake.scale.z=Math.min(1.7,speed/7);
  }
  const projectilePool=new RenderPool(48);
  function projectile(b){const key=projectileKey(b),m=projectilePool.acquire(key,()=>makeProjectile(b));m.key=key;projectiles.add(m.g);m.g.visible=true;return m}
