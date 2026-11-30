@@ -12,3 +12,18 @@ export function spectatorTarget(s,previous=null,auto=true){
  return [...live].sort((a,b)=>score(b)-score(a)||a.id-b.id)[0]
 }
 export function cycleSpectator(s,id){const live=s.actors.filter(a=>a.dead<=0&&!a.eliminated);if(!live.length)return s.player.id;return live[(live.findIndex(a=>a.id===id)+1)%live.length].id}
+
+export const ACTION_KEYS={jump:' ',catch:'f',feint:'c',back:'x',leftEvade:'q',rightEvade:'e',evade:'shift',throw:'r',spin:'v',slide:'g',dive:'b',shoulderSwitch:'t',pass:'p'};
+export const AVAILABLE_KEYS=[' ', 'shift', ...'bcefglmopqrtvxyz'.split('')];
+export function sanitizeBindings(raw){
+ const result={...ACTION_KEYS};
+ for(const [action,key] of Object.entries(raw||{})){
+  if(!Object.hasOwn(result,action)||!AVAILABLE_KEYS.includes(key)||key===result[action])continue;
+  const other=Object.keys(result).find(k=>result[k]===key),old=result[action];result[action]=key;if(other)result[other]=old
+ }
+ return result
+}
+export function rebindAction(raw,action,key){
+ const result=sanitizeBindings(raw);if(!Object.hasOwn(result,action)||!AVAILABLE_KEYS.includes(key))return result;
+ const other=Object.keys(result).find(k=>result[k]===key),old=result[action];result[action]=key;if(other&&other!==action)result[other]=old;return result
+}

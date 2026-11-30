@@ -65,3 +65,6 @@ Custom exhibition, elimination and Untouchable matches support individual per-se
 
 ## Game feel / movement and spectator foundation
 Ground acceleration, braking and reversals have distinct response rates; air movement preserves more momentum. Boundary contacts clear blocked velocity. Roof support avoids continuously retriggering the landing animation. Spectator matches run every athlete through the same AI loop and ignore player inputs. Pure camera intent and spectator selection helpers provide adaptive framing and reduced-motion behavior. Physical-device tuning pending.
+
+## Game feel 0.14
+Adaptive/steady camera modes, keyboard action rebinding with collision swaps (movement/posture fixed), optional quick tap release (ordinary minimum charge), all-AI match button with auto director/manual follow/overview, no spectator progression credit. Procedural venue signs and athletic motion streaks, landing effects, reduced motion suppresses streaks and camera kinetics. Browser and real Three scene review remain pending.
