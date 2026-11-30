@@ -4,6 +4,15 @@ import {RenderPool,projectileKey} from './performance.mjs';
 import {createVenueDisplays} from './venue-media.mjs';
 import {SURFACES,courtSurface,upgradeSurface} from './court-materials.mjs';
 // NEAR MISS / kinetic athletics. All geometry and materials are original procedural assets.
+// Per-venue atmosphere: day, sunset and snow courts sit beside the night courts so every arena reads as its own world.
+export const SKIES=[
+ {top:0x050a1c,mid:0x0e2650,horizon:0x2a6fc4,sun:0x6fd0ff,sunDir:[.2,.18,-1],glow:.5,clouds:0,fog:0x16356a},
+ {top:0x2a2866,mid:0xc4584a,horizon:0xffb56a,sun:0xffd08a,sunDir:[-.5,.06,-1],glow:1.2,clouds:12,cloud:0xffc89a,fog:0xb9684f},
+ {top:0x0a0622,mid:0x3a1668,horizon:0xc2399c,sun:0xff4fd0,sunDir:[.4,.1,-1],glow:.6,clouds:0,fog:0x3a1a5e},
+ {top:0x0d0820,mid:0x261a52,horizon:0x6a46b8,sun:0xb48cff,sunDir:[0,.3,-1],glow:.4,clouds:0,fog:0x261a4a},
+ {top:0x2f7be0,mid:0x74b8f2,horizon:0xdff2ff,sun:0xfff2c8,sunDir:[.35,.55,-1],glow:1,clouds:16,cloud:0xffffff,fog:0xa9d4f4},
+ {top:0x8ea4bd,mid:0xc3d1de,horizon:0xf0f5f9,sun:0xffffff,sunDir:[0,.4,-1],glow:.3,clouds:14,cloud:0xe9eef4,fog:0xdfe7ee}
+];
 export const COURT_LOOKS=[
  {name:'LAUNCH COURT',code:'01 / INDOOR',sky:0x131e34,fog:0x131e34,floor:0x26394c,steel:0x223447,trim:0x869bad,accent:0x80d9f0,light:0xdbeaff,ground:0x101a2b,architecture:'vault'},
  {name:'SWITCHYARD',code:'02 / INDUSTRIAL',sky:0x302d3e,fog:0x302d3e,floor:0x343a48,steel:0x34364a,trim:0x908c9c,accent:0xf5ad68,light:0xffd9bc,ground:0x181c28,architecture:'yard'},
@@ -24,6 +33,17 @@ export function createVisuals(T,scene,arena,players,projectiles,colors,dark){
   ring:new T.TorusGeometry(1,.035,6,32),capsule:new T.CapsuleGeometry(.5,1,4,10)
  };
  const materials=new Map(),temp=new T.Object3D();const courtResources=[];let structural=null,crowd=null,crowdAt=-Infinity,displays=null,fillLights=[],overhead=[],venueFog=null;
+ function buildSky(k){
+  const sp=SKIES[k]||SKIES[0],c=v=>new T.Color(v),dir=new T.Vector3(...sp.sunDir).normalize();
+  const mt=new T.ShaderMaterial({side:T.BackSide,depthWrite:false,fog:false,uniforms:{top:{value:c(sp.top)},mid:{value:c(sp.mid)},hor:{value:c(sp.horizon)},sun:{value:c(sp.sun)},dir:{value:dir},glow:{value:sp.glow}},
+   vertexShader:'varying vec3 v;void main(){v=normalize(position);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+   fragmentShader:'varying vec3 v;uniform vec3 top,mid,hor,sun,dir;uniform float glow;void main(){float h=clamp(v.y,0.,1.);vec3 col=mix(hor,mid,smoothstep(0.,.28,h));col=mix(col,top,smoothstep(.22,.9,h));float d=max(dot(normalize(v),dir),0.);col+=sun*(pow(d,600.)*1.4+pow(d,28.)*.16*glow);gl_FragColor=vec4(col,1.);}'});
+  const geometry=new T.SphereGeometry(125,32,16),dome=new T.Mesh(geometry,mt);dome.userData.sky=true;dome.renderOrder=-10;dome.frustumCulled=false;arena.add(dome);courtResources.push({dispose(){geometry.dispose();mt.dispose()}});
+  if(sp.clouds){const cm=new T.MeshBasicMaterial({color:sp.cloud,transparent:true,opacity:.92,fog:false,depthWrite:false}),cg=new T.SphereGeometry(1,10,6);courtResources.push({dispose(){cm.dispose();cg.dispose()}});
+   let seed=k*977+13;const rnd=()=>{seed=(seed*16807)%2147483647;return seed/2147483647};
+   for(let i=0;i<sp.clouds;i++){const a=rnd()*Math.PI*2,e=.04+rnd()*.2,r=112,g=new T.Group();g.position.set(Math.cos(a)*Math.cos(e)*r,Math.sin(e)*r,Math.sin(a)*Math.cos(e)*r);g.lookAt(0,0,0);
+    const n=3+Math.floor(rnd()*3);for(let j=0;j<n;j++){const m=new T.Mesh(cg,cm);m.scale.set(9+rnd()*8,3.4+rnd()*2.4,3+rnd()*2);m.position.set((j-n/2)*8*rnd()+j*3,rnd()*2,0);g.add(m)}arena.add(g)}}
+ }
  function surface(type,color,rx,ry,params){const r=courtSurface(T,type,color,rx,ry,params);courtResources.push(r);try{upgradeSurface(T,r.material,type,rx,ry)}catch{}return r.material}
  function surfaceMesh(geometry,material,x,y,z,rx=0){const o=new T.Mesh(geometry,material);o.position.set(x,y,z);o.rotation.x=rx;o.userData.surfaceGeometry=true;arena.add(o);return o}
  const netMaterial=new T.LineBasicMaterial({color:0x91bacb,transparent:true,opacity:.22,depthWrite:false});
@@ -45,7 +65,7 @@ export function createVisuals(T,scene,arena,players,projectiles,colors,dark){
  }
  function clearCourt(){displays?.dispose();displays=null;fillLights=[];overhead=[];venueFog=null;for(const o of arena.children){if(o.isInstancedMesh)o.dispose();if(o.userData?.courtNet||o.userData?.surfaceGeometry)o.geometry.dispose();if(o.userData?.sign){o.geometry.dispose();o.material.map.dispose();o.material.dispose()}}arena.clear();crowd=null;crowdAt=-Infinity;for(const r of courtResources.splice(0))r.dispose();structural=null}
  function makeCourt(map,index,mediaConfig={}){
-  clearCourt();const l=COURT_LOOKS[index]||COURT_LOOKS[0],spec=SURFACES[index]||SURFACES[0];structural={color:l.steel,material:surface(spec.structure,l.steel,2,2,{roughness:spec.structure==='glass'?.34:.72,metalness:spec.structure==='glass'?.35:.22,bump:.014})};scene.background=new T.Color(l.sky);scene.fog=venueFog=new T.Fog(l.fog,40,115);
+  clearCourt();const l=COURT_LOOKS[index]||COURT_LOOKS[0],spec=SURFACES[index]||SURFACES[0];structural={color:l.steel,material:surface(spec.structure,l.steel,2,2,{roughness:spec.structure==='glass'?.34:.72,metalness:spec.structure==='glass'?.35:.22,bump:.014})};scene.background=new T.Color((SKIES[index]||SKIES[0]).horizon);buildSky(index);scene.fog=venueFog=new T.Fog((SKIES[index]||SKIES[0]).fog,40,125);
   const items=[],B=(c,x,y,z,w,h,d,em=0,rx=0,ry=0,rz=0)=>items.push(['box',c,x,y,z,w,h,d,em,rx,ry,rz]);
   const R=(c,x,y,z,r,em=0)=>items.push(['ring',c,x,y,z,r,r,r,em,-Math.PI/2,0,0]);
   B(l.ground,0,-.65,0,map.w*2+22,.6,map.d*2+24);
