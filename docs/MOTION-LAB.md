@@ -59,3 +59,6 @@ The pass control calls for the ball when empty-handed. Calls are temporary, rate
 
 ## Coordinated team tactics 0.13
 Off-ball routing now seeks passing lanes, actual incoming ball interception points, screens for vulnerable teammates, wide/compact formations, overload angles under score pressure and relocation after a pass. A give-and-go is credited only when a recent sender moved at least two units and physically receives a return before natural reload. Airborne passes estimate vertical motion using existing gravity; no homing or guaranteed reception. Catch-to-pass releases are recorded as relays. AI may choose a counter relay instead of a counterthrow, with standard passing restrictions. New stats are action counts, not bonus points. No runtime visual review.
+
+## Custom teams / 0.13
+Custom exhibition, elimination and Untouchable matches support individual per-seat profile and temperament overrides for both teams, including online room validation. Settings persist locally; seat selections override global defaults, but Circuit, Survival and practice ignore custom lineups. Adaptive, wide and compact spacing options control off-ball routing. Human attributes are unchanged. Match report counts completed return passes, aerial receptions and catch relays. Browser interaction coverage added but not run.

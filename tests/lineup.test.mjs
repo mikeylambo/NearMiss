@@ -1,0 +1,10 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {sanitizeLineup,CIRCUIT} from '../src/modes.mjs';
+import {createMatch,step,STEP} from '../src/sim.mjs';
+import {cleanOptions,createRoom,addMember,startRoom} from '../server/rooms.mjs';
+test('individual seat overrides coexist with global defaults',()=>{const lineup=[[{profile:1,temperament:'ace'}],[{profile:4,temperament:'madman'},{profile:2,temperament:'wildcard'}]],s=createMatch({size:2,rival:0,temperament:'steady',lineup,formation:'wide'});assert.equal(s.actors[0].ai.profile,1);assert.equal(s.actors[0].ai.mind.temperament,'ace');assert.equal(s.actors[2].ai.profile,4);assert.equal(s.actors[3].ai.mind.temperament,'wildcard');assert.equal(s.actors[1].ai.mind.temperament,'steady');assert.equal(s.formation,'wide')});
+test('lineup validates types, values and dimensions',()=>{const l=sanitizeLineup([[{profile:99,temperament:'bogus'},null],{profile:1}]);assert.equal(l.length,2);assert.equal(l[0].length,4);assert.equal(l[0][0].profile,-1);assert.equal(l[0][0].temperament,'');assert.equal(l[1][0].profile,-1)});
+test('circuit and survival ignore custom roster',()=>{const lineup=[[{profile:3,temperament:'coward'}],[{profile:4,temperament:'coward'}]];const s=createMatch({gameMode:'circuit',stage:0,lineup});assert.equal(s.actors[1].ai.profile,0);assert.equal(s.actors[1].ai.mind.temperament,CIRCUIT[0].temperament);const v=createMatch({gameMode:'survival',lineup});assert.equal(v.actors[0].ai.profile,0)});
+test('server preserves valid per-seat configuration',()=>{const r=createRoom('ABCDEF',{size:2,lineup:[[],[{profile:5,temperament:'ace'}]],formation:'compact'});addMember(r,'a');addMember(r,'b');assert(startRoom(r,'a'));assert.equal(r.state.actors[2].ai.profile,5);assert.equal(r.state.actors[2].ai.mind.temperament,'ace');assert.equal(r.state.formation,'compact')});
+test('custom profile and mind survive respawn',()=>{const s=createMatch({size:2,lineup:[[],[{profile:5,temperament:'ace'}]]}),a=s.actors[2],mind=a.ai.mind;a.dead=STEP/2;step(s);assert.equal(a.ai.profile,5);assert.equal(a.ai.mind,mind)});
