@@ -26,11 +26,3 @@ button:focus-visible,select:focus-visible,input:focus-visible,summary:focus-visi
    radar to its caption height and clipped it at the bottom of the screen. Keep these in normal flow. */
 #radarCanvas,#courtPreviewPanel canvas{position:static;inset:auto;width:100%;height:auto;display:block}
 #courtPreviewPanel canvas{width:min(48%,220px)}
-
-/* Style direction (shared with Crush the Carrier): streetwear x athletic-ad. Condensed display type, ink backgrounds, gold + team accents, angled cuts. */
-:root{--ink:#0b0a10;--ink2:#16141f;--paper:#f4efe6;--gold:#ffc933;--display:"Anton",Impact,"Arial Narrow",sans-serif;--ui2:"Barlow Condensed","Arial Narrow",system-ui,sans-serif}
-#clock,#blue,#red,#hp,#courtName{font-family:var(--display);letter-spacing:.03em}
-#clock{color:var(--paper)}
-#hp{color:var(--gold)}
-.bottom{background:linear-gradient(90deg,rgba(11,10,16,.92),rgba(22,20,31,.78))!important;border-color:rgba(255,201,51,.45)!important;clip-path:polygon(0 0,100% 0,100% 100%,3% 100%,0 88%)}
-#focuslabel,#style,#ball,#postureReadout{font-family:var(--ui2);font-weight:800}
