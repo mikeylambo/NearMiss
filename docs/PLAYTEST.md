@@ -68,3 +68,5 @@ Run npm install, npm run build, npm start; browse localhost:8080 or LAN IP from 
 
 ## 0.9 polish pass
 Persistent volume, sensitivity, vertical inversion, FOV, rendering pixel-density presets, FPS display, supported controller/device haptics, pause settings, optional five-step Reflex Lab objective guide, and structured results. Fixed camera obstruction shortening (previously lerped the offset to itself), protected-spawn aim assist, red-side round announcement, bounded online events, reconnect exhaustion, actor transform smoothing (not prediction). Real socket test and browser settings/lab test added; require dependencies and runtime to execute. Check phone safe areas, touch target overlap, audio levels, input latency and actual visual quality before release. No public server deployed.
+
+Follow-up polish: keyboard K skips Reflex Lab objectives even with pointer lock; improved touch scrolling in setup, lost-capture charge cancel, true frame-interval FPS indicator, low-health and reload feedback. Reload bar is approximate across throw types. Device test still required.
