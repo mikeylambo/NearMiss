@@ -48,7 +48,7 @@ export function selectTarget(s,a){
 export function tacticalGoal(s,a,t,profile){
  const d=dist(a,t)||1,dx=(t.x-a.x)/d,dz=(t.z-a.z)/d;
  const range=profile.range+(a.hold?0:2.5),offset=clamp(d-range,-5,7);
- const flank=(a.id%2?1:-1)*profile.strafe*3.2;
+ const coord=teamCoordination(s,a,t),flank=(coord.flank|| (a.id%2?1:-1))*profile.strafe*(coord.flank?4.8:3.2);
  let g={x:a.x+dx*offset+dz*flank,z:a.z+dz*offset-dx*flank};
  if(a.ai.seekPad&&a.y<.12){const pads=s.map.pads.map(([x,z])=>({x,z})).sort((p,q)=>dist(a,p)-dist(a,q));if(pads[0]&&dist(a,pads[0])<10)g=pads[0]}
  // Separate teammates without altering the projectile rules.
@@ -81,4 +81,37 @@ export function defenseChoices(profile,threat,a,roll=.5){
  offer('evade',.48,{dir,mode:high?'back':'side'});
  // Small deterministic personality variation; preserve fallback order if a move is illegal.
  return choices.map((c,i)=>({...c,rank:c.weight*(.83+.34*((roll+i*.381966)%1))})).sort((a,b)=>b.rank-a.rank)
+}
+
+// Observations are sampled only at tactical cadence and only with line of sight.
+export function observeOpponent(old,t,now){
+ const dt=old?now-old.time:0,continuous=dt>0&&dt<.8;
+ const evade=!!(t.evade>0||t.motionTime>0),low=t.crouch>.55,catching=t.catch>0||t.catchPose>0;
+ const decay=old?Math.exp(-Math.max(0,dt)/12):0;
+ const count=(k,flag,prior)=>Math.min(8,(old?.[k]||0)*decay+(flag&&!prior?1:0));
+ return {id:t.id,time:now,x:t.x,y:t.y,z:t.z,vx:t.vx,vz:t.vz,
+ ax:continuous?clamp((t.vx-old.vx)/dt,-10,10):0,az:continuous?clamp((t.vz-old.vz)/dt,-10,10):0,
+ evade,low,catching,recover:Math.max(t.dodgeLock||0,t.motionLock||0),hold:t.hold,
+ dodges:count('dodges',evade,old?.evade),crouches:count('crouches',low,old?.low),catches:count('catches',catching,old?.catching)}
+}
+export function predictedAim(map,a,obs,now,speed,difficulty=1){
+ const age=clamp(now-obs.time,0,.35),flight=clamp(dist(a,obs)/Math.max(10,speed),.08,.85);
+ const lead=flight*[.35,.65,.85][difficulty]+age,acc=[0,.12,.25][difficulty];
+ return {x:clamp(obs.x+obs.vx*lead+obs.ax*lead*lead*acc,-map.w+.5,map.w-.5),z:clamp(obs.z+obs.vz*lead+obs.az*lead*lead*acc,-map.d+.5,map.d-.5),y:Math.max(0,obs.y-(obs.low?.36:0)),vx:0,vz:0}
+}
+export function offensiveKind(profile,obs,roll=.5){
+ if(obs){
+  // Change selection based on repeated, visible defensive actions, not input.
+  if(obs.crouches>=1.6||obs.low)return roll<.78?2:0;
+  if(obs.catches>=1.6)return roll<.65?1:4;
+  if(obs.dodges>=1.6)return roll<.55?2:3;
+ }
+ return profile.throws[Math.min(profile.throws.length-1,Math.floor(roll*profile.throws.length))]
+}
+export function teamAngle(a,b,t){const x=a.x-t.x,z=a.z-t.z,u=b.x-t.x,v=b.z-t.z;return Math.acos(clamp((x*u+z*v)/(Math.hypot(x,z)*Math.hypot(u,v)||1),-1,1))}
+export function teamCoordination(s,a,t){
+ const peers=s.actors.filter(b=>b!==a&&b.team===a.team&&b.dead<=0&&!b.eliminated&&b.spawn<=0);
+ const same=peers.filter(b=>b.ai.planned?.target===t.id);
+ const aligned=same.filter(b=>teamAngle(a,b,t)<.60);
+ return {delay:aligned.length>0,crossfire:same.some(b=>teamAngle(a,b,t)>=.60),flank:peers.length?(peers.filter(b=>b.id<a.id).length%2?1:-1):0}
 }

@@ -1,5 +1,5 @@
 // NEAR MISS: renderer-independent 120 Hz simulation.
-import {PROFILES,AI_LEVELS,routeWaypoint,selectTarget,tacticalGoal,adaptiveProfile,defenseChoices,routeClear} from './ai.mjs';
+import {PROFILES,AI_LEVELS,routeWaypoint,selectTarget,tacticalGoal,adaptiveProfile,defenseChoices,routeClear,observeOpponent,predictedAim,offensiveKind,teamCoordination} from './ai.mjs';
 export {PROFILES} from './ai.mjs';
 import {modeConfig} from './modes.mjs';
 import {bodyPose,updateBody,bodySpeed,bodySegments,releasePoint,pointSegmentDistance,MOTION,motionVector} from './body.mjs';
@@ -23,11 +23,11 @@ const len=(x,z)=>Math.hypot(x,z);
 const norm=(x,z)=>{const d=len(x,z)||1;return [x/d,z/d]};
 const angle=(x)=>Math.atan2(Math.sin(x),Math.cos(x));
 function random(s){s.seed=(Math.imul(s.seed,1664525)+1013904223)>>>0;return s.seed/4294967296}
-function actor(s,team,i,n){return {id:team*n+i,team,x:(i-(n-1)/2)*4,z:(team?1:-1)*(s.map.d-5),y:0,vx:0,vy:0,vz:0,yaw:team?Math.PI:0,hp:3,hold:true,reload:0,cd:.6+i*.25,evade:0,catch:0,dead:0,eliminated:false,flash:0,phase:i*2+team,spawn:0,dir:1,dodgeMode:'side',dodgeLock:0,release:0,feint:0,feintLock:0,airDodge:false,chargePose:0,catchPose:0,land:0,stamina:1,lean:0,bend:0,crouch:0,shoulder:1,motion:'',motionTime:0,motionLock:0,ai:{profile:team===1&&s.rival>=0?s.rival:(i+team*2)%PROFILES.length,think:0,react:0,threatId:null,planned:null,windup:0,target:-1,waypoint:null,seekPad:false,action:'POSITION',caught:false,trickLock:0,focusCounter:0,posture:null,postureTime:0,defenseLabel:'',observed:{}}}}
+function actor(s,team,i,n){return {id:team*n+i,team,x:(i-(n-1)/2)*4,z:(team?1:-1)*(s.map.d-5),y:0,vx:0,vy:0,vz:0,yaw:team?Math.PI:0,hp:3,hold:true,reload:0,cd:.6+i*.25,evade:0,catch:0,dead:0,eliminated:false,flash:0,phase:i*2+team,spawn:0,dir:1,dodgeMode:'side',dodgeLock:0,release:0,feint:0,feintLock:0,airDodge:false,chargePose:0,catchPose:0,land:0,stamina:1,lean:0,bend:0,crouch:0,shoulder:1,motion:'',motionTime:0,motionLock:0,ai:{profile:team===1&&s.rival>=0?s.rival:(i+team*2)%PROFILES.length,think:0,react:0,threatId:null,planned:null,windup:0,target:-1,waypoint:null,seekPad:false,action:'POSITION',caught:false,trickLock:0,focusCounter:0,posture:null,postureTime:0,defenseLabel:'',observed:{},opponents:{},bait:null,fake:null,teamWait:0}}}
 export function createMatch(options={}){
  let {map=0,size=3,difficulty=1,seed=13,target=12,duration=180,drill=false,rival=-1,gameMode,stage}=modeConfig(options);
  map=Number.isInteger(map)&&MAPS[map]?map:0;difficulty=Number.isInteger(difficulty)?clamp(difficulty,0,2):1;
- const s={map:MAPS[map],mapIndex:map,gameMode,stage,round:1,roundLimit:duration,roundBreak:0,winner:null,elimination:gameMode==='elimination'||gameMode==='survival',rival:Number.isInteger(rival)&&rival>=0&&rival<PROFILES.length?rival:-1,drill:!!drill,drillTimer:1.8,drillCount:0,drillPattern:'mixed',size:clamp(Math.round(size),1,4),difficulty:clamp(difficulty,0,2),seed:seed>>>0,score:[0,0],clock:duration,target,focus:1,slow:0,time:0,actors:[],balls:[],nextBall:1,events:[],stats:{throws:0,hits:0,dodges:0,catches:0,style:0,feints:0,counters:0,airDodges:0,perfect:0,bankHits:0,airHits:0,perfectReleases:0,manualDodges:0,slides:0,dives:0,shoulderSwaps:0},aiStats:{throws:0,evades:0,catches:0,feints:0,jumps:0,trickShots:0,postures:0,slides:0,dives:0,nearMisses:0,manualDodges:0,counterThrows:0},ended:false};
+ const s={map:MAPS[map],mapIndex:map,gameMode,stage,round:1,roundLimit:duration,roundBreak:0,winner:null,elimination:gameMode==='elimination'||gameMode==='survival',rival:Number.isInteger(rival)&&rival>=0&&rival<PROFILES.length?rival:-1,drill:!!drill,drillTimer:1.8,drillCount:0,drillPattern:'mixed',size:clamp(Math.round(size),1,4),difficulty:clamp(difficulty,0,2),seed:seed>>>0,score:[0,0],clock:duration,target,focus:1,slow:0,time:0,actors:[],balls:[],nextBall:1,events:[],stats:{throws:0,hits:0,dodges:0,catches:0,style:0,feints:0,counters:0,airDodges:0,perfect:0,bankHits:0,airHits:0,perfectReleases:0,manualDodges:0,slides:0,dives:0,shoulderSwaps:0},aiStats:{throws:0,evades:0,catches:0,feints:0,jumps:0,trickShots:0,postures:0,slides:0,dives:0,nearMisses:0,manualDodges:0,counterThrows:0,baits:0,baitPunishes:0,athleticThrows:0,predictedThrows:0,teamStaggers:0,crossfireThrows:0,adaptedThrows:0},ended:false};
  if(gameMode==='survival'){s.score=Array(6).fill(0);for(let i=0;i<6;i++)s.actors.push(spawnActor(s,i))}else{for(let t=0;t<2;t++)for(let i=0;i<s.size;i++)s.actors.push(spawnActor(s,t*s.size+i))}
  s.player=s.actors[gameMode==='survival'?0:Math.floor(s.size/2)];s.player.cd=0;if(s.drill){s.player.x=0;s.player.z=-3;s.actors.find(a=>a.team===1).z=s.map.d-3}return s
 }
@@ -92,7 +92,7 @@ export function throwBall(s,a,kind=0,target=null,pitch=0,charge=1,spinDir=1,prec
  const b=launchState(s,a,kind,target,pitch,charge,spinDir,precision),spec=THROW_SPECS[b.kind];
  s.balls.push({...b,id:s.nextBall++});
  a.release=.28;a.chargePose=0;a.hold=false;a.reload=human(s,a)?spec.reload:2.2+random(s)*1.1;a.cd=.32;
- if(!human(s,a)){s.aiStats.throws++;if(a.ai.focusCounter>0||a.ai.caught)s.aiStats.counterThrows++;a.ai.caught=false;a.ai.focusCounter=0;if(b.kind===1||b.kind===4)s.aiStats.trickShots++}
+ if(!human(s,a)){s.aiStats.throws++;if(a.motionTime>0||a.y>.25||bodyPose(a).amount>.15)s.aiStats.athleticThrows++;if(a.ai.focusCounter>0||a.ai.caught)s.aiStats.counterThrows++;a.ai.caught=false;a.ai.focusCounter=0;if(b.kind===1||b.kind===4)s.aiStats.trickShots++}
  if(human(s,a)){const st=statsFor(s,a);st.throws++;if(b.counter)st.counters++;if(precision)st.perfectReleases++;personal(s,a,'throw',{focus:b.counter,air:b.air,spike:b.spike,precision})}return true
 }
 export function evade(s,a=s.player,dir=1,mode='side'){
@@ -107,10 +107,11 @@ export function feint(s,a=s.player){
  if(s.ended||!active(a)||!a.hold||a.feintLock>0||a.cd>0)return false;
  a.feint=.25;a.feintLock=1.2;a.chargePose=0;
  if(human(s,a)){statsFor(s,a).feints++;personal(s,a,'feint')}else s.aiStats.feints++;
- // Skilled bots occasionally react to a plausible fake within their field of view.
- for(const b of s.actors){if(human(s,b)||b.team===a.team||!active(b))continue;
+ // A fake is a visible stimulus, not a command to dodge. Resolve after reaction delay.
+ for(const b of s.actors){if(human(s,b)||b.team===a.team||!active(b)||b.ai.fake)continue;
  const d=len(a.x-b.x,a.z-b.z),f=(a.x-b.x)*Math.sin(b.yaw)+(a.z-b.z)*Math.cos(b.yaw);
- if(d<16&&f>d*.65&&random(s)<[.65,.46,.25][s.difficulty])evade(s,b,random(s)<.5?-1:1)}
+ if(d<16&&f>d*.65&&clearSight(s,b,a)&&random(s)<[.65,.46,.25][s.difficulty])b.ai.fake={source:a.id,delay:AI_LEVELS[s.difficulty].reaction,dir:random(s)<.5?-1:1}}
+
  return true
 }
 export function jump(s,a=s.player){if(!s.ended&&active(a)&&a.motionTime<=0&&(a.y<.03||s.map.cover.some(([x,z,w,d,h])=>Math.abs(a.y-h)<.03&&Math.abs(a.x-x)<w/2+.42&&Math.abs(a.z-z)<d/2+.42))&&a.vy<=0){a.vy=nearPad(s,a)?12:7.7;if(!human(s,a))s.aiStats.jumps++;return true}return false}
@@ -154,8 +155,8 @@ export function planTrickShot(s,a,t,kind){
 }
 function bot(s,a,dt){
  if(!active(a)){move(s,a,dt,0,0);return}
- const brain=a.ai,profile=adaptiveProfile(PROFILES[brain.profile],!s.online&&a.team!==s.player.team?s.stats:{throws:0,dodges:0,catches:0}),level=AI_LEVELS[s.difficulty];
- brain.think-=dt;brain.focusCounter=Math.max(0,brain.focusCounter-dt);brain.trickLock=Math.max(0,brain.trickLock-dt);brain.react=Math.max(0,brain.react-dt);brain.postureTime=Math.max(0,brain.postureTime-dt);if(!brain.postureTime){brain.posture=null;brain.defenseLabel=''}updateBody(a,brain.posture||{},dt);
+ const brain=a.ai,profile=PROFILES[brain.profile],level=AI_LEVELS[s.difficulty];
+ brain.think-=dt;brain.focusCounter=Math.max(0,brain.focusCounter-dt);brain.trickLock=Math.max(0,brain.trickLock-dt);brain.react=Math.max(0,brain.react-dt);brain.postureTime=Math.max(0,brain.postureTime-dt);if(!brain.postureTime){brain.posture=null;brain.defenseLabel=''}updateBody(a,brain.posture||{},dt);brain.teamWait=Math.max(0,brain.teamWait-dt);if(brain.fake){brain.fake.delay-=dt;if(brain.fake.delay<=0){const fake=brain.fake;brain.fake=null;const source=s.actors.find(b=>b.id===fake.source&&active(b));if(source&&clearSight(s,a,source)&&evade(s,a,fake.dir)){brain.planned=null;brain.windup=0;a.chargePose=0;brain.action='BIT ON FAKE'}}}
  const incoming=threatInfo(s,a,true);
  // Remember individual projectile decisions until the projectile expires, even if threats alternate.
  const liveIds=new Set(s.balls.map(b=>b.id));for(const id of Object.keys(brain.observed))if(!liveIds.has(Number(id)))delete brain.observed[id];
@@ -191,17 +192,24 @@ function bot(s,a,dt){
   brain.think=level.think+random(s)*.05;t=selectTarget(s,a);brain.target=t?.id??-1;
   if(!t){move(s,a,dt,0,0);return}
   const d=len(t.x-a.x,t.z-a.z),visible=clearSight(s,a,t);
+  if(visible)brain.opponents[t.id]=observeOpponent(brain.opponents[t.id],t,s.time);
+  const obs=brain.opponents[t.id],coord=teamCoordination(s,a,t);
+  if(brain.bait&&(brain.bait.target!==t.id||s.time>brain.bait.until||!a.hold))brain.bait=null;
+  if(brain.bait&&visible&&obs?.evade&&obs.time>brain.bait.started)brain.bait.triggered=true;
   if(!brain.planned&&!a.evade){
    if((brain.caught||brain.focusCounter>0)&&a.hold&&a.cd<=0&&visible&&random(s)<profile.counter){brain.planned={kind:0,target:t.id};brain.windup=Math.max(.14,level.windup*.55);brain.action='COUNTER'}
    else if(a.hold&&a.cd<=0&&a.feint<=0&&d<29){
-    if(visible&&d<14&&a.feintLock<=0&&random(s)<profile.feint*.16&&feint(s,a)){brain.action='FEINT'}
-    else{
-     const kind=profile.throws[Math.floor(random(s)*profile.throws.length)];
+    if(brain.bait&&brain.bait.triggered&&visible){brain.planned={kind:obs.low?2:0,target:t.id,bait:true};brain.windup=Math.max(.15,level.windup*.65);brain.bait=null;brain.action='BAIT PUNISH'}
+    else if(brain.bait){brain.action='WATCH REACTION'}
+    else if(visible&&d<14&&!obs?.evade&&a.feintLock<=0&&random(s)<profile.feint*(obs?.dodges>=1.6?.65:.32)&&feint(s,a)){brain.bait={target:t.id,started:s.time,until:s.time+.85,triggered:false};s.aiStats.baits++;brain.action='BAIT'}
+    else if(coord.delay&&brain.teamWait<=0&&s.difficulty>0){brain.teamWait=.28;s.aiStats.teamStaggers++;brain.action='SUPPORT'}
+    else if(!coord.delay||brain.teamWait<=.12){
+     const kind=offensiveKind(profile,visible?obs:null,random(s));
      let trick=null;if((kind===1||kind===4)&&s.difficulty>0&&d<24&&brain.trickLock<=0){brain.trickLock=1.5;trick=planTrickShot(s,a,t,kind)}
-     if(trick||visible||kind===3){brain.planned=trick?{...trick,target:t.id}:{kind:kind===1||kind===4?0:kind,target:t.id};brain.windup=level.windup;brain.action=trick?'TRICK SHOT':'WINDUP'}
+     if(trick||visible||kind===3){brain.planned=trick?{...trick,target:t.id}:{kind:kind===1||kind===4?0:kind,target:t.id};brain.windup=level.windup;brain.planned.adapted=!!(visible&&obs&&(obs.low||obs.crouches>=1.6||obs.catches>=1.6||obs.dodges>=1.6));brain.action=trick?'TRICK SHOT':'WINDUP'}
     }
    }
-   if(!brain.planned&&a.evade<=0){brain.seekPad=profile.pad>.5&&random(s)<profile.pad*.55;brain.action=brain.seekPad?'PAD ROUTE':a.hold?'POSITION':'RECOVER'}
+   if(!brain.planned&&!brain.bait&&a.evade<=0&&brain.teamWait<=0){brain.seekPad=profile.pad>.5&&random(s)<profile.pad*.55;brain.action=brain.seekPad?'PAD ROUTE':a.hold?'POSITION':'RECOVER'}
   }
   if(!brain.planned){if(nearPad(s,a)&&a.y<.03&&profile.pad>.5&&random(s)<.4)jump(s,a);brain.waypoint=routeWaypoint(s.map,a,tacticalGoal(s,a,t,profile))}
  }
@@ -213,11 +221,22 @@ function bot(s,a,dt){
    if(!brain.postureTime)a.yaw=plan.yaw??Math.atan2(op.x-a.x,op.z-a.z);
    if(brain.windup<=0){
     const error=level.aimError,spreadX=(random(s)-.5)*error,spreadZ=(random(s)-.5)*error;
-    if(plan.yaw!==undefined){a.yaw+=spreadX*.045;throwBall(s,a,plan.kind,null,plan.pitch,.95,plan.spinDir)}
-    else if(clearSight(s,a,op)||plan.kind===3)throwBall(s,a,plan.kind,{...op,x:op.x+spreadX,z:op.z+spreadZ},0,.88+random(s)*.12);
+    let fired=false;
+    if(plan.yaw!==undefined){a.yaw+=spreadX*.045;fired=throwBall(s,a,plan.kind,null,plan.pitch,.95,plan.spinDir)}
+    else if(clearSight(s,a,op)){
+     const seen=brain.opponents[op.id],charge=.88+random(s)*.12;
+     const target=seen&&s.time-seen.time<.5?predictedAim(s.map,a,seen,s.time,THROW_SPECS[plan.kind].speed*charge,s.difficulty):{x:op.x,y:op.y,z:op.z,vx:0,vz:0};
+     target.x+=spreadX;target.z+=spreadZ;
+     const spike=plan.kind===0&&a.y>1.1&&profile.pad>.7&&len(a.x-op.x,a.z-op.z)<7;
+     fired=throwBall(s,a,plan.kind,target,spike?-.28:0,charge);
+     if(fired&&seen)s.aiStats.predictedThrows++
+    }
+    if(fired){if(plan.bait)s.aiStats.baitPunishes++;if(plan.adapted)s.aiStats.adaptedThrows++;if(teamCoordination(s,a,op).crossfire)s.aiStats.crossfireThrows++}
     brain.planned=null;a.chargePose=0;a.cd=Math.max(a.cd,.4+random(s)*.45);brain.action='RECOVER'
    }
-   move(s,a,dt,0,0);return
+   const mobile=profile.strafe>.55&&!brain.postureTime&&plan.yaw===undefined&&a.y<.1&&a.motionTime<=0;
+   const gx=mobile?Math.cos(a.yaw)*(a.id%2?1:-1)*.5:0,gz=mobile?-Math.sin(a.yaw)*(a.id%2?1:-1)*.5:0;
+   const safe=mobile&&routeClear(s.map,a,{x:a.x+gx,z:a.z+gz},.5);move(s,a,dt,safe?gx:0,safe?gz:0);return
   }
  }
  if(!brain.postureTime)a.yaw=Math.atan2(t.x-a.x,t.z-a.z);const g=brain.waypoint||a,dx=g.x-a.x,dz=g.z-a.z,d=Math.hypot(dx,dz);
