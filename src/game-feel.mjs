@@ -1,9 +1,27 @@
 const feelClamp=(v,a,b)=>Math.max(a,Math.min(b,v));
-export function cameraIntent(a,focus,reduced=false,mode='adaptive'){
+// Camera modes. "wide" follows the Rocket League idea of a higher, farther chase camera with a wider field of view,
+// so the athlete sits low in frame and the court stays readable. "steady" removes dynamic motion; "adaptive" is the
+// original close shoulder camera.
+export const CAMERA_MODES=['wide','adaptive','steady'];
+export function cameraIntent(a,focus,reduced=false,mode='wide'){
  const speed=Math.hypot(a.vx||0,a.vz||0),motion=a.motionTime>0?a.motion:'';
- const kinetic=reduced||mode==='steady'?0:feelClamp(speed/9,0,1);
- const cinematic=reduced||mode==='steady'?0:feelClamp(focus*2,0,1);
- return {distance:5.7+kinetic*.5+cinematic*.55,height:3.0-(motion==='slide'?.25:motion==='dive'?.18:0)*(reduced?0:1),shoulder:(.85+cinematic*.52)*(a.shoulder===-1?-1:1),fovDelta:kinetic*4-cinematic*8,roll:cinematic*.035*(a.dir||1)}
+ const still=reduced||mode==='steady';
+ const kinetic=still?0:feelClamp(speed/9,0,1);
+ const cinematic=still?0:feelClamp(focus*2,0,1);
+ const wide=mode==='wide';
+ return {distance:(wide?6.7:5.7)+kinetic*.5+cinematic*.55,height:(wide?3.55:3.0)-(motion==='slide'?.25:motion==='dive'?.18:0)*(reduced?0:1),shoulder:((wide?.7:.85)+cinematic*.52)*(a.shoulder===-1?-1:1),fovDelta:(wide?7:0)+kinetic*4-cinematic*8,roll:cinematic*.035*(a.dir||1),lookLift:wide?.75:0}
+}
+// Target camera: ease yaw toward the nearest live opponent without taking aim away from the player.
+export function nearestOpponent(s,a){
+ let best=null,bd=Infinity;
+ for(const o of s.actors){if(o.team===a.team||o.eliminated||o.dead>0)continue;const d=Math.hypot(o.x-a.x,o.z-a.z);if(d<bd){bd=d;best=o}}
+ return best
+}
+export function targetCamYaw(yaw,a,target,dt,rate=3.2){
+ if(!target)return yaw;
+ const want=Math.atan2(target.x-a.x,target.z-a.z);let diff=want-yaw;
+ while(diff>Math.PI)diff-=Math.PI*2;while(diff<-Math.PI)diff+=Math.PI*2;
+ return yaw+diff*(1-Math.exp(-Math.max(0,dt)*rate))
 }
 export function spectatorTarget(s,previous=null,auto=true){
  const live=s.actors.filter(a=>a.dead<=0&&!a.eliminated);if(!live.length)return s.player;
@@ -13,7 +31,7 @@ export function spectatorTarget(s,previous=null,auto=true){
 }
 export function cycleSpectator(s,id){const live=s.actors.filter(a=>a.dead<=0&&!a.eliminated);if(!live.length)return s.player.id;return live[(live.findIndex(a=>a.id===id)+1)%live.length].id}
 
-export const ACTION_KEYS={jump:' ',catch:'f',feint:'c',back:'x',leftEvade:'q',rightEvade:'e',evade:'shift',throw:'r',spin:'v',slide:'g',dive:'b',shoulderSwitch:'t',pass:'p'};
+export const ACTION_KEYS={jump:' ',catch:'f',feint:'c',back:'x',leftEvade:'q',rightEvade:'e',evade:'shift',throw:'r',spin:'v',slide:'g',dive:'b',shoulderSwitch:'t',pass:'p',targetCam:'z'};
 export const AVAILABLE_KEYS=[' ', 'shift', ...'bcefgmopqrtvxyz'.split('')];
 export function sanitizeBindings(raw){
  const result={...ACTION_KEYS};

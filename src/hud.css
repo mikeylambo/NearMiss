@@ -1,0 +1,28 @@
+/* HUD / UX pass.
+   Layout follows the Rocket League idea: scoreboard top-center, the player's resource card in a bottom corner,
+   everything else small and out of the way so the centre of the screen shows the court, not interface.
+   Touch layouts keep the earlier rules; these overrides apply to mouse and controller play. */
+button:focus-visible,select:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid #59e4ff;outline-offset:2px}
+.panel .buttons{position:sticky;bottom:-1px;z-index:2;padding:12px 0 2px;background:linear-gradient(180deg,#0d182600,#0d1826 38%)}
+#padPrompt{margin:8px 0 0;text-align:center;font-size:11px;font-weight:800;letter-spacing:.16em;color:#9fe9ff}
+#padConfig{grid-column:1/-1}#padBindings{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin:8px 0}#padBindings label{flex-direction:row;align-items:center;justify-content:space-between;gap:8px}#padBindings button{min-width:92px;padding:7px 10px;font-weight:850}
+@media (pointer:fine){
+ .bottom{left:auto;right:max(22px,env(safe-area-inset-right));bottom:max(22px,env(safe-area-inset-bottom));transform:none;width:260px;text-align:left;padding:10px 14px 9px;background:linear-gradient(180deg,#0a1626e8,#07111ddb);border:1px solid #3f6a82;border-left:3px solid #62def6;border-radius:10px}
+ .bottom #hp{font-size:20px;font-weight:900;letter-spacing:.04em}
+ .bottom #ball{font-size:11px;letter-spacing:.1em;margin-top:1px}
+ .bottom #postureReadout{display:inline-block;margin:5px 8px 0 0;padding:1px 7px;border:1px solid #6b5a38;border-radius:20px;font-size:9px}
+ .bottom #shoulderReadout{display:inline-block;color:#8fb1c4}
+ .bottom #focuslabel{margin-top:8px;font-size:10px;font-weight:900;letter-spacing:.18em;color:#9fe9ff}
+ .bottom .meter{height:11px;margin:3px 0;border-radius:3px;background:#0f2133;border-color:#4d7a92}
+ .bottom .meter i{background:linear-gradient(90deg,#2aa8d4,#7ff0ff)}
+ .bottom .focus-time{margin:3px 0}
+ .bottom #style{margin-top:4px;font-size:11px;letter-spacing:.14em}
+ .bottom .reload-track{height:3px;margin:6px 0 0}
+ .bottom #releaseHint{text-align:center}
+ #tacticalRadar{left:max(18px,env(safe-area-inset-left));bottom:max(22px,env(safe-area-inset-bottom));width:150px}
+ #hud .roster{opacity:.9}
+}
+/* Canvas elements inherit "position:absolute;inset:0;height:100%" from the global canvas rule, which collapsed the
+   radar to its caption height and clipped it at the bottom of the screen. Keep these in normal flow. */
+#radarCanvas,#courtPreviewPanel canvas{position:static;inset:auto;width:100%;height:auto;display:block}
+#courtPreviewPanel canvas{width:min(48%,220px)}
