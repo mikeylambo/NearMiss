@@ -26,3 +26,12 @@ button:focus-visible,select:focus-visible,input:focus-visible,summary:focus-visi
    radar to its caption height and clipped it at the bottom of the screen. Keep these in normal flow. */
 #radarCanvas,#courtPreviewPanel canvas{position:static;inset:auto;width:100%;height:auto;display:block}
 #courtPreviewPanel canvas{width:min(48%,220px)}
+
+/* Matrix mode: green/cyan neon pair, code-rain screens, glitch on near-misses. Optional toggle. */
+body.matrix{--matrix:#38ff8c}
+body.matrix #clock,body.matrix #hp,body.matrix #focuslabel,body.matrix #padPrompt{color:#38ff8c}
+body.matrix .bottom{border-color:rgba(56,255,140,.55)!important}
+body.matrix #radarCanvas{filter:hue-rotate(-40deg) saturate(1.2)}
+#world.glitch{animation:nmGlitch .26s steps(2,end)}
+@keyframes nmGlitch{0%{filter:hue-rotate(90deg) saturate(2);transform:translate(-6px,0) skewX(1.5deg)}25%{filter:hue-rotate(-60deg);transform:translate(5px,-2px)}50%{filter:hue-rotate(120deg) contrast(1.4);transform:translate(-3px,2px) skewX(-1deg)}100%{filter:none;transform:none}}
+@media (prefers-reduced-motion:reduce){#world.glitch{animation:none}}

@@ -1,10 +1,10 @@
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
-export const DEFAULT_OPTIONS={volume:.65,musicVolume:.22,sensitivity:1,fov:65,quality:'auto',invertY:false,haptics:true,showFps:false,cameraMode:'wide',throwMode:'charge',radar:true,targetCam:false};
+export const DEFAULT_OPTIONS={volume:.65,musicVolume:.22,sensitivity:1,fov:65,quality:'auto',invertY:false,haptics:true,showFps:false,cameraMode:'wide',throwMode:'charge',radar:true,targetCam:false,matrix:false};
 export function presentationOptions(raw={}){
  const o={...DEFAULT_OPTIONS};if(!raw||typeof raw!=='object')return o;
  for(const [k,lo,hi] of [['volume',0,1],['musicVolume',0,1],['sensitivity',.35,2.5],['fov',55,85]])if(typeof raw[k]==='number'&&Number.isFinite(raw[k]))o[k]=clamp(raw[k],lo,hi);
  if(['auto','performance','quality'].includes(raw.quality))o.quality=raw.quality;if(['wide','adaptive','steady'].includes(raw.cameraMode))o.cameraMode=raw.cameraMode;if(['charge','quick'].includes(raw.throwMode))o.throwMode=raw.throwMode;
- for(const k of ['invertY','haptics','showFps','radar','targetCam'])if(typeof raw[k]==='boolean')o[k]=raw[k];return o
+ for(const k of ['invertY','haptics','showFps','radar','targetCam','matrix'])if(typeof raw[k]==='boolean')o[k]=raw[k];return o
 }
 export function pixelRatio(quality,dpr,coarse=false){const limit=quality==='performance'?1:quality==='quality'?2:coarse?1.35:1.75;return clamp(Number.isFinite(dpr)?dpr:1,.75,limit)}
 export const LESSONS=[
