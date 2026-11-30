@@ -1,0 +1,11 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {radarContacts,mapProjection,spawnPreview} from '../src/tactical-display.mjs';
+import {createMatch,clearSight} from '../src/sim.mjs';
+import {actionHint,rebindAction,ACTION_KEYS} from '../src/game-feel.mjs';
+import {screenContent} from '../src/venue-media.mjs';
+import {presentationOptions} from '../src/polish.mjs';
+test('radar respects cover, direction and team visibility',()=>{const s=createMatch({size:2}),p=s.player;Object.assign(p,{x:-6,z:-4,yaw:0});const ally=s.actors.find(a=>a!==p&&a.team===p.team),enemy=s.actors.filter(a=>a.team!==p.team);Object.assign(ally,{x:-6,z:-8});Object.assign(enemy[0],{x:-6,z:4});Object.assign(enemy[1],{x:0,z:4});const ids=radarContacts(s,p,clearSight).map(a=>a.id);assert(ids.includes(ally.id));assert(!ids.includes(enemy[0].id));assert(ids.includes(enemy[1].id));enemy[1].z=-12;assert(!radarContacts(s,p,clearSight).some(a=>a.id===enemy[1].id));s.spectator=true;assert.equal(radarContacts(s,p,clearSight).length,4)});
+test('projection retains aspect ratio and all spawn points lie in bounds',()=>{const s=createMatch({size:4});const a=mapProjection(s.map,0,0);assert.equal(a.x,90);assert.equal(a.y,55);assert.equal(spawnPreview(s.map,4).length,8);assert(spawnPreview(s.map,4).every(p=>Math.abs(p.x)<s.map.w&&Math.abs(p.z)<s.map.d))});
+test('remapped action hints use new key',()=>{assert.equal(actionHint(rebindAction(ACTION_KEYS,'pass','f'),'pass'),'F');assert.equal(actionHint(ACTION_KEYS,'jump'),'SPACE');assert.equal(presentationOptions({radar:false}).radar,false)});
+test('survival scoreboard shows living athletes rather than meaningless team scores',()=>{const s=createMatch({gameMode:'survival'});s.actors[2].eliminated=true;const q=screenContent(0,s);assert.equal(q.score.join(','),'5,6');assert.equal(q.names[0],'ATHLETES LEFT')});

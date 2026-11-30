@@ -14,8 +14,8 @@ export function cleanMedia(raw){
 export function screenContent(index,s,slot=0){
  const v=VENUES[index]||VENUES[0],clock=Math.max(0,Math.ceil(s.clock||0)),score=s.score||[0,0],time=Math.max(0,s.time||0);
  const status=s.ended?'FINAL':s.drill?'REFLEX LAB':s.slow>0?'FOCUS ACTIVE':clock<=15?'FINAL SECONDS':'LIVE COMPETITION';
- const names=s.cupTeams||['CYAN','CRIMSON'];
- return {title:v.title,subtitle:v.district,accent:v.accent,status,clock:Math.floor(clock/60)+':'+String(clock%60).padStart(2,'0'),score:score.slice(0,2),names:names.slice(0,2),ad:v.ads[(Math.floor(time/7)+slot)%v.ads.length],motto:v.motto}
+ const survival=s.gameMode==='survival',names=survival?['ATHLETES LEFT','STARTING FIELD']:s.cupTeams||['CYAN','CRIMSON'];
+ return {title:v.title,subtitle:v.district,accent:v.accent,status,clock:Math.floor(clock/60)+':'+String(clock%60).padStart(2,'0'),score:survival?[s.actors.filter(a=>!a.eliminated&&a.dead<=0).length,s.actors.length]:score.slice(0,2),names:names.slice(0,2),ad:v.ads[(Math.floor(time/7)+slot)%v.ads.length],motto:v.motto}
 }
 export function createVenueDisplays(T,arena,map,index,config={}){
  if(typeof document==='undefined')return {update(){},dispose(){}};
@@ -31,7 +31,7 @@ export function createVenueDisplays(T,arena,map,index,config={}){
   const c=document.createElement('canvas');c.width=1024;c.height=128;const g=c.getContext('2d'),tex=new T.CanvasTexture(c);tex.colorSpace=T.SRGBColorSpace;const fallback=new T.MeshBasicMaterial({map:tex,toneMapped:false});const board=panel(fallback,Math.min(map.d*1.35,24),1.55,side*(map.w+.48),2.4,0,side>0?-Math.PI/2:Math.PI/2);
   const slot=side<0?0:1;boards.push({g,tex,board,slot,fallback,active:false});resources.push(()=>{tex.dispose();fallback.dispose()});
   const source=cleanMedia(config[slot]);if(source){
-   let alive=true,external=null,media=null;const mount=t=>{if(!alive){t.dispose();return}external=t;external.colorSpace=T.SRGBColorSpace;const m=new T.MeshBasicMaterial({map:t,toneMapped:false});board.material=m;boards[slot].active=true;resources.push(()=>m.dispose())};
+   let alive=true,external=null,media=null;const mount=t=>{if(!alive){t.dispose();return}external=t;external.colorSpace=T.SRGBColorSpace;const m=new T.MeshBasicMaterial({map:t,toneMapped:false});board.material=m;boards[slot].externalMaterial=m;boards[slot].active=true;last='';resources.push(()=>m.dispose())};
    if(source.type==='video'){media=document.createElement('video');media.muted=true;media.loop=true;media.playsInline=true;media.preload='metadata';media.src=source.src;media.addEventListener('loadeddata',()=>{if(!alive)return;mount(new T.VideoTexture(media));media.play().catch(()=>{if(alive){board.material=fallback;boards[slot].active=false}})},{once:true});media.addEventListener('error',()=>{if(alive){board.material=fallback;boards[slot].active=false}});media.load()}
    else{new T.TextureLoader().load(source.src,mount,undefined,()=>{})}
    resources.push(()=>{alive=false;if(media){media.pause();media.removeAttribute('src');media.load()}external?.dispose()})
@@ -39,10 +39,10 @@ export function createVenueDisplays(T,arena,map,index,config={}){
  }
  let last='';
  function update(s,reduced=false){
-  const q=screenContent(index,s),key=JSON.stringify(q);if(key===last)return;last=key;
+  const q=screenContent(index,s),key=JSON.stringify([q,reduced]);if(key===last)return;last=key;
   ctx.fillStyle='#081321';ctx.fillRect(0,0,1024,256);ctx.fillStyle=q.accent;ctx.fillRect(0,0,1024,8);ctx.fillRect(0,248,1024,8);ctx.textAlign='center';ctx.fillStyle='#b4cad8';ctx.font='700 24px system-ui';ctx.fillText(q.subtitle,512,38);ctx.font='900 40px system-ui';ctx.fillStyle='#eef7ff';ctx.fillText(q.title,512,82);
   ctx.font='900 67px system-ui';ctx.fillStyle='#59dfff';ctx.fillText(String(q.score[0]||0),235,174);ctx.fillStyle='#ff5376';ctx.fillText(String(q.score[1]||0),789,174);ctx.fillStyle='#fff';ctx.font='900 56px system-ui';ctx.fillText(q.clock,512,169);ctx.font='700 21px system-ui';ctx.fillStyle='#59dfff';ctx.fillText(String(q.names[0]||'CYAN').slice(0,24),235,210);ctx.fillStyle='#ff5376';ctx.fillText(String(q.names[1]||'CRIMSON').slice(0,24),789,210);ctx.fillStyle=q.accent;ctx.fillText(q.status,512,225);texture.needsUpdate=true;
-  for(const b of boards){const p=screenContent(index,s,b.slot);if(!b.g)continue;const g=b.g;g.fillStyle='#102032';g.fillRect(0,0,1024,128);g.fillStyle=p.accent;g.fillRect(0,0,1024,6);g.fillRect(0,122,1024,6);g.textAlign='center';g.font='900 48px system-ui';g.fillStyle='#f2f9ff';g.fillText(reduced?v.motto:p.ad,512,62);g.font='700 22px system-ui';g.fillStyle=p.accent;g.fillText('NEAR MISS  /  '+p.motto,512,102);b.tex.needsUpdate=true}
+  for(const b of boards){if(reduced&&b.active){b.board.material=b.fallback}else if(b.active&&b.externalMaterial){b.board.material=b.externalMaterial}const p=screenContent(index,s,b.slot);if(!b.g)continue;const g=b.g;g.fillStyle='#102032';g.fillRect(0,0,1024,128);g.fillStyle=p.accent;g.fillRect(0,0,1024,6);g.fillRect(0,122,1024,6);g.textAlign='center';g.font='900 48px system-ui';g.fillStyle='#f2f9ff';g.fillText(reduced?v.motto:p.ad,512,62);g.font='700 22px system-ui';g.fillStyle=p.accent;g.fillText('NEAR MISS  /  '+p.motto,512,102);b.tex.needsUpdate=true}
  }
  return {update,dispose(){for(const dispose of resources.reverse())dispose()}}
 }

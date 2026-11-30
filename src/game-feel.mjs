@@ -27,3 +27,6 @@ export function rebindAction(raw,action,key){
  const result=sanitizeBindings(raw);if(!Object.hasOwn(result,action)||!AVAILABLE_KEYS.includes(key))return result;
  const other=Object.keys(result).find(k=>result[k]===key),old=result[action];result[action]=key;if(other&&other!==action)result[other]=old;return result
 }
+
+export function keyLabel(key){return key===' '?'SPACE':String(key||'').toUpperCase()}
+export function actionHint(bindings,action){return keyLabel(bindings?.[action]??ACTION_KEYS[action])}
