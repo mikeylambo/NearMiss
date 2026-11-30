@@ -32,3 +32,6 @@ npm run audit:competition -- --modes
 - [ ] Human playtest for subjective movement, timing, readability, competitive balance and enjoyment; address findings before release.
 
 Local dependency download and browser runtime were unavailable during this refinement. No real gameplay capture or FPS measurement was produced. Main remains untouched. This is a source-level refinement checkpoint, not a release candidate certification.
+
+## CI follow-up
+GitHub Verify run 46500633025 installed dependencies and executed the native suite: 208 passed, one failed (signed zero in threatDirection), one skipped (optional rig). Real Three scene construction/disposal and WebSocket lifecycle tests passed. Presentation capture run 46499400950 failed before rendering: Playwright 1.56.1 did not support the ubuntu-26.04 runner selected by ubuntu-latest. Normalize signed zero and pin both workflows to Ubuntu 24.04; rerun results pending verification. The native test and capture findings supersede the earlier local environment limitation where applicable.
