@@ -13,8 +13,8 @@ try{
   try{const page=await context.newPage();video=page.video();page.on('pageerror',e=>errors.push(name+': '+e.message));await page.goto(url);await page.waitForFunction(()=>!!window.__nearMiss,null,{timeout:20000});
    if(i===0)await page.screenshot({path:resolve(out,'main-menu.png')});
    await page.locator('#map').selectOption(String(i));await page.locator('#size').selectOption('3');await page.locator('#watch').click();await page.waitForFunction(i=>window.__nearMiss.state.mapIndex===i&&window.__nearMiss.state.spectator,i);
-   await page.locator('#spectateOverview').click();await page.waitForTimeout(3100);await page.screenshot({path:resolve(out,name+'-overview.png')});
-   await page.locator('#spectateAuto').click();await page.waitForTimeout(4200);await page.screenshot({path:resolve(out,name+'-action.png')});await page.waitForTimeout(5500);report.push({court:name,status:'captured',score:await page.evaluate(()=>window.__nearMiss.state.score)});
+   await page.locator('#spectateOverview').click();await page.waitForFunction(()=>window.__nearMiss.state.time>=1,{},{timeout:60000});await page.waitForTimeout(500);await page.screenshot({path:resolve(out,name+'-overview.png')});
+   await page.locator('#spectateAuto').click();await page.waitForFunction(()=>window.__nearMiss.state.time>=4,{},{timeout:90000});await page.waitForTimeout(500);await page.screenshot({path:resolve(out,name+'-action.png')});await page.waitForFunction(()=>window.__nearMiss.state.time>=8,{},{timeout:120000});report.push({court:name,status:'captured',score:await page.evaluate(()=>window.__nearMiss.state.score),simulatedSeconds:await page.evaluate(()=>window.__nearMiss.state.time)});
   }catch(e){errors.push(name+': '+e.message);report.push({court:name,status:'failed'})}
   finally{await context.close();if(video){try{await rename(await video.path(),resolve(out,name+'.webm'))}catch(e){errors.push(name+' video: '+e.message)}}}
  }

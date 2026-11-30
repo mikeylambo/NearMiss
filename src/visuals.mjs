@@ -23,7 +23,7 @@ export function createVisuals(T,scene,arena,players,projectiles,colors,dark){
   cylinder:new T.CylinderGeometry(1,1,1,20),taper:new T.CylinderGeometry(.76,1,1,12),
   ring:new T.TorusGeometry(1,.035,6,32),capsule:new T.CapsuleGeometry(.5,1,4,10)
  };
- const materials=new Map(),temp=new T.Object3D();const courtResources=[];let structural=null,crowd=null,crowdAt=-Infinity,displays=null,fillLights=[];
+ const materials=new Map(),temp=new T.Object3D();const courtResources=[];let structural=null,crowd=null,crowdAt=-Infinity,displays=null,fillLights=[],overhead=[],venueFog=null;
  function surface(type,color,rx,ry,params){const r=courtSurface(T,type,color,rx,ry,params);courtResources.push(r);return r.material}
  function surfaceMesh(geometry,material,x,y,z,rx=0){const o=new T.Mesh(geometry,material);o.position.set(x,y,z);o.rotation.x=rx;o.userData.surfaceGeometry=true;arena.add(o);return o}
  const netMaterial=new T.LineBasicMaterial({color:0x91bacb,transparent:true,opacity:.22,depthWrite:false});
@@ -38,9 +38,9 @@ export function createVisuals(T,scene,arena,players,projectiles,colors,dark){
   for(const entries of groups.values()){const [kind,c,,,,,,,em]=entries[0],inst=new T.InstancedMesh(geo[kind],(!em&&structural?.color===c&&kind==='box'?structural.material:mat(c,em||0)),entries.length);
    entries.forEach(([, ,x,y,z,w,h,d, ,rx=0,ry=0,rz=0],i)=>{temp.position.set(x,y,z);temp.scale.set(w,h,d);temp.rotation.set(rx,ry,rz);temp.updateMatrix();inst.setMatrixAt(i,temp.matrix)});inst.instanceMatrix.needsUpdate=true;inst.computeBoundingSphere();parent.add(inst)}
  }
- function clearCourt(){displays?.dispose();displays=null;fillLights=[];for(const o of arena.children){if(o.isInstancedMesh)o.dispose();if(o.userData?.courtNet||o.userData?.surfaceGeometry)o.geometry.dispose();if(o.userData?.sign){o.geometry.dispose();o.material.map.dispose();o.material.dispose()}}arena.clear();crowd=null;crowdAt=-Infinity;for(const r of courtResources.splice(0))r.dispose();structural=null}
+ function clearCourt(){displays?.dispose();displays=null;fillLights=[];overhead=[];venueFog=null;for(const o of arena.children){if(o.isInstancedMesh)o.dispose();if(o.userData?.courtNet||o.userData?.surfaceGeometry)o.geometry.dispose();if(o.userData?.sign){o.geometry.dispose();o.material.map.dispose();o.material.dispose()}}arena.clear();crowd=null;crowdAt=-Infinity;for(const r of courtResources.splice(0))r.dispose();structural=null}
  function makeCourt(map,index,mediaConfig={}){
-  clearCourt();const l=COURT_LOOKS[index]||COURT_LOOKS[0],spec=SURFACES[index]||SURFACES[0];structural={color:l.steel,material:surface(spec.structure,l.steel,2,2,{roughness:spec.structure==='glass'?.34:.72,metalness:spec.structure==='glass'?.35:.22,bump:.014})};scene.background=new T.Color(l.sky);scene.fog=new T.Fog(l.fog,40,115);
+  clearCourt();const l=COURT_LOOKS[index]||COURT_LOOKS[0],spec=SURFACES[index]||SURFACES[0];structural={color:l.steel,material:surface(spec.structure,l.steel,2,2,{roughness:spec.structure==='glass'?.34:.72,metalness:spec.structure==='glass'?.35:.22,bump:.014})};scene.background=new T.Color(l.sky);scene.fog=venueFog=new T.Fog(l.fog,40,115);
   const items=[],B=(c,x,y,z,w,h,d,em=0,rx=0,ry=0,rz=0)=>items.push(['box',c,x,y,z,w,h,d,em,rx,ry,rz]);
   const R=(c,x,y,z,r,em=0)=>items.push(['ring',c,x,y,z,r,r,r,em,-Math.PI/2,0,0]);
   B(l.ground,0,-.65,0,map.w*2+22,.6,map.d*2+24);
@@ -103,7 +103,7 @@ export function createVisuals(T,scene,arena,players,projectiles,colors,dark){
   if(l.architecture==='rebound')for(let z=-map.d;z<=map.d;z+=5)B(l.trim,0,8.5,z,map.w*2+4,.4,.5);
   if(l.architecture==='apex')for(const z of [-map.d-2,map.d+2]){B(l.steel,0,14,z,map.w*2+8,.8,1);B(l.accent,0,13.5,z,map.w*2+6,.13,.18,.8)}
   for(let z=-map.d+2;z<map.d;z+=2)for(const side of [-1,1])B(l.trim,side*(map.w-1.6),.023,z,.36,.018,.035,.12);
-  batch(arena,items);
+  const roof=i=>i[0]==='box'&&i[3]>=8&&Math.abs(i[2])<.1&&i[5]>=map.w*2;batch(arena,items.filter(i=>!roof(i)));const before=arena.children.length;batch(arena,items.filter(roof));overhead=arena.children.slice(before);
   // Low-cost spectator silhouettes outside the collision boundaries. Two instanced meshes.
   const seats=[];for(const side of [-1,1]){if(l.architecture==='vault'){for(let z=-map.d+2;z<map.d-1;z+=1.35)for(let tier=0;tier<3;tier++)seats.push({x:side*(map.w+2.9+tier*.9),y:.85+tier*.65,z,phase:seats.length*2.39996})}else{for(let x=-map.w+1;x<map.w-1;x+=1.35)seats.push({x,y:.85,z:side*(map.d+2.2),phase:seats.length*2.39996})}}
   const torsoCrowd=new T.InstancedMesh(geo.taper,mat(l.trim,0,.05),seats.length),headCrowd=new T.InstancedMesh(geo.sphere,mat(0xc2cad1,0,.02),seats.length);torsoCrowd.frustumCulled=headCrowd.frustumCulled=false;arena.add(torsoCrowd,headCrowd);crowd={seats,torsoCrowd,headCrowd};updateVenue(0,0,true);
@@ -117,6 +117,7 @@ export function createVisuals(T,scene,arena,players,projectiles,colors,dark){
   for(const side of [-1,1]){const light=new T.PointLight(l.accent,12,Math.max(map.w,map.d)*1.35,2);light.position.set(side*(map.w-.5),6,side*map.d*.55);arena.add(light);fillLights.push(light)}
   return l
  }
+ function setOverview(active){for(const o of overhead)o.visible=!active;scene.fog=active?null:venueFog}
  function updateBroadcast(s,reduced=false){displays?.update(s,reduced);for(const light of fillLights)light.intensity=12+(reduced?0:(s.slow>0?6:s.clock<=15?8:0))}
  function updateVenue(time,energy=0,reduced=false){if(!crowd||time-crowdAt<.083&&time>=crowdAt)return;crowdAt=time;const {seats,torsoCrowd,headCrowd}=crowd;for(let i=0;i<seats.length;i++){const s=seats[i],bob=reduced?0:Math.sin(time*(2+energy*3)+s.phase)*(.015+energy*.065),tilt=reduced?0:Math.sin(time*2+s.phase)*energy*.10;temp.position.set(s.x,s.y+bob,s.z);temp.rotation.set(0,0,tilt);temp.scale.set(.20,.38,.15);temp.updateMatrix();torsoCrowd.setMatrixAt(i,temp.matrix);temp.position.y=s.y+.28+bob;temp.scale.set(.12,.13,.12);temp.updateMatrix();headCrowd.setMatrixAt(i,temp.matrix)}torsoCrowd.instanceMatrix.needsUpdate=headCrowd.instanceMatrix.needsUpdate=true}
  function limb(parent,x,y,z,c,base,length,width){
@@ -194,5 +195,5 @@ export function createVisuals(T,scene,arena,players,projectiles,colors,dark){
  function updateEffects(dt){let n=0;for(const p of particles){if(p.life<=0)continue;p.life-=dt;if(p.life<=0)continue;p.x+=p.vx*dt;p.y+=p.vy*dt;p.z+=p.vz*dt;p.vy-=5*dt;const alpha=p.life/p.total;const i=n*3;positions[i]=p.x;positions[i+1]=p.y;positions[i+2]=p.z;rgb[i]=p.r*alpha;rgb[i+1]=p.g*alpha;rgb[i+2]=p.b*alpha;n++}particleGeo.setDrawRange(0,n);particleGeo.attributes.position.needsUpdate=true;particleGeo.attributes.color.needsUpdate=true;
   for(const r of rings){if(!r.o.visible)continue;r.age+=dt;if(r.age>=r.life){r.o.visible=false;continue}const f=effectEnvelope(r.age,r.life);r.o.material.opacity=f.alpha*.8;r.o.scale.setScalar(f.scale)}
  }
- return {makeCourt,model,updateAthlete,projectile,updateProjectile,burst,updateEffects,resetEffects,updateVenue,updateBroadcast,releaseProjectile}
+ return {makeCourt,model,updateAthlete,projectile,updateProjectile,burst,updateEffects,resetEffects,updateVenue,updateBroadcast,releaseProjectile,setOverview}
 }

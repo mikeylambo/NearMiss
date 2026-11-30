@@ -30,3 +30,18 @@ export function rebindAction(raw,action,key){
 
 export function keyLabel(key){return key===' '?'SPACE':String(key||'').toUpperCase()}
 export function actionHint(bindings,action){return keyLabel(bindings?.[action]??ACTION_KEYS[action])}
+
+// Keep the physical camera inside the venue envelope, including after smoothing.
+export function safeCameraPosition(map,anchor,desired){
+ const margin=.55,p={x:feelClamp(desired.x,-map.w+margin,map.w-margin),y:Math.max(.65,desired.y),z:feelClamp(desired.z,-map.d+margin,map.d-margin)};
+ const inside=q=>map.cover.some(([x,z,w,d,h])=>q.y<h+.32&&Math.abs(q.x-x)<w/2+.32&&Math.abs(q.z-z)<d/2+.32);
+ if(inside(anchor)){p.y=Math.max(p.y,...map.cover.map(c=>c[4]+.45));return p}
+ let last={...anchor};
+ for(let i=1;i<=32;i++){const t=i/32,q={x:anchor.x+(p.x-anchor.x)*t,y:anchor.y+(p.y-anchor.y)*t,z:anchor.z+(p.z-anchor.z)*t};if(inside(q)){p.x=last.x;p.y=last.y;p.z=last.z;break}last=q}
+ if(Math.hypot(p.x-anchor.x,p.y-anchor.y,p.z-anchor.z)<.7){p.y=Math.max(anchor.y+1.6,...map.cover.map(c=>c[4]+.45));}
+ return p
+}
+export function courtOverview(map,aspect=1){
+ const fov=60,half=Math.max(map.d+1,(map.w+1)/Math.max(.1,aspect)),height=half/Math.tan(fov*Math.PI/360)*1.12;
+ return {position:{x:0,y:height,z:.01},fov,far:Math.max(140,height*2)}
+}
