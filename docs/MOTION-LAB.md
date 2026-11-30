@@ -89,3 +89,6 @@ Bespoke arena names, district labels, original house campaigns and dual live sco
 
 ## 0.18 tactical readability and usability
 Court setup preview shows the real court dimensions, cover and jump pads; team-mode starting positions shown schematically. Toggleable tactical radar at 10 Hz shows teammates and only forward/near enemies with clear sight (spectator sees all); no targeting or simulation changes. Remapped pass/lesson key hints, controller disconnect charge cancellation, movement-stick capture loss cleanup, spectator pointer guard, Survival venue scoreboard count, and reduced-motion static media fallback. Browser layout and live game feel pending.
+
+## Entry protection fairness
+Respawn invulnerability can no longer be exploited to throw, pass, feint or catch. Athletes can move during protected entry; bots advance out of spawn rather than attacking from invulnerability. A tag clears outstanding charge and near-miss candidates for the eliminated life. Spectator and online Untouchable counter attribution no longer depends on the observer's selected player ID. No change to protection duration or collider shape.

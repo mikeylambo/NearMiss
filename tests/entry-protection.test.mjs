@@ -1,0 +1,6 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {createMatch,createSpectatorMatch,createOnlineMatch,step,stepOnline,throwBall,passBall,feint,catchBall,launchState,STEP} from '../src/sim.mjs';
+test('protected entry prevents offensive actions and catching but allows movement',()=>{const s=createMatch({size:2}),p=s.player;p.spawn=.5;const mate=s.actors.find(a=>a!==p&&a.team===p.team);mate.hold=false;mate.reload=2;assert(!throwBall(s,p));assert(!passBall(s,p,mate));assert(!feint(s,p));p.hold=false;p.reload=2;assert(!catchBall(s,p));const z=p.z;for(let i=0;i<70;i++)step(s,{forward:1});assert(p.z>z);assert.equal(p.spawn,0);p.hold=true;p.cd=0;assert(throwBall(s,p))});
+test('both online humans obey the same entry restrictions',()=>{const s=createOnlineMatch({size:1},[0,1]);for(const a of s.actors){a.spawn=.5;a.cd=0}stepOnline(s,{0:{throw:true},1:{throw:true}});assert.equal(s.balls.length,0);assert(s.actors.every(a=>a.hold));});
+test('all AI athletes can earn the Untouchable counter projectile including observer seat',()=>{const s=createSpectatorMatch({gameMode:'untouchable',size:1});s.player.ai.focusCounter=1;assert(launchState(s,s.player,0).counter);const online=createOnlineMatch({gameMode:'untouchable',size:2},[0,2]);const bot=online.actors[1];bot.ai.focusCounter=1;assert(launchState(online,bot,0).counter)});
