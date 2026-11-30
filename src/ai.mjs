@@ -1,11 +1,11 @@
 // Deterministic tactical profiles. No difficulty-based damage or projectile bonuses.
 export const PROFILES=[
- {name:'Sniper',range:17,strafe:.35,pad:.05,catch:.42,feint:.08,throws:[0,0,0,3]},
- {name:'Acrobat',range:10,strafe:.8,pad:.95,catch:.24,feint:.12,throws:[0,0,3,2]},
- {name:'Trickster',range:13,strafe:.65,pad:.18,catch:.35,feint:.65,throws:[1,4,2,0]},
- {name:'Counterpuncher',range:10,strafe:.48,pad:.15,catch:.95,feint:.12,throws:[0,0,2,3]},
- {name:'Predator',range:6,strafe:.35,pad:.20,catch:.45,feint:.22,throws:[0,0,2,0]},
- {name:'All-Rounder',range:12,strafe:.65,pad:.40,catch:.65,feint:.28,throws:[0,1,2,3,4]}
+ {name:'Sniper',range:17,strafe:.35,pad:.05,catch:.42,feint:.08,manual:.9,slide:.22,dive:.16,jump:.25,counter:.55,throws:[0,0,0,3]},
+ {name:'Acrobat',range:10,strafe:.8,pad:.95,catch:.24,feint:.12,manual:.55,slide:.9,dive:.8,jump:.95,counter:.5,throws:[0,0,3,2]},
+ {name:'Trickster',range:13,strafe:.65,pad:.18,catch:.35,feint:.65,manual:.98,slide:.55,dive:.42,jump:.4,counter:.8,throws:[1,4,2,0]},
+ {name:'Counterpuncher',range:10,strafe:.48,pad:.15,catch:.95,feint:.12,manual:.88,slide:.58,dive:.3,jump:.35,counter:.98,throws:[0,0,2,3]},
+ {name:'Predator',range:6,strafe:.35,pad:.20,catch:.45,feint:.22,manual:.35,slide:.95,dive:.9,jump:.48,counter:.72,throws:[0,0,2,0]},
+ {name:'All-Rounder',range:12,strafe:.65,pad:.40,catch:.65,feint:.28,manual:.76,slide:.7,dive:.62,jump:.65,counter:.82,throws:[0,1,2,3,4]}
 ];
 export const AI_LEVELS=[
  {think:.27,reaction:.21,notice:.43,aimError:2.0,windup:.57,defense:.48},
@@ -63,4 +63,22 @@ export function adaptiveProfile(profile,stats){
  if(stats.dodges>=3&&stats.dodges>stats.catches)return {...profile,range:9,feint:.70,throws:[2,3,1,0]};
  if(stats.throws>=6)return {...profile,range:14,catch:.9,strafe:.85,throws:[0,3,0,4]};
  return profile
+}
+
+// Weighted ordered responses to an observed threat. No future player input or perfect collision oracle.
+// Actual cooldown, stamina, terrain and airborne checks remain in the simulation.
+export function defenseChoices(profile,threat,a,roll=.5){
+ const t=threat.time,high=threat.height==='HIGH',low=threat.height==='LOW',speed=Math.hypot(a.vx,a.vz);
+ const side=threat.crossSide??0,dir=Math.abs(side)>.13?(side>0?-1:1):(roll<.5?-1:1);
+ const choices=[];
+ const offer=(name,weight,extra={})=>{if(weight>0)choices.push({name,weight,...extra})};
+ if(!a.hold&&threat.frontal&&t<.34)offer('catch',profile.catch*1.7);
+ if(t>.10&&high)offer('posture',profile.manual*1.5,{input:{crouch:1,bend:profile.manual>.85?-.38:0},label:'DUCK'});
+ if(t>.13&&!low&&!high&&threat.crossHeight>1.04&&Math.abs(side)>.20)offer('posture',profile.manual*1.22,{input:{lean:dir},label:'LEAN'});
+ if(t>.09&&high&&speed>=4.5)offer('slide',profile.slide*1.65);
+ if(t>.12&&!low&&a.y<.03)offer('dive',profile.dive*.93,{dir});
+ if(low&&t>.15)offer('jump',profile.jump*1.7);
+ offer('evade',.48,{dir,mode:high?'back':'side'});
+ // Small deterministic personality variation; preserve fallback order if a move is illegal.
+ return choices.map((c,i)=>({...c,rank:c.weight*(.83+.34*((roll+i*.381966)%1))})).sort((a,b)=>b.rank-a.rank)
 }

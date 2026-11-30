@@ -1,5 +1,5 @@
 // NEAR MISS: renderer-independent 120 Hz simulation.
-import {PROFILES,AI_LEVELS,routeWaypoint,selectTarget,tacticalGoal,adaptiveProfile} from './ai.mjs';
+import {PROFILES,AI_LEVELS,routeWaypoint,selectTarget,tacticalGoal,adaptiveProfile,defenseChoices,routeClear} from './ai.mjs';
 export {PROFILES} from './ai.mjs';
 import {modeConfig} from './modes.mjs';
 import {bodyPose,updateBody,bodySpeed,bodySegments,releasePoint,pointSegmentDistance,MOTION,motionVector} from './body.mjs';
@@ -23,11 +23,11 @@ const len=(x,z)=>Math.hypot(x,z);
 const norm=(x,z)=>{const d=len(x,z)||1;return [x/d,z/d]};
 const angle=(x)=>Math.atan2(Math.sin(x),Math.cos(x));
 function random(s){s.seed=(Math.imul(s.seed,1664525)+1013904223)>>>0;return s.seed/4294967296}
-function actor(s,team,i,n){return {id:team*n+i,team,x:(i-(n-1)/2)*4,z:(team?1:-1)*(s.map.d-5),y:0,vx:0,vy:0,vz:0,yaw:team?Math.PI:0,hp:3,hold:true,reload:0,cd:.6+i*.25,evade:0,catch:0,dead:0,eliminated:false,flash:0,phase:i*2+team,spawn:0,dir:1,dodgeMode:'side',dodgeLock:0,release:0,feint:0,feintLock:0,airDodge:false,chargePose:0,catchPose:0,land:0,stamina:1,lean:0,bend:0,crouch:0,shoulder:1,motion:'',motionTime:0,motionLock:0,ai:{profile:team===1&&s.rival>=0?s.rival:(i+team*2)%PROFILES.length,think:0,react:0,threatId:null,planned:null,windup:0,target:-1,waypoint:null,seekPad:false,action:'POSITION',caught:false,trickLock:0,focusCounter:0}}}
+function actor(s,team,i,n){return {id:team*n+i,team,x:(i-(n-1)/2)*4,z:(team?1:-1)*(s.map.d-5),y:0,vx:0,vy:0,vz:0,yaw:team?Math.PI:0,hp:3,hold:true,reload:0,cd:.6+i*.25,evade:0,catch:0,dead:0,eliminated:false,flash:0,phase:i*2+team,spawn:0,dir:1,dodgeMode:'side',dodgeLock:0,release:0,feint:0,feintLock:0,airDodge:false,chargePose:0,catchPose:0,land:0,stamina:1,lean:0,bend:0,crouch:0,shoulder:1,motion:'',motionTime:0,motionLock:0,ai:{profile:team===1&&s.rival>=0?s.rival:(i+team*2)%PROFILES.length,think:0,react:0,threatId:null,planned:null,windup:0,target:-1,waypoint:null,seekPad:false,action:'POSITION',caught:false,trickLock:0,focusCounter:0,posture:null,postureTime:0,defenseLabel:'',observed:{}}}}
 export function createMatch(options={}){
  let {map=0,size=3,difficulty=1,seed=13,target=12,duration=180,drill=false,rival=-1,gameMode,stage}=modeConfig(options);
  map=Number.isInteger(map)&&MAPS[map]?map:0;difficulty=Number.isInteger(difficulty)?clamp(difficulty,0,2):1;
- const s={map:MAPS[map],mapIndex:map,gameMode,stage,round:1,roundLimit:duration,roundBreak:0,winner:null,elimination:gameMode==='elimination'||gameMode==='survival',rival:Number.isInteger(rival)&&rival>=0&&rival<PROFILES.length?rival:-1,drill:!!drill,drillTimer:1.8,drillCount:0,drillPattern:'mixed',size:clamp(Math.round(size),1,4),difficulty:clamp(difficulty,0,2),seed:seed>>>0,score:[0,0],clock:duration,target,focus:1,slow:0,time:0,actors:[],balls:[],nextBall:1,events:[],stats:{throws:0,hits:0,dodges:0,catches:0,style:0,feints:0,counters:0,airDodges:0,perfect:0,bankHits:0,airHits:0,perfectReleases:0,manualDodges:0,slides:0,dives:0,shoulderSwaps:0},aiStats:{throws:0,evades:0,catches:0,feints:0,jumps:0,trickShots:0},ended:false};
+ const s={map:MAPS[map],mapIndex:map,gameMode,stage,round:1,roundLimit:duration,roundBreak:0,winner:null,elimination:gameMode==='elimination'||gameMode==='survival',rival:Number.isInteger(rival)&&rival>=0&&rival<PROFILES.length?rival:-1,drill:!!drill,drillTimer:1.8,drillCount:0,drillPattern:'mixed',size:clamp(Math.round(size),1,4),difficulty:clamp(difficulty,0,2),seed:seed>>>0,score:[0,0],clock:duration,target,focus:1,slow:0,time:0,actors:[],balls:[],nextBall:1,events:[],stats:{throws:0,hits:0,dodges:0,catches:0,style:0,feints:0,counters:0,airDodges:0,perfect:0,bankHits:0,airHits:0,perfectReleases:0,manualDodges:0,slides:0,dives:0,shoulderSwaps:0},aiStats:{throws:0,evades:0,catches:0,feints:0,jumps:0,trickShots:0,postures:0,slides:0,dives:0,nearMisses:0,manualDodges:0,counterThrows:0},ended:false};
  if(gameMode==='survival'){s.score=Array(6).fill(0);for(let i=0;i<6;i++)s.actors.push(spawnActor(s,i))}else{for(let t=0;t<2;t++)for(let i=0;i<s.size;i++)s.actors.push(spawnActor(s,t*s.size+i))}
  s.player=s.actors[gameMode==='survival'?0:Math.floor(s.size/2)];s.player.cd=0;if(s.drill){s.player.x=0;s.player.z=-3;s.actors.find(a=>a.team===1).z=s.map.d-3}return s
 }
@@ -54,7 +54,22 @@ function personal(s,a,type,extra={}){emit(s,type,{...extra,...(s.online?{recipie
 function active(a){return a.dead<=0&&!a.eliminated}
 export function clearSight(s,a,b){for(const [x,z,w,d,h] of s.map.cover){const dx=b.x-a.x,dz=b.z-a.z;let lo=0,hi=1;for(const [p,v,c,half] of [[a.x,dx,x,w/2],[a.z,dz,z,d/2]]){if(Math.abs(v)<1e-8){if(Math.abs(p-c)>half){lo=2;break}}else{let t0=(c-half-p)/v,t1=(c+half-p)/v;if(t0>t1)[t0,t1]=[t1,t0];lo=Math.max(lo,t0);hi=Math.min(hi,t1)}}if(lo<=hi&&Math.min(a.y+1.25+(b.y-a.y)*lo,a.y+1.25+(b.y-a.y)*hi)<h)return false}return true}
 export function aimTarget(s,a,yaw=a.yaw){return s.actors.filter(b=>b.team!==a.team&&active(b)&&b.spawn<=0).map(b=>({b,d:len(b.x-a.x,b.z-a.z),error:Math.abs(angle(Math.atan2(b.x-a.x,b.z-a.z)-yaw))})).filter(o=>o.error<.22&&o.d<32&&clearSight(s,a,o.b)).sort((x,y)=>x.error-y.error)[0]?.b||null}
-export function threatInfo(s,a=s.player){let best=null;for(const b of s.balls){if(b.team===a.team||b.life<=0)continue;const vx=b.vx-a.vx,vz=b.vz-a.vz,dx=b.x-a.x,dz=b.z-a.z,v2=vx*vx+vz*vz;if(v2<1)continue;const t=-(dx*vx+dz*vz)/v2;if(t<0||t>.85)continue;const miss=Math.hypot(dx+vx*t,dz+vz*t),y=b.y+b.vy*t-5.1*t*t-a.y;if(miss>1.6||y<-.5||y>2.5)continue;const localSide=dx*Math.cos(a.yaw)-dz*Math.sin(a.yaw),front=dx*Math.sin(a.yaw)+dz*Math.cos(a.yaw);if(!best||t<best.time)best={id:b.id,time:t,miss,side:localSide>1?'LEFT':localSide<-1?'RIGHT':front<0?'REAR':'FRONT',height:y>1.4?'HIGH':y<.55?'LOW':'BODY'}}return best}
+export function threatInfo(s,a=s.player,visibleOnly=false){
+ let best=null;
+ for(const b of s.balls){
+  if(b.team===a.team||b.life<=0)continue;
+  const vx=b.vx-a.vx,vz=b.vz-a.vz,dx=b.x-a.x,dz=b.z-a.z,v2=vx*vx+vz*vz;
+  if(v2<1)continue;
+  const front=dx*Math.sin(a.yaw)+dz*Math.cos(a.yaw);
+  if(visibleOnly&&((front<-.5&&Math.hypot(dx,dz)>4)||!clearSight(s,a,{...b,y:b.y-1.25})))continue;
+  const t=-(dx*vx+dz*vz)/v2;if(t<0||t>.85)continue;
+  const miss=Math.hypot(dx+vx*t,dz+vz*t),y=b.y+b.vy*t-5.1*t*t-a.y;
+  if(miss>1.6||y<-.5||y>2.5)continue;
+  const localSide=dx*Math.cos(a.yaw)-dz*Math.sin(a.yaw),crossSide=(dx+vx*t)*Math.cos(a.yaw)-(dz+vz*t)*Math.sin(a.yaw);
+  if(!best||t<best.time)best={id:b.id,time:t,miss,side:localSide>1?'LEFT':localSide<-1?'RIGHT':front<0?'REAR':'FRONT',height:y>1.4?'HIGH':y<.55?'LOW':'BODY',crossSide,crossHeight:y,frontal:front>0}
+ }
+ return best
+}
 // Shared, side-effect-free release calculation for live projectiles and trajectory previews.
 export function chargePower(seconds){return .60+.40*clamp(seconds/.6,0,1)}
 export function launchState(s,a,kind=0,target=null,pitch=0,charge=1,spinDir=1,precision=false){
@@ -77,7 +92,7 @@ export function throwBall(s,a,kind=0,target=null,pitch=0,charge=1,spinDir=1,prec
  const b=launchState(s,a,kind,target,pitch,charge,spinDir,precision),spec=THROW_SPECS[b.kind];
  s.balls.push({...b,id:s.nextBall++});
  a.release=.28;a.chargePose=0;a.hold=false;a.reload=human(s,a)?spec.reload:2.2+random(s)*1.1;a.cd=.32;
- if(!human(s,a)){s.aiStats.throws++;if(b.kind===1||b.kind===4)s.aiStats.trickShots++}
+ if(!human(s,a)){s.aiStats.throws++;if(a.ai.focusCounter>0||a.ai.caught)s.aiStats.counterThrows++;a.ai.caught=false;a.ai.focusCounter=0;if(b.kind===1||b.kind===4)s.aiStats.trickShots++}
  if(human(s,a)){const st=statsFor(s,a);st.throws++;if(b.counter)st.counters++;if(precision)st.perfectReleases++;personal(s,a,'throw',{focus:b.counter,air:b.air,spike:b.spike,precision})}return true
 }
 export function evade(s,a=s.player,dir=1,mode='side'){
@@ -103,7 +118,7 @@ export function catchBall(s,a=s.player){if(s.ended||!active(a)||a.catch>0||a.hol
 export function startMotion(s,a,type,input={}){
  const spec=MOTION[type];if(!spec||s.ended||!active(a)||a.evade>0||a.dodgeLock>0||a.motionTime>0||a.motionLock>0||Math.abs(a.vy)>.05||a.y>.03||(human(s,a)?meter(s,a):a.stamina)<spec.cost||Math.hypot(a.vx,a.vz)<spec.minSpeed)return false;
  Object.assign(a,motionVector(a,input,type),{motion:type,motionTime:spec.duration,motionLock:spec.lock});
- if(human(s,a)){gain(s,a,-spec.cost);statsFor(s,a)[type==='slide'?'slides':'dives']++;personal(s,a,'motion',{motion:type})}else a.stamina-=spec.cost;
+ if(human(s,a)){gain(s,a,-spec.cost);statsFor(s,a)[type==='slide'?'slides':'dives']++;personal(s,a,'motion',{motion:type})}else{a.stamina-=spec.cost;s.aiStats[type==='slide'?'slides':'dives']++}
  return true
 }
 function applyAthleticInput(s,a,input){if(!active(a))return;if(input.shoulderSwitch){a.shoulder=a.shoulder===-1?1:-1;if(human(s,a))statsFor(s,a).shoulderSwaps++}if(input.dive)startMotion(s,a,'dive',input);else if(input.slide)startMotion(s,a,'slide',input)}
@@ -140,19 +155,35 @@ export function planTrickShot(s,a,t,kind){
 function bot(s,a,dt){
  if(!active(a)){move(s,a,dt,0,0);return}
  const brain=a.ai,profile=adaptiveProfile(PROFILES[brain.profile],!s.online&&a.team!==s.player.team?s.stats:{throws:0,dodges:0,catches:0}),level=AI_LEVELS[s.difficulty];
- brain.think-=dt;brain.focusCounter=Math.max(0,brain.focusCounter-dt);brain.trickLock=Math.max(0,brain.trickLock-dt);brain.react=Math.max(0,brain.react-dt);
- const incoming=threatInfo(s,a);
- // Notice and reaction delay are distinct from decision cadence. One attempt per projectile.
- if(incoming&&incoming.id!==brain.threatId&&incoming.time<level.notice){
-  brain.threatId=incoming.id;brain.react=level.reaction;brain.defenseRoll=random(s);brain.defended=false
- }
- if(incoming&&incoming.id===brain.threatId&&!brain.defended&&brain.react<=0&&a.evade<=0){
-  brain.defended=true;
-  if(brain.defenseRoll<level.defense){
-   const cancel=()=>{brain.planned=null;brain.windup=0;a.chargePose=0};
-   if(!a.hold&&incoming.side==='FRONT'&&random(s)<profile.catch&&catchBall(s,a)){cancel();brain.action='CATCH'}
-   else if(incoming.height==='LOW'&&profile.pad>.5&&jump(s,a)){cancel();brain.action='JUMP'}
-   else if(evade(s,a,incoming.side==='LEFT'?-1:incoming.side==='RIGHT'?1:random(s)<.5?-1:1,incoming.height==='HIGH'?'back':'side')){cancel();brain.action='EVADE'}
+ brain.think-=dt;brain.focusCounter=Math.max(0,brain.focusCounter-dt);brain.trickLock=Math.max(0,brain.trickLock-dt);brain.react=Math.max(0,brain.react-dt);brain.postureTime=Math.max(0,brain.postureTime-dt);if(!brain.postureTime){brain.posture=null;brain.defenseLabel=''}updateBody(a,brain.posture||{},dt);
+ const incoming=threatInfo(s,a,true);
+ // Remember individual projectile decisions until the projectile expires, even if threats alternate.
+ const liveIds=new Set(s.balls.map(b=>b.id));for(const id of Object.keys(brain.observed))if(!liveIds.has(Number(id)))delete brain.observed[id];
+ for(const obs of Object.values(brain.observed))obs.react=Math.max(0,obs.react-dt);
+ if(incoming&&incoming.time<level.notice){
+  let obs=brain.observed[incoming.id];if(!obs)obs=brain.observed[incoming.id]={react:level.reaction,roll:random(s),done:false};
+  brain.threatId=incoming.id;brain.react=obs.react;
+  if(!obs.done&&obs.react<=0&&incoming.time<=Math.max(.34,level.notice-level.reaction)&&a.evade<=0&&a.motionTime<=0&&brain.postureTime<=0){
+   obs.done=true;brain.defended=true;
+   if(obs.roll<level.defense){
+    const cancel=()=>{brain.planned=null;brain.windup=0;a.chargePose=0};
+    const clearMove=(vx,vz,duration)=>routeClear(s.map,a,{x:a.x+vx*duration,z:a.z+vz*duration},.48);
+    for(const choice of defenseChoices(profile,incoming,a,obs.roll)){
+     let success=false;
+     if(choice.name==='catch'&&catchBall(s,a)){cancel();brain.action='CATCH';success=true}
+     else if(choice.name==='posture'){brain.posture=choice.input;brain.postureTime=Math.max(.2,Math.min(.65,incoming.time+.18));brain.defenseLabel=choice.label;s.aiStats.postures++;if(brain.planned?.yaw!==undefined)cancel();success=true}
+     else if(choice.name==='jump'&&jump(s,a)){if(brain.planned?.yaw!==undefined)cancel();brain.action='JUMP';success=true}
+     else if(choice.name==='slide'||choice.name==='dive'){
+      const input={right:choice.dir||0},v=motionVector(a,input,choice.name);
+      if(clearMove(v.vx,v.vz,choice.name==='slide'?.30:.25)&&startMotion(s,a,choice.name,input)){if(brain.planned?.yaw!==undefined)cancel();brain.action=choice.name.toUpperCase();success=true}
+     }else if(choice.name==='evade'){
+      const dir=choice.dir,c=Math.cos(a.yaw),si=Math.sin(a.yaw),back=choice.mode==='back';
+      const vx=back?-si*7:c*dir*13,vz=back?-c*7:-si*dir*13;
+      if(clearMove(vx,vz,.22)&&evade(s,a,dir,choice.mode)){cancel();brain.action='EVADE';success=true}
+     }
+     if(success)break
+    }
+   }
   }
  }
  let t=s.actors.find(b=>b.id===brain.target&&active(b)&&b.spawn<=0);
@@ -161,7 +192,7 @@ function bot(s,a,dt){
   if(!t){move(s,a,dt,0,0);return}
   const d=len(t.x-a.x,t.z-a.z),visible=clearSight(s,a,t);
   if(!brain.planned&&!a.evade){
-   if(a.ai.caught&&a.hold&&a.cd<=0&&visible){brain.planned={kind:0,target:t.id};brain.windup=.14;a.ai.caught=false;brain.action='COUNTER'}
+   if((brain.caught||brain.focusCounter>0)&&a.hold&&a.cd<=0&&visible&&random(s)<profile.counter){brain.planned={kind:0,target:t.id};brain.windup=Math.max(.14,level.windup*.55);brain.action='COUNTER'}
    else if(a.hold&&a.cd<=0&&a.feint<=0&&d<29){
     if(visible&&d<14&&a.feintLock<=0&&random(s)<profile.feint*.16&&feint(s,a)){brain.action='FEINT'}
     else{
@@ -179,7 +210,7 @@ function bot(s,a,dt){
   if(!op||a.evade>0||!a.hold){brain.planned=null;brain.windup=0;a.chargePose=0}
   else{
    brain.windup-=dt;a.chargePose=clamp(1-brain.windup/level.windup,.08,1);
-   a.yaw=plan.yaw??Math.atan2(op.x-a.x,op.z-a.z);
+   if(!brain.postureTime)a.yaw=plan.yaw??Math.atan2(op.x-a.x,op.z-a.z);
    if(brain.windup<=0){
     const error=level.aimError,spreadX=(random(s)-.5)*error,spreadZ=(random(s)-.5)*error;
     if(plan.yaw!==undefined){a.yaw+=spreadX*.045;throwBall(s,a,plan.kind,null,plan.pitch,.95,plan.spinDir)}
@@ -189,8 +220,8 @@ function bot(s,a,dt){
    move(s,a,dt,0,0);return
   }
  }
- a.yaw=Math.atan2(t.x-a.x,t.z-a.z);const g=brain.waypoint||a,dx=g.x-a.x,dz=g.z-a.z,d=Math.hypot(dx,dz);
- move(s,a,dt,d>.2?dx/Math.max(1,d):0,d>.2?dz/Math.max(1,d):0)
+ if(!brain.postureTime)a.yaw=Math.atan2(t.x-a.x,t.z-a.z);const g=brain.waypoint||a,dx=g.x-a.x,dz=g.z-a.z,d=Math.hypot(dx,dz);
+ move(s,a,dt,!brain.postureTime&&d>.2?dx/Math.max(1,d):0,!brain.postureTime&&d>.2?dz/Math.max(1,d):0)
 }
 // Relative swept collision against a vertical capsule. Closest point on the segment to the capsule's axis.
 export function sweep(b0,b1,a,neutral=false,radius=0){
@@ -250,7 +281,7 @@ export function predictTrajectory(s,a,kind=0,target=null,pitch=0,charge=1,spinDi
  return points
 }
 function finalizePasses(s,b){
- if(b.botNear)for(const [id,d] of Object.entries(b.botNear)){const a=s.actors.find(x=>x.id===Number(id));if(a&&active(a)&&(b.life<=0||len(b.x-a.x,b.z-a.z)>2.1)){const points=d<.75?300:d<1.05?200:100;addStyle(s,a,points);a.stamina=clamp(a.stamina+.17,0,1);if(s.online&&a.human){const st=statsFor(s,a);st.dodges++;if(b.manualNearBy?.[id])st.manualDodges++;if(d<.75)st.perfect++;a.focusTimer=Math.max(a.focusTimer,d<.75?1.05:.8);s.slow=Math.max(s.slow,a.focusTimer);personal(s,a,'near',{label:d<.75?'PERFECT EVADE':d<1.05?'GRAZE':'CLOSE CALL',points,x:b.x,y:b.y,z:b.z})}else a.ai.focusCounter=1.05;b.botScored[id]=true;delete b.botNear[id]}}
+ if(b.botNear)for(const [id,d] of Object.entries(b.botNear)){const a=s.actors.find(x=>x.id===Number(id));if(a&&active(a)&&(b.life<=0||len(b.x-a.x,b.z-a.z)>2.1)){const points=d<.75?300:d<1.05?200:100;addStyle(s,a,points);a.stamina=clamp(a.stamina+.17,0,1);if(s.online&&a.human){const st=statsFor(s,a);st.dodges++;if(b.manualNearBy?.[id])st.manualDodges++;if(d<.75)st.perfect++;a.focusTimer=Math.max(a.focusTimer,d<.75?1.05:.8);s.slow=Math.max(s.slow,a.focusTimer);personal(s,a,'near',{label:d<.75?'PERFECT EVADE':d<1.05?'GRAZE':'CLOSE CALL',points,x:b.x,y:b.y,z:b.z})}else{a.ai.focusCounter=1.05;s.aiStats.nearMisses++;if(b.manualNearBy?.[id])s.aiStats.manualDodges++}b.botScored[id]=true;delete b.botNear[id]}}
  if(!s.online&&b.near!==null&&!b.seen&&(b.life<=0||len(b.x-s.player.x,b.z-s.player.z)>2.1))grade(s,b)
 }
 function ballStep(s,b,dt){
@@ -266,7 +297,7 @@ function ballStep(s,b,dt){
  if(canCatch&&hit.d<1.02){contact();if(b.botNear)delete b.botNear[a.id];a.catch=0;a.catchPose=.24;a.hold=true;a.reload=0;a.cd=0;b.life=0;if(!human(s,a)){s.aiStats.catches++;a.stamina=clamp(a.stamina+.3,0,1);a.ai.caught=true;addStyle(s,a,150)}if(human(s,a)){b.seen=true;statsFor(s,a).catches++;addStyle(s,a,150);gain(s,a,.3);personal(s,a,'catch',{x:b.x,y:b.y,z:b.z})}finalizePasses(s,b);return}
  if(hit.d<.61){contact();if(b.botNear)delete b.botNear[a.id];b.life=0;if(human(s,a))b.seen=true;a.hp--;a.flash=.24;if(human(s,a))personal(s,a,'damage',{x:b.x,y:b.y,z:b.z,hp:a.hp});const owner=s.actors.find(x=>x.id===b.owner);if(owner&&human(s,owner)){const st=statsFor(s,owner);st.hits++;if(segment.wallBounces>0){st.bankHits++;addStyle(s,owner,100)}if(b.air)st.airHits++;if(s.gameMode==='untouchable'&&b.counter)addStyle(s,owner,200);personal(s,owner,'hit',{hp:a.hp,x:b.x,y:b.y,z:b.z,counter:!!b.counter,bank:segment.wallBounces>0,spike:!!b.spike})}if(s.gameMode==='untouchable'&&owner&&!human(s,owner)){const attacker=s.actors.find(x=>x.id===b.owner);if(attacker){if(b.counter)addStyle(s,attacker,200);if(segment.wallBounces>0)addStyle(s,attacker,100)}}if(a.hp<=0){a.dead=s.drill&&a===s.player?.8:2;a.eliminated=s.elimination;a.hold=false;a.vx=a.vz=a.vy=0;if(!s.elimination&&s.gameMode!=='untouchable')s.score[b.team]++;emit(s,'tag',{team:b.team,player:a===s.player,victim:a.id})}finalizePasses(s,b);return}
  const deliberate=bodyPose(a).amount>.12&&hit.d>=.61&&sweep(old,end,a,true).d<.61;
- if((s.online?a.human||s.gameMode==='untouchable':s.gameMode==='untouchable'&&a!==s.player)&&hit.d<1.65&&Math.hypot(b.vx,b.vy,b.vz)>6&&(deliberate||a.evade>0||a.y>.25||len(a.vx,a.vz)>4)){b.botNear??={};b.botScored??={};if(!b.botScored[a.id]){b.botNear[a.id]=Math.min(b.botNear[a.id]??Infinity,hit.d);if(deliberate){b.manualNearBy??={};b.manualNearBy[a.id]=true}}}
+ if((s.online||a!==s.player)&&hit.d<1.65&&Math.hypot(b.vx,b.vy,b.vz)>6&&(deliberate||a.evade>0||a.y>.25||len(a.vx,a.vz)>4)){b.botNear??={};b.botScored??={};if(!b.botScored[a.id]){b.botNear[a.id]=Math.min(b.botNear[a.id]??Infinity,hit.d);if(deliberate){b.manualNearBy??={};b.manualNearBy[a.id]=true}}}
  if(!s.online&&a===s.player&&!b.seen&&hit.d<1.65&&Math.hypot(b.vx,b.vy,b.vz)>6&&(deliberate||a.evade>0||a.y>.25||len(a.vx,a.vz)>4)){b.near=Math.min(b.near??Infinity,hit.d);if(deliberate)b.manualNear=true}
  }
  if(segment.bounce&&Math.hypot(b.vx,b.vy,b.vz)>6)emit(s,'ricochet',{x:end.x,y:end.y,z:end.z});
@@ -322,7 +353,7 @@ export function stepOnline(s,inputs={},real=STEP){
 }
 export function onlineSnapshot(s,id){
  const p=s.actors.find(a=>a.id===id);if(!p)return null;
- const actors=s.actors.map(({personalStats,ai,...a})=>({...a,ai:{profile:ai.profile,focusCounter:ai.focusCounter}}));
+ const actors=s.actors.map(({personalStats,ai,...a})=>({...a,ai:{profile:ai.profile,focusCounter:ai.focusCounter,action:ai.action,defenseLabel:ai.defenseLabel}}));
  const events=s.events.filter(e=>e.recipient===undefined||e.recipient===id).map(e=>e.type==='tag'?{...e,player:e.victim===id}:e);
  return {map:s.map,mapIndex:s.mapIndex,gameMode:s.gameMode,stage:s.stage,round:s.round,roundBreak:s.roundBreak,elimination:s.elimination,drill:false,online:true,size:s.size,score:s.score.slice(),clock:s.clock,target:s.target,focus:p.stamina,slow:s.slow,localFocus:p.focusTimer,time:s.time,actors,balls:s.balls.map(({botNear,botScored,manualNearBy,...b})=>b),player:actors.find(a=>a.id===id),events,stats:{...p.personalStats},ended:s.ended,winner:s.winner}
 }
