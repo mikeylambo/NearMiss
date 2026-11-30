@@ -83,3 +83,6 @@ Directional procedural strides, separate shoe articulation, eased slide/dive lim
 
 ## 0.16 competition history and replay direction
 Completed cups archive up to 20 tournaments locally with unique IDs, champion names and per-slot win/title counts. Renames do not change historical champion names; current records follow the persistent slot. Replay camera supports athlete orbit, nearest recorded ball and court overview, with sampled cover avoidance. No deterministic camera tracking of the exact highlight projectile yet.
+
+## 0.17 — Venue broadcast infrastructure
+Bespoke arena names, district labels, original house campaigns and dual live scoreboards per venue. Two sideline display slots accept optional same-origin MP4/WebM or PNG/JPEG/WebP files from public/arena-media/manifest.json, with procedural fallback on missing/failed media. Videos are muted, looped, and disposed on court changes. No user media is included. Two venue-colored fill lights add depth; no collision changes. Capture workflow now runs on development branch and collects two screenshots plus one silent WebM per court and mobile captures. Runtime results must be checked separately.

@@ -1,0 +1,48 @@
+// Venue-specific broadcast branding and optional same-origin media.
+export const VENUES=[
+ {title:'LAUNCH COURT',district:'THE NATIONAL ATHLETICS CENTRE',motto:'THE STANDARD OF SPEED',ads:['KINETIC ATHLETICS','PRECISION IS POWER','SEASON ZERO'],accent:'#80d9f0'},
+ {title:'SWITCHYARD',district:'INDUSTRIAL DISTRICT / DOCK 06',motto:'MAKE THE ANGLE',ads:['SHIFT / INDUSTRIAL SERIES','BANK THE IMPOSSIBLE','NEAR MISS'],accent:'#f5ad68'},
+ {title:'SKYLINE',district:'METROPOLITAN ROOFTOP SERIES',motto:'ABOVE THE COMPETITION',ads:['SKYLINE / NIGHT SERIES','OWN THE HORIZON','KINETIC ATHLETICS'],accent:'#87f2d4'},
+ {title:'REBOUND HALL',district:'THE RICOCHET INSTITUTE',motto:'CONTROL THE RETURN',ads:['REBOUND / PRECISION SERIES','CHANGE THE ANGLE','SEASON ZERO'],accent:'#d8a3ff'},
+ {title:'APEX',district:'VERTICAL PERFORMANCE CENTRE',motto:'BEYOND THE GROUND',ads:['APEX / VERTICAL SERIES','ELEVATE YOUR GAME','NEAR MISS'],accent:'#ffdc8f'},
+ {title:'CROSSLINE',district:'TACTICAL PERFORMANCE COMPLEX',motto:'WIN THE SPACE',ads:['CROSSLINE / TACTICAL SERIES','MAKE SPACE. TAKE SPACE.','KINETIC ATHLETICS'],accent:'#c3ef91'}
+];
+export function cleanMedia(raw){
+ if(!raw||typeof raw.src!=='string'||!/^\/arena-media\/[a-zA-Z0-9_/-]+\.(mp4|webm|png|jpg|jpeg|webp)$/i.test(raw.src)||raw.src.includes('..'))return null;
+ const video=/\.(mp4|webm)$/i.test(raw.src);return {src:raw.src,type:video?'video':'image'}
+}
+export function screenContent(index,s,slot=0){
+ const v=VENUES[index]||VENUES[0],clock=Math.max(0,Math.ceil(s.clock||0)),score=s.score||[0,0],time=Math.max(0,s.time||0);
+ const status=s.ended?'FINAL':s.drill?'REFLEX LAB':s.slow>0?'FOCUS ACTIVE':clock<=15?'FINAL SECONDS':'LIVE COMPETITION';
+ const names=s.cupTeams||['CYAN','CRIMSON'];
+ return {title:v.title,subtitle:v.district,accent:v.accent,status,clock:Math.floor(clock/60)+':'+String(clock%60).padStart(2,'0'),score:score.slice(0,2),names:names.slice(0,2),ad:v.ads[(Math.floor(time/7)+slot)%v.ads.length],motto:v.motto}
+}
+export function createVenueDisplays(T,arena,map,index,config={}){
+ if(typeof document==='undefined')return {update(){},dispose(){}};
+ const v=VENUES[index]||VENUES[0],resources=[],boards=[],canvas=document.createElement('canvas');canvas.width=1024;canvas.height=256;const ctx=canvas.getContext('2d');
+ if(!ctx)return {update(){},dispose(){}};
+ const texture=new T.CanvasTexture(canvas);texture.colorSpace=T.SRGBColorSpace;const material=new T.MeshBasicMaterial({map:texture,side:T.FrontSide,toneMapped:false});
+ resources.push(()=>{texture.dispose();material.dispose()});
+ function panel(mat,w,h,x,y,z,rot){
+  const geometry=new T.PlaneGeometry(w,h),mesh=new T.Mesh(geometry,mat);mesh.position.set(x,y,z);mesh.rotation.y=rot;arena.add(mesh);resources.push(()=>{arena.remove(mesh);geometry.dispose()});return mesh
+ }
+ for(const side of [-1,1])panel(material,Math.min(map.w*1.25,19),3.5,0,5.3,side*(map.d+1.05),side>0?Math.PI:0);
+ for(const side of [-1,1]){
+  const c=document.createElement('canvas');c.width=1024;c.height=128;const g=c.getContext('2d'),tex=new T.CanvasTexture(c);tex.colorSpace=T.SRGBColorSpace;const fallback=new T.MeshBasicMaterial({map:tex,toneMapped:false});const board=panel(fallback,Math.min(map.d*1.35,24),1.55,side*(map.w+.48),2.4,0,side>0?-Math.PI/2:Math.PI/2);
+  const slot=side<0?0:1;boards.push({g,tex,board,slot,fallback,active:false});resources.push(()=>{tex.dispose();fallback.dispose()});
+  const source=cleanMedia(config[slot]);if(source){
+   let alive=true,external=null,media=null;const mount=t=>{if(!alive){t.dispose();return}external=t;external.colorSpace=T.SRGBColorSpace;const m=new T.MeshBasicMaterial({map:t,toneMapped:false});board.material=m;boards[slot].active=true;resources.push(()=>m.dispose())};
+   if(source.type==='video'){media=document.createElement('video');media.muted=true;media.loop=true;media.playsInline=true;media.preload='metadata';media.src=source.src;media.addEventListener('loadeddata',()=>{if(!alive)return;mount(new T.VideoTexture(media));media.play().catch(()=>{if(alive){board.material=fallback;boards[slot].active=false}})},{once:true});media.addEventListener('error',()=>{if(alive){board.material=fallback;boards[slot].active=false}});media.load()}
+   else{new T.TextureLoader().load(source.src,mount,undefined,()=>{})}
+   resources.push(()=>{alive=false;if(media){media.pause();media.removeAttribute('src');media.load()}external?.dispose()})
+  }
+ }
+ let last='';
+ function update(s,reduced=false){
+  const q=screenContent(index,s),key=JSON.stringify(q);if(key===last)return;last=key;
+  ctx.fillStyle='#081321';ctx.fillRect(0,0,1024,256);ctx.fillStyle=q.accent;ctx.fillRect(0,0,1024,8);ctx.fillRect(0,248,1024,8);ctx.textAlign='center';ctx.fillStyle='#b4cad8';ctx.font='700 24px system-ui';ctx.fillText(q.subtitle,512,38);ctx.font='900 40px system-ui';ctx.fillStyle='#eef7ff';ctx.fillText(q.title,512,82);
+  ctx.font='900 67px system-ui';ctx.fillStyle='#59dfff';ctx.fillText(String(q.score[0]||0),235,174);ctx.fillStyle='#ff5376';ctx.fillText(String(q.score[1]||0),789,174);ctx.fillStyle='#fff';ctx.font='900 56px system-ui';ctx.fillText(q.clock,512,169);ctx.font='700 21px system-ui';ctx.fillStyle='#59dfff';ctx.fillText(String(q.names[0]||'CYAN').slice(0,24),235,210);ctx.fillStyle='#ff5376';ctx.fillText(String(q.names[1]||'CRIMSON').slice(0,24),789,210);ctx.fillStyle=q.accent;ctx.fillText(q.status,512,225);texture.needsUpdate=true;
+  for(const b of boards){const p=screenContent(index,s,b.slot);if(!b.g)continue;const g=b.g;g.fillStyle='#102032';g.fillRect(0,0,1024,128);g.fillStyle=p.accent;g.fillRect(0,0,1024,6);g.fillRect(0,122,1024,6);g.textAlign='center';g.font='900 48px system-ui';g.fillStyle='#f2f9ff';g.fillText(reduced?v.motto:p.ad,512,62);g.font='700 22px system-ui';g.fillStyle=p.accent;g.fillText('NEAR MISS  /  '+p.motto,512,102);b.tex.needsUpdate=true}
+ }
+ return {update,dispose(){for(const dispose of resources.reverse())dispose()}}
+}

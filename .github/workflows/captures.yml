@@ -2,8 +2,10 @@ name: Presentation captures
 on:
   workflow_dispatch:
   push:
-    branches: [main]
+    branches: [main, 'feat/body-control-motion-lab']
     paths:
+      - 'src/**'
+      - 'public/arena-media/**'
       - 'scripts/capture.mjs'
       - '.github/workflows/captures.yml'
 jobs:

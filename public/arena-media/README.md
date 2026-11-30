@@ -1,0 +1,2 @@
+# Arena media
+Edit manifest.json by court index (0 Launch Court, 1 Switchyard, 2 Skyline, 3 Rebound Hall, 4 Apex, 5 Crossline). Each array has left and right slots, e.g. [{"src":"/arena-media/apex/ad.mp4"}, {"src":"/arena-media/apex/poster.webp"}]. Put files under this directory. Videos loop muted; use 16:9 or wide crops (board geometry is wide, content is stretched to fit currently). Missing or failed assets use original house advertising. Only same-origin local paths supported. Manifest fetched on app start, applied on next court build. No third-party content included.
