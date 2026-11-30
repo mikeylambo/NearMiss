@@ -30,3 +30,6 @@ Six courts, five throw families, continuous posture control, six combat profiles
 `npm run audit:competition -- 30` runs 72 seeded all-AI matches across six courts, four team sizes and three difficulty levels. It checks finite simulation state and prints event counts; it is not a visual or subjective balance test.
 
 See [Phase 2 notes](docs/MOTION-LAB.md) for changes. Current build still needs real browser verification, physical controls, audio and rig review. Capture via `npm run build && npm run capture` (requires Chromium).
+
+## Phase 2 verification
+See [the refinement audit and release gates](docs/PHASE-2.md). Run `npm run audit:competition -- --modes` to exercise the three alternate competitive formats across all six courts. Source-level checks are not a substitute for the native test suite or a running browser.
