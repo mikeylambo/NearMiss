@@ -12,7 +12,11 @@ export const LESSONS=[
  {title:'02 / EVADE',text:'Wait for an incoming ball. Sidestep with Q/E or DODGE; lean under high balls with X / LEAN.',stat:'dodges'},
  {title:'03 / CATCH',text:'Throw first to empty your hands, then face an incoming ball and press F / CATCH just before contact.',stat:'catches'},
  {title:'04 / DECEIVE',text:'Hold a ball and use C / FEINT to fake a throw without spending it.',stat:'feints'},
- {title:'05 / COUNTER',text:'Earn Focus from a close pass, then release a throw before the window ends.',stat:'counters'}
+ {title:'05 / COUNTER',text:'Earn Focus from a close pass, then release a throw before the window ends.',stat:'counters'},
+ {title:'06 / BODY CONTROL',text:'Select HIGH feed with H or FEED. Hold N / CROUCH or lean to make a ball miss that would hit neutral posture.',stat:'manualDodges'},
+ {title:'07 / SLIDE',text:'Run, then press G / SLIDE. Keep your throw charged through the slide.',stat:'slides'},
+ {title:'08 / DIVE',text:'Press B / DIVE while moving in a chosen direction, or dive forward from rest.',stat:'dives'},
+ {title:'09 / SWITCH',text:'Press T / SWAP to switch throwing hand and camera shoulder.',stat:'shoulderSwaps'}
 ];
 export function lessonIndex(stats={},skipped=[]){return LESSONS.findIndex((l,i)=>!(stats[l.stat]>0)&&!skipped.includes(i))}
 export function smoothPosition(old,next,dt,teleport=false){const distance=Math.hypot(next.x-old.x,next.y-old.y,next.z-old.z),a=teleport||distance>3?1:1-Math.exp(-Math.max(0,dt)*24);return {x:old.x+(next.x-old.x)*a,y:old.y+(next.y-old.y)*a,z:old.z+(next.z-old.z)*a}}

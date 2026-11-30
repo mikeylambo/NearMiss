@@ -4,6 +4,7 @@ export {PROFILES} from './ai.mjs';
 import {modeConfig} from './modes.mjs';
 import {bodyPose,updateBody,bodySpeed,bodySegments,releasePoint,pointSegmentDistance,MOTION,motionVector} from './body.mjs';
 export const STEP=1/120;
+export const DRILL_PATTERNS=['mixed','high','body','low','pressure','off'];
 export const MAPS=[
  {name:'Launch Court',w:13,d:19,pads:[[-8,-8],[8,-8],[-8,8],[8,8],[0,0]],cover:[[-6,0,3,2,1.45],[6,0,3,2,1.45]],floor:0x233b4e},
  {name:'Switchyard',w:15,d:20,pads:[[-9,-12],[9,12],[0,-6],[0,6],[9,-12],[-9,12]],cover:[[-7,3,3,2,2],[7,-3,3,2,2],[0,0,2,2,1.4]],floor:0x37364b},
@@ -26,7 +27,7 @@ function actor(s,team,i,n){return {id:team*n+i,team,x:(i-(n-1)/2)*4,z:(team?1:-1
 export function createMatch(options={}){
  let {map=0,size=3,difficulty=1,seed=13,target=12,duration=180,drill=false,rival=-1,gameMode,stage}=modeConfig(options);
  map=Number.isInteger(map)&&MAPS[map]?map:0;difficulty=Number.isInteger(difficulty)?clamp(difficulty,0,2):1;
- const s={map:MAPS[map],mapIndex:map,gameMode,stage,round:1,roundLimit:duration,roundBreak:0,winner:null,elimination:gameMode==='elimination'||gameMode==='survival',rival:Number.isInteger(rival)&&rival>=0&&rival<PROFILES.length?rival:-1,drill:!!drill,drillTimer:1.8,drillCount:0,size:clamp(Math.round(size),1,4),difficulty:clamp(difficulty,0,2),seed:seed>>>0,score:[0,0],clock:duration,target,focus:1,slow:0,time:0,actors:[],balls:[],nextBall:1,events:[],stats:{throws:0,hits:0,dodges:0,catches:0,style:0,feints:0,counters:0,airDodges:0,perfect:0,bankHits:0,airHits:0,perfectReleases:0},aiStats:{throws:0,evades:0,catches:0,feints:0,jumps:0,trickShots:0},ended:false};
+ const s={map:MAPS[map],mapIndex:map,gameMode,stage,round:1,roundLimit:duration,roundBreak:0,winner:null,elimination:gameMode==='elimination'||gameMode==='survival',rival:Number.isInteger(rival)&&rival>=0&&rival<PROFILES.length?rival:-1,drill:!!drill,drillTimer:1.8,drillCount:0,drillPattern:'mixed',size:clamp(Math.round(size),1,4),difficulty:clamp(difficulty,0,2),seed:seed>>>0,score:[0,0],clock:duration,target,focus:1,slow:0,time:0,actors:[],balls:[],nextBall:1,events:[],stats:{throws:0,hits:0,dodges:0,catches:0,style:0,feints:0,counters:0,airDodges:0,perfect:0,bankHits:0,airHits:0,perfectReleases:0,manualDodges:0,slides:0,dives:0,shoulderSwaps:0},aiStats:{throws:0,evades:0,catches:0,feints:0,jumps:0,trickShots:0},ended:false};
  if(gameMode==='survival'){s.score=Array(6).fill(0);for(let i=0;i<6;i++)s.actors.push(spawnActor(s,i))}else{for(let t=0;t<2;t++)for(let i=0;i<s.size;i++)s.actors.push(spawnActor(s,t*s.size+i))}
  s.player=s.actors[gameMode==='survival'?0:Math.floor(s.size/2)];s.player.cd=0;if(s.drill){s.player.x=0;s.player.z=-3;s.actors.find(a=>a.team===1).z=s.map.d-3}return s
 }
@@ -42,7 +43,7 @@ function evaluateMatch(s){
  if(s.gameMode==='elimination'){const live=[0,1].map(team=>s.actors.filter(a=>a.team===team&&active(a)).length);if(live[0]===0||live[1]===0||s.clock<=0){const w=leading(live);if(w!==null)s.score[w]++;if(s.score.some(n=>n>=s.target)||s.round>=5){finish(s,leading(s.score));return}s.roundBreak=2;emit(s,'round',{round:s.round,winner:w})}return}
  if(s.clock<=0||(!s.drill&&s.score.some(n=>n>=s.target)))finish(s,s.drill?null:leading(s.score))
 }
-function nextRound(s){s.round++;s.clock=s.roundLimit;s.balls=[];s.slow=0;s.focus=1;for(const a of s.actors)Object.assign(a,spawnActor(s,a.id));s.player.cd=0;if(s.online)for(const a of s.actors){a.focusTimer=0;if(a.human)a.cd=0}emit(s,'roundStart',{round:s.round})}
+function nextRound(s){s.round++;s.clock=s.roundLimit;s.balls=[];s.slow=0;s.focus=1;for(const a of s.actors)Object.assign(a,spawnActor(s,a.id));if(!s.online)s.player.cd=0;if(s.online)for(const a of s.actors){a.focusTimer=0;if(a.human)a.cd=0}emit(s,'roundStart',{round:s.round})}
 function emit(s,type,extra={}){s.events.push({type,...extra});if(s.events.length>128)s.events.shift()}
 function nearPad(s,a){return s.map.pads.some(([x,z])=>len(x-a.x,z-a.z)<2)}
 const human=(s,a)=>s.online?!!a.human:a===s.player;
@@ -102,10 +103,10 @@ export function catchBall(s,a=s.player){if(s.ended||!active(a)||a.catch>0||a.hol
 export function startMotion(s,a,type,input={}){
  const spec=MOTION[type];if(!spec||s.ended||!active(a)||a.evade>0||a.dodgeLock>0||a.motionTime>0||a.motionLock>0||Math.abs(a.vy)>.05||a.y>.03||(human(s,a)?meter(s,a):a.stamina)<spec.cost||Math.hypot(a.vx,a.vz)<spec.minSpeed)return false;
  Object.assign(a,motionVector(a,input,type),{motion:type,motionTime:spec.duration,motionLock:spec.lock});
- if(human(s,a)){gain(s,a,-spec.cost);personal(s,a,'motion',{motion:type})}else a.stamina-=spec.cost;
+ if(human(s,a)){gain(s,a,-spec.cost);statsFor(s,a)[type==='slide'?'slides':'dives']++;personal(s,a,'motion',{motion:type})}else a.stamina-=spec.cost;
  return true
 }
-function applyAthleticInput(s,a,input){if(!active(a))return;if(input.shoulderSwitch)a.shoulder=a.shoulder===-1?1:-1;if(input.dive)startMotion(s,a,'dive',input);else if(input.slide)startMotion(s,a,'slide',input)}
+function applyAthleticInput(s,a,input){if(!active(a))return;if(input.shoulderSwitch){a.shoulder=a.shoulder===-1?1:-1;if(human(s,a))statsFor(s,a).shoulderSwaps++}if(input.dive)startMotion(s,a,'dive',input);else if(input.slide)startMotion(s,a,'slide',input)}
 function move(s,a,dt,dx,dz){
  if(a.eliminated)return;
  if(a.dead>0){a.dead-=dt;if(a.dead<=0){const fresh=spawnActor(s,a.id);Object.assign(a,fresh,{spawn:1.25});if(s.online)a.focusTimer=0}return}
@@ -192,16 +193,20 @@ function bot(s,a,dt){
  move(s,a,dt,d>.2?dx/Math.max(1,d):0,d>.2?dz/Math.max(1,d):0)
 }
 // Relative swept collision against a vertical capsule. Closest point on the segment to the capsule's axis.
-export function sweep(b0,b1,a,neutral=false){
+export function sweep(b0,b1,a,neutral=false,radius=0){
  const dx=b1.x-b0.x,dy=b1.y-b0.y,dz=b1.z-b0.z;
  const cx=a.x,cz=a.z,lo=a.y+.36,hi=a.y+(a.evade>0?(a.dodgeMode==='back'?.86:1.10):1.55);
  // Convex distance function; ternary search over short fixed-step segment.
  const point=t=>({x:b0.x+dx*t,y:b0.y+dy*t,z:b0.z+dz*t});
  const segments=!neutral&&bodyPose(a).amount>.001?bodySegments(a):[[{x:cx,y:lo,z:cz},{x:cx,y:neutral?a.y+1.55:hi,z:cz}]];
  // Minimize each convex capsule distance independently; min of two need not be convex.
- let best={d:Infinity,t:0};for(const [from,to] of segments){const distance=t=>pointSegmentDistance(point(t),from,to);let l=0,r=1;for(let i=0;i<14;i++){let m=(2*l+r)/3,n=(l+2*r)/3;if(distance(m)<distance(n))r=n;else l=m}for(const t of [0,(l+r)/2,1]){const d=distance(t);if(d<best.d)best={d,t}}}return best
+ let best={d:Infinity,t:0},entry=Infinity;for(const [from,to] of segments){const distance=t=>pointSegmentDistance(point(t),from,to);let l=0,r=1;for(let i=0;i<14;i++){let m=(2*l+r)/3,n=(l+2*r)/3;if(distance(m)<distance(n))r=n;else l=m}
+ let local={d:Infinity,t:0};for(const t of [0,(l+r)/2,1]){const d=distance(t);if(d<local.d)local={d,t}}
+ if(local.d<best.d)best=local;
+ if(radius>0&&local.d<radius){let lo=0,hi=local.t;if(distance(0)<radius)entry=0;else{for(let i=0;i<16;i++){const mid=(lo+hi)/2;if(distance(mid)<radius)hi=mid;else lo=mid}entry=Math.min(entry,hi)}}
+ }return {...best,entry}
 }
-function grade(s,b){if(b.seen||b.near===null||!active(s.player))return;b.seen=true;const d=b.near;let label=d<.75?'PERFECT EVADE':d<1.05?'GRAZE':'CLOSE CALL';let points=d<.75?300:d<1.05?200:100;s.stats.dodges++;if(d<.75)s.stats.perfect++;addStyle(s,s.player,points);s.focus=clamp(s.focus+.17,0,1);s.slow=Math.max(s.slow,d<.75?1.05:.8);emit(s,'near',{label,points,x:b.x,y:b.y,z:b.z})}
+function grade(s,b){if(b.seen||b.near===null||!active(s.player))return;b.seen=true;const d=b.near;let label=d<.75?'PERFECT EVADE':d<1.05?'GRAZE':'CLOSE CALL';let points=d<.75?300:d<1.05?200:100;s.stats.dodges++;if(b.manualNear)s.stats.manualDodges++;if(d<.75)s.stats.perfect++;addStyle(s,s.player,points);s.focus=clamp(s.focus+.17,0,1);s.slow=Math.max(s.slow,d<.75?1.05:.8);emit(s,'near',{label,points,x:b.x,y:b.y,z:b.z})}
 // Swept sphere vs expanded obstacle box. Ground and side walls share the same earliest-contact solver.
 function boxContact(p,v,lo,hi,remaining){
  let enter=0,exit=remaining,normal=null;
@@ -245,32 +250,53 @@ export function predictTrajectory(s,a,kind=0,target=null,pitch=0,charge=1,spinDi
  return points
 }
 function finalizePasses(s,b){
- if(b.botNear)for(const [id,d] of Object.entries(b.botNear)){const a=s.actors.find(x=>x.id===Number(id));if(a&&active(a)&&(b.life<=0||len(b.x-a.x,b.z-a.z)>2.1)){const points=d<.75?300:d<1.05?200:100;addStyle(s,a,points);a.stamina=clamp(a.stamina+.17,0,1);if(s.online&&a.human){const st=statsFor(s,a);st.dodges++;if(d<.75)st.perfect++;a.focusTimer=Math.max(a.focusTimer,d<.75?1.05:.8);s.slow=Math.max(s.slow,a.focusTimer);personal(s,a,'near',{label:d<.75?'PERFECT EVADE':d<1.05?'GRAZE':'CLOSE CALL',points,x:b.x,y:b.y,z:b.z})}else a.ai.focusCounter=1.05;b.botScored[id]=true;delete b.botNear[id]}}
+ if(b.botNear)for(const [id,d] of Object.entries(b.botNear)){const a=s.actors.find(x=>x.id===Number(id));if(a&&active(a)&&(b.life<=0||len(b.x-a.x,b.z-a.z)>2.1)){const points=d<.75?300:d<1.05?200:100;addStyle(s,a,points);a.stamina=clamp(a.stamina+.17,0,1);if(s.online&&a.human){const st=statsFor(s,a);st.dodges++;if(b.manualNearBy?.[id])st.manualDodges++;if(d<.75)st.perfect++;a.focusTimer=Math.max(a.focusTimer,d<.75?1.05:.8);s.slow=Math.max(s.slow,a.focusTimer);personal(s,a,'near',{label:d<.75?'PERFECT EVADE':d<1.05?'GRAZE':'CLOSE CALL',points,x:b.x,y:b.y,z:b.z})}else a.ai.focusCounter=1.05;b.botScored[id]=true;delete b.botNear[id]}}
  if(!s.online&&b.near!==null&&!b.seen&&(b.life<=0||len(b.x-s.player.x,b.z-s.player.z)>2.1))grade(s,b)
 }
 function ballStep(s,b,dt){
  const segments=advanceBall(s.map,b,dt);
- for(const seg of segments)if(seg.bounce&&Math.hypot(b.vx,b.vy,b.vz)>6)emit(s,'ricochet',{x:seg.to.x,y:seg.to.y,z:seg.to.z});
  for(const segment of segments){const old=segment.from,end=segment.to;
- for(const a of s.actors){if(!active(a)||a.spawn>0||a.team===b.team)continue;const hit=sweep(old,end,a),facing=(old.x-a.x)*Math.sin(a.yaw)+(old.z-a.z)*Math.cos(a.yaw);
- if(a.catch>0&&!a.hold&&facing>0&&hit.d<1.02){if(b.botNear)delete b.botNear[a.id];a.catch=0;a.catchPose=.24;a.hold=true;a.reload=0;a.cd=0;b.life=0;if(!human(s,a)){s.aiStats.catches++;a.stamina=clamp(a.stamina+.3,0,1);a.ai.caught=true;addStyle(s,a,150)}if(human(s,a)){b.seen=true;statsFor(s,a).catches++;addStyle(s,a,150);gain(s,a,.3);personal(s,a,'catch',{x:b.x,y:b.y,z:b.z})}finalizePasses(s,b);return}
- if(hit.d<.61){if(b.botNear)delete b.botNear[a.id];b.life=0;if(human(s,a))b.seen=true;a.hp--;a.flash=.24;if(human(s,a))personal(s,a,'damage',{x:end.x,y:end.y,z:end.z,hp:a.hp});const owner=s.actors.find(x=>x.id===b.owner);if(owner&&human(s,owner)){const st=statsFor(s,owner);st.hits++;if(segment.wallBounces>0){st.bankHits++;addStyle(s,owner,100)}if(b.air)st.airHits++;if(s.gameMode==='untouchable'&&b.counter)addStyle(s,owner,200);personal(s,owner,'hit',{hp:a.hp,x:end.x,y:end.y,z:end.z,counter:!!b.counter,bank:segment.wallBounces>0,spike:!!b.spike})}if(s.gameMode==='untouchable'&&owner&&!human(s,owner)){const attacker=s.actors.find(x=>x.id===b.owner);if(attacker){if(b.counter)addStyle(s,attacker,200);if(segment.wallBounces>0)addStyle(s,attacker,100)}}if(a.hp<=0){a.dead=s.drill&&a===s.player?.8:2;a.eliminated=s.elimination;a.hold=false;a.vx=a.vz=a.vy=0;if(!s.elimination&&s.gameMode!=='untouchable')s.score[b.team]++;emit(s,'tag',{team:b.team,player:a===s.player,victim:a.id})}finalizePasses(s,b);return}
+ // Resolve the first intersection, independent of roster order. Catch volume is larger but only frontal.
+ const candidates=[];for(const a of s.actors){if(!active(a)||a.spawn>0||a.team===b.team)continue;
+ const facing=(old.x-a.x)*Math.sin(a.yaw)+(old.z-a.z)*Math.cos(a.yaw),canCatch=a.catch>0&&!a.hold&&facing>0,hit=sweep(old,end,a,false,canCatch?1.02:.61);
+ if(hit.d<1.65)candidates.push({a,hit,canCatch,order:Number.isFinite(hit.entry)?hit.entry:hit.t})}
+ candidates.sort((a,b)=>a.order-b.order||a.a.id-b.a.id);
+ for(const {a,hit,canCatch} of candidates){
+ const contact=()=>{const t=hit.entry;for(const k of ['x','y','z'])b[k]=old[k]+(end[k]-old[k])*t};
+ if(canCatch&&hit.d<1.02){contact();if(b.botNear)delete b.botNear[a.id];a.catch=0;a.catchPose=.24;a.hold=true;a.reload=0;a.cd=0;b.life=0;if(!human(s,a)){s.aiStats.catches++;a.stamina=clamp(a.stamina+.3,0,1);a.ai.caught=true;addStyle(s,a,150)}if(human(s,a)){b.seen=true;statsFor(s,a).catches++;addStyle(s,a,150);gain(s,a,.3);personal(s,a,'catch',{x:b.x,y:b.y,z:b.z})}finalizePasses(s,b);return}
+ if(hit.d<.61){contact();if(b.botNear)delete b.botNear[a.id];b.life=0;if(human(s,a))b.seen=true;a.hp--;a.flash=.24;if(human(s,a))personal(s,a,'damage',{x:b.x,y:b.y,z:b.z,hp:a.hp});const owner=s.actors.find(x=>x.id===b.owner);if(owner&&human(s,owner)){const st=statsFor(s,owner);st.hits++;if(segment.wallBounces>0){st.bankHits++;addStyle(s,owner,100)}if(b.air)st.airHits++;if(s.gameMode==='untouchable'&&b.counter)addStyle(s,owner,200);personal(s,owner,'hit',{hp:a.hp,x:b.x,y:b.y,z:b.z,counter:!!b.counter,bank:segment.wallBounces>0,spike:!!b.spike})}if(s.gameMode==='untouchable'&&owner&&!human(s,owner)){const attacker=s.actors.find(x=>x.id===b.owner);if(attacker){if(b.counter)addStyle(s,attacker,200);if(segment.wallBounces>0)addStyle(s,attacker,100)}}if(a.hp<=0){a.dead=s.drill&&a===s.player?.8:2;a.eliminated=s.elimination;a.hold=false;a.vx=a.vz=a.vy=0;if(!s.elimination&&s.gameMode!=='untouchable')s.score[b.team]++;emit(s,'tag',{team:b.team,player:a===s.player,victim:a.id})}finalizePasses(s,b);return}
  const deliberate=bodyPose(a).amount>.12&&hit.d>=.61&&sweep(old,end,a,true).d<.61;
- if((s.online?a.human||s.gameMode==='untouchable':s.gameMode==='untouchable'&&a!==s.player)&&hit.d<1.65&&Math.hypot(b.vx,b.vy,b.vz)>6&&(deliberate||a.evade>0||a.y>.25||len(a.vx,a.vz)>4)){b.botNear??={};b.botScored??={};if(!b.botScored[a.id])b.botNear[a.id]=Math.min(b.botNear[a.id]??Infinity,hit.d)}
- if(!s.online&&a===s.player&&!b.seen&&hit.d<1.65&&Math.hypot(b.vx,b.vy,b.vz)>6&&(deliberate||a.evade>0||a.y>.25||len(a.vx,a.vz)>4))b.near=Math.min(b.near??Infinity,hit.d)
+ if((s.online?a.human||s.gameMode==='untouchable':s.gameMode==='untouchable'&&a!==s.player)&&hit.d<1.65&&Math.hypot(b.vx,b.vy,b.vz)>6&&(deliberate||a.evade>0||a.y>.25||len(a.vx,a.vz)>4)){b.botNear??={};b.botScored??={};if(!b.botScored[a.id]){b.botNear[a.id]=Math.min(b.botNear[a.id]??Infinity,hit.d);if(deliberate){b.manualNearBy??={};b.manualNearBy[a.id]=true}}}
+ if(!s.online&&a===s.player&&!b.seen&&hit.d<1.65&&Math.hypot(b.vx,b.vy,b.vz)>6&&(deliberate||a.evade>0||a.y>.25||len(a.vx,a.vz)>4)){b.near=Math.min(b.near??Infinity,hit.d);if(deliberate)b.manualNear=true}
  }
-  }
+ if(segment.bounce&&Math.hypot(b.vx,b.vy,b.vz)>6)emit(s,'ricochet',{x:end.x,y:end.y,z:end.z});
+ }
  finalizePasses(s,b)
+}
+export function setDrillPattern(s,pattern){
+ if(!s.drill||!DRILL_PATTERNS.includes(pattern))return false;
+ s.drillPattern=pattern;s.drillTimer=.75;s.drillCount=0;s.balls=s.balls.filter(b=>b.owner!==-1);return true
+}
+export function spawnDrillFeed(s){
+ const p=s.player;if(!s.drill||s.drillPattern==='off'||!active(p))return false;
+ const index=s.drillCount,pattern=s.drillPattern,kind=pattern==='mixed'||pattern==='pressure'?['body','high','low'][index%3]:pattern;
+ const height={body:1.05,high:1.92,low:.48}[kind]||1.05,speed=pattern==='pressure'?28:23,dx=Math.sin(p.yaw),dz=Math.cos(p.yaw);
+ // Use the facing lane and shorten it before obstacles, never spawn behind a wall.
+ let range=9;for(const [v,dir,bound] of [[p.x,dx,s.map.w],[p.z,dz,s.map.d]])if(Math.abs(dir)>.001)range=Math.min(range,(bound-.3-Math.sign(dir)*v)/Math.abs(dir));
+ for(const [x,z,w,d,h] of s.map.cover){if(p.y+height>h+.65)continue;const hit=boxContact([p.x,p.y+height,p.z],[dx,0,dz],[x-w/2-.3,-.3,z-d/2-.3],[x+w/2+.3,h+.65,z+d/2+.3],Math.max(0,range));if(hit)range=Math.min(range,hit.time-.15)}
+ if(range<1.5)return false;const flight=range/speed,y=p.y+height;
+ s.balls.push({id:s.nextBall++,x:p.x+dx*range,y,z:p.z+dz*range,vx:-dx*speed,vy:5.1*flight,vz:-dz*speed,team:1,owner:-1,kind:0,spin:0,bounces:0,life:1.6,near:null,seen:false});
+ s.drillCount++;emit(s,'drill',{high:kind==='high',height:kind});return true
 }
 export function step(s,input={},real=STEP){
  if(s.ended)return;if(s.roundBreak>0){s.roundBreak=Math.max(0,s.roundBreak-real);if(s.roundBreak===0)nextRound(s);return}s.time+=real;s.clock=Math.max(0,s.clock-real);s.slow=Math.max(0,s.slow-real);s.focus=clamp(s.focus+real*.16,0,1);
- const p=s.player;if(Number.isFinite(input.yaw))p.yaw=input.yaw;updateBody(p,input,real);applyAthleticInput(s,p,input);
+ const p=s.player;if(Number.isFinite(input.yaw))p.yaw=input.yaw;updateBody(p,input,s.slow>0?real*.78:real);applyAthleticInput(s,p,input);
  p.chargePose=active(p)&&p.hold?clamp(input.charging||0,0,1):0;
  if(input.jump)jump(s);if(input.evade)evade(s,p,input.evade,input.dodgeMode);if(input.feint)feint(s,p);if(input.catch)catchBall(s);if(input.throw)throwBall(s,p,input.kind||0,input.assist===false?null:aimTarget(s,p),input.pitch||0,input.charge??1,input.spinDir??1,!!input.precision);
  const scale=s.slow>0?.28:1,dt=real*scale,pt=s.slow>0?real*.78:real,f=input.forward||0,r=input.right||0;
  move(s,p,pt,Math.sin(p.yaw)*f+Math.cos(p.yaw)*r,Math.cos(p.yaw)*f-Math.sin(p.yaw)*r);
  for(const a of s.actors)if(a!==p){if(s.drill)move(s,a,dt,0,0);else bot(s,a,dt)}
- if(s.drill&&(s.drillTimer-=real)<=0){s.drillTimer=2.8;if(active(p)){const high=s.drillCount++%3===1;const dx=Math.sin(p.yaw),dz=Math.cos(p.yaw);let range=9;for(const [v,dir,bound] of [[p.x,dx,s.map.w],[p.z,dz,s.map.d]])if(Math.abs(dir)>.001)range=Math.min(range,(bound-.3-Math.sign(dir)*v)/Math.abs(dir));range=Math.max(.4,range);let x=p.x+dx*range,z=p.z+dz*range,y=p.y+(high?1.65:1.05)+.45;s.balls.push({id:s.nextBall++,x,y,z,vx:-dx*23,vy:.9,vz:-dz*23,team:1,owner:-1,kind:0,spin:0,bounces:0,life:1.6,near:null,seen:false});emit(s,'drill',{high})}}
+ if(s.drill&&s.drillPattern!=='off'&&(s.drillTimer-=real)<=0){s.drillTimer=s.drillPattern==='pressure'?1.1:2.8;spawnDrillFeed(s)}
  for(const b of s.balls)ballStep(s,b,b.counter&&s.slow>0?real*.78:dt);s.balls=s.balls.filter(b=>b.life>0);
  evaluateMatch(s)
 }
@@ -286,7 +312,7 @@ export function stepOnline(s,inputs={},real=STEP){
  s.time+=real;s.clock=Math.max(0,s.clock-real);for(const a of s.actors){a.focusTimer=Math.max(0,(a.focusTimer||0)-real);if(a.human)a.stamina=clamp(a.stamina+real*.16,0,1)}
  s.slow=Math.max(0,...s.actors.filter(a=>a.human).map(a=>a.focusTimer));const dt=real*(s.slow>0?.28:1);
  for(const a of s.actors){if(!a.human){bot(s,a,dt);continue}
-  const input=inputs[a.id]||{};if(Number.isFinite(input.yaw))a.yaw=input.yaw;updateBody(a,input,real);applyAthleticInput(s,a,input);
+  const input=inputs[a.id]||{};if(Number.isFinite(input.yaw))a.yaw=input.yaw;updateBody(a,input,a.focusTimer>0?real*.78:dt);applyAthleticInput(s,a,input);
   a.chargePose=active(a)&&a.hold?clamp(input.charging||0,0,1):0;
   if(input.jump)jump(s,a);if(input.evade)evade(s,a,input.evade,input.dodgeMode);if(input.feint)feint(s,a);if(input.catch)catchBall(s,a);
   if(input.throw)throwBall(s,a,input.kind||0,input.assist===false?null:aimTarget(s,a),input.pitch||0,input.charge??1,input.spinDir??1,!!input.precision);
@@ -298,5 +324,5 @@ export function onlineSnapshot(s,id){
  const p=s.actors.find(a=>a.id===id);if(!p)return null;
  const actors=s.actors.map(({personalStats,ai,...a})=>({...a,ai:{profile:ai.profile,focusCounter:ai.focusCounter}}));
  const events=s.events.filter(e=>e.recipient===undefined||e.recipient===id).map(e=>e.type==='tag'?{...e,player:e.victim===id}:e);
- return {map:s.map,mapIndex:s.mapIndex,gameMode:s.gameMode,stage:s.stage,round:s.round,roundBreak:s.roundBreak,elimination:s.elimination,drill:false,online:true,size:s.size,score:s.score.slice(),clock:s.clock,target:s.target,focus:p.stamina,slow:s.slow,localFocus:p.focusTimer,time:s.time,actors,balls:s.balls.map(({botNear,botScored,...b})=>b),player:actors.find(a=>a.id===id),events,stats:{...p.personalStats},ended:s.ended,winner:s.winner}
+ return {map:s.map,mapIndex:s.mapIndex,gameMode:s.gameMode,stage:s.stage,round:s.round,roundBreak:s.roundBreak,elimination:s.elimination,drill:false,online:true,size:s.size,score:s.score.slice(),clock:s.clock,target:s.target,focus:p.stamina,slow:s.slow,localFocus:p.focusTimer,time:s.time,actors,balls:s.balls.map(({botNear,botScored,manualNearBy,...b})=>b),player:actors.find(a=>a.id===id),events,stats:{...p.personalStats},ended:s.ended,winner:s.winner}
 }
