@@ -2,7 +2,7 @@
 import {PROFILES,AI_LEVELS,routeWaypoint,selectTarget,tacticalGoal,adaptiveProfile,defenseChoices,routeClear,observeOpponent,predictedAim,offensiveKind,teamCoordination} from './ai.mjs';
 export {PROFILES} from './ai.mjs';
 import {modeConfig} from './modes.mjs';
-import {TEMPERAMENTS,makeMind,strategicDecision,relationOutcome,selfOutcome,updateMind} from './strategy.mjs';
+import {TEMPERAMENTS,makeMind,strategicDecision,relationOutcome,selfOutcome,updateMind,shouldInitiate} from './strategy.mjs';
 import {bodyPose,updateBody,bodySpeed,bodySegments,releasePoint,pointSegmentDistance,MOTION,motionVector} from './body.mjs';
 export const STEP=1/120;
 export const DRILL_PATTERNS=['mixed','high','body','low','pressure','off'];
@@ -154,7 +154,7 @@ export function planTrickShot(s,a,t,kind){
  }
  return best&&best.error<2.2?best:null
 }
-function noteOutcome(s,actor,kind){if(!actor)return;selfOutcome(actor.ai.mind,kind);for(const mate of s.actors){if(mate===actor||mate.team!==actor.team||!active(mate)||human(s,mate))continue;if(kind!=='tagged'&&!clearSight(s,mate,actor))continue;relationOutcome(mate.ai.mind,actor.id,kind);s.aiStats.relationshipUpdates++}}
+function noteOutcome(s,actor,kind){if(!actor)return;selfOutcome(actor.ai.mind,kind);for(const mate of s.actors){if(mate===actor||mate.team!==actor.team||!active(mate)||human(s,mate))continue;if(!['hit','catch','tagged'].includes(kind))continue;if(kind!=='tagged'&&!clearSight(s,mate,actor))continue;relationOutcome(mate.ai.mind,actor.id,kind);s.aiStats.relationshipUpdates++}}
 function bot(s,a,dt){
  if(!active(a)){move(s,a,dt,0,0);return}
  const brain=a.ai,baseProfile=PROFILES[brain.profile],level=AI_LEVELS[s.difficulty],strategy=strategicDecision(s,a,brain.mind);updateMind(brain.mind,strategy,dt);const profile={...baseProfile,range:baseProfile.range*strategy.rangeMul,feint:baseProfile.feint*strategy.feintMul};if(strategy.holdLead)s.aiStats.leadTicks++;if(strategy.intention==='CHASE SCORE')s.aiStats.chaseTicks++;if(strategy.role==='PROTECTOR')s.aiStats.supportTicks++;
@@ -200,7 +200,7 @@ function bot(s,a,dt){
   if(brain.bait&&visible&&obs?.evade&&obs.time>brain.bait.started)brain.bait.triggered=true;
   if(!brain.planned&&!a.evade){
    if((brain.caught||brain.focusCounter>0)&&a.hold&&a.cd<=0&&visible&&random(s)<profile.counter){brain.planned={kind:0,target:t.id};brain.windup=Math.max(.14,level.windup*.55);brain.action='COUNTER'}
-   else if(a.hold&&a.cd<=0&&a.feint<=0&&d<strategy.attackRange){
+   else if(a.hold&&a.cd<=0&&a.feint<=0&&d<strategy.attackRange&&shouldInitiate(strategy,a,t,d)){
     if(brain.bait&&brain.bait.triggered&&visible){brain.planned={kind:obs.low?2:0,target:t.id,bait:true};brain.windup=Math.max(.15,level.windup*.65);brain.bait=null;brain.action='BAIT PUNISH'}
     else if(brain.bait){brain.action='WATCH REACTION'}
     else if(visible&&d<14&&!obs?.evade&&a.feintLock<=0&&random(s)<profile.feint*(obs?.dodges>=1.6?.65:.32)&&feint(s,a)){brain.bait={target:t.id,started:s.time,until:s.time+.85,triggered:false};s.aiStats.baits++;brain.action='BAIT'}
@@ -211,9 +211,9 @@ function bot(s,a,dt){
      if(trick||visible||kind===3){brain.planned=trick?{...trick,target:t.id}:{kind:kind===1||kind===4?0:kind,target:t.id};brain.windup=level.windup*strategy.windupMul;brain.planned.adapted=!!(visible&&obs&&(obs.low||obs.crouches>=1.6||obs.catches>=1.6||obs.dodges>=1.6));brain.action=trick?'TRICK SHOT':'WINDUP'}
     }
    }
-   if(!brain.planned&&!brain.bait&&a.evade<=0&&brain.teamWait<=0){brain.seekPad=profile.pad>.5&&random(s)<profile.pad*.55;brain.action=brain.seekPad?'PAD ROUTE':a.hold?'POSITION':'RECOVER'}
+   if(!brain.planned&&!brain.bait&&a.evade<=0&&brain.teamWait<=0){brain.seekPad=!strategy.holdLead&&profile.pad>.5&&random(s)<profile.pad*.55;brain.action=brain.seekPad?'PAD ROUTE':a.hold?'POSITION':'RECOVER'}
   }
-  if(!brain.planned){if(nearPad(s,a)&&a.y<.03&&profile.pad>.5&&random(s)<.4)jump(s,a);let goal=tacticalGoal(s,a,t,profile);const ally=s.actors.find(b=>b.id===strategy.supportId);if(ally&&len(ally.x-t.x,ally.z-t.z)<len(a.x-t.x,a.z-t.z)+5){const dx=ally.x-t.x,dz=ally.z-t.z,m=Math.hypot(dx,dz)||1,side=a.id%2?1:-1;goal={x:ally.x+dx/m*1.5+dz/m*side*3,z:ally.z+dz/m*1.5-dx/m*side*3}}brain.waypoint=routeWaypoint(s.map,a,goal)}
+  if(!brain.planned){if(!strategy.holdLead&&nearPad(s,a)&&a.y<.03&&profile.pad>.5&&random(s)<.4)jump(s,a);let goal=tacticalGoal(s,a,t,strategy.holdLead?{...profile,range:Math.max(profile.range,strategy.retreatRange+3)}:profile);const ally=s.actors.find(b=>b.id===strategy.supportId);if(ally&&len(ally.x-t.x,ally.z-t.z)<len(a.x-t.x,a.z-t.z)+5){const dx=ally.x-t.x,dz=ally.z-t.z,m=Math.hypot(dx,dz)||1,side=a.id%2?1:-1;goal={x:ally.x+dx/m*1.5+dz/m*side*3,z:ally.z+dz/m*1.5-dx/m*side*3}}brain.waypoint=routeWaypoint(s.map,a,goal)}
  }
  if(!t){move(s,a,dt,0,0);return}
  if(brain.planned){const plan=brain.planned,op=s.actors.find(b=>b.id===plan.target&&active(b)&&b.spawn<=0);
@@ -234,9 +234,9 @@ function bot(s,a,dt){
      if(fired&&seen)s.aiStats.predictedThrows++
     }
     if(fired){if(plan.bait)s.aiStats.baitPunishes++;if(plan.adapted)s.aiStats.adaptedThrows++;if(teamCoordination(s,a,op).crossfire){s.aiStats.crossfireThrows++;for(const mate of s.actors)if(mate!==a&&mate.team===a.team&&mate.ai.planned?.target===op.id&&!human(s,mate)){relationOutcome(a.ai.mind,mate.id,'crossfire');relationOutcome(mate.ai.mind,a.id,'crossfire');s.aiStats.relationshipUpdates+=2}}}
-    brain.planned=null;a.chargePose=0;a.cd=Math.max(a.cd,.4+random(s)*.45);brain.action='RECOVER'
+    brain.planned=null;a.chargePose=0;a.cd=Math.max(a.cd,.4+random(s)*.45+(strategy.holdLead?strategy.releasePatience:0));brain.action='RECOVER'
    }
-   const mobile=profile.strafe>.55&&!brain.postureTime&&plan.yaw===undefined&&a.y<.1&&a.motionTime<=0;
+   const mobile=!strategy.holdLead&&profile.strafe>.55&&!brain.postureTime&&plan.yaw===undefined&&a.y<.1&&a.motionTime<=0;
    const gx=mobile?Math.cos(a.yaw)*(a.id%2?1:-1)*.5:0,gz=mobile?-Math.sin(a.yaw)*(a.id%2?1:-1)*.5:0;
    const safe=mobile&&routeClear(s.map,a,{x:a.x+gx,z:a.z+gz},.5);move(s,a,dt,safe?gx:0,safe?gz:0);return
   }
@@ -374,7 +374,7 @@ export function stepOnline(s,inputs={},real=STEP){
 }
 export function onlineSnapshot(s,id){
  const p=s.actors.find(a=>a.id===id);if(!p)return null;
- const actors=s.actors.map(({personalStats,ai,...a})=>({...a,ai:{profile:ai.profile,focusCounter:ai.focusCounter,action:ai.action,defenseLabel:ai.defenseLabel,mind:{temperament:ai.mind.temperament,intention:ai.mind.intention,role:ai.mind.role,urgency:ai.mind.urgency,margin:ai.mind.margin,holdLead:ai.mind.holdLead,confidence:ai.mind.confidence,frustration:ai.mind.frustration}}}));
+ const actors=s.actors.map(({personalStats,ai,...a})=>({...a,ai:{profile:ai.profile,focusCounter:ai.focusCounter,action:ai.action,defenseLabel:ai.defenseLabel,mind:{temperament:ai.mind.temperament,intention:ai.mind.intention,role:ai.mind.role,urgency:ai.mind.urgency,margin:ai.mind.margin,holdLead:ai.mind.holdLead,confidence:ai.mind.confidence,frustration:ai.mind.frustration,mood:ai.mind.mood,motivation:ai.mind.motivation}}}));
  const events=s.events.filter(e=>e.recipient===undefined||e.recipient===id).map(e=>e.type==='tag'?{...e,player:e.victim===id}:e);
  return {map:s.map,mapIndex:s.mapIndex,gameMode:s.gameMode,stage:s.stage,round:s.round,roundBreak:s.roundBreak,elimination:s.elimination,drill:false,online:true,size:s.size,score:s.score.slice(),clock:s.clock,target:s.target,focus:p.stamina,slow:s.slow,localFocus:p.focusTimer,time:s.time,actors,balls:s.balls.map(({botNear,botScored,manualNearBy,...b})=>b),player:actors.find(a=>a.id===id),events,stats:{...p.personalStats},ended:s.ended,winner:s.winner}
 }

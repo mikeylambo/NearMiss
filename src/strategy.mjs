@@ -10,7 +10,7 @@ export const TEMPERAMENTS=[
  {id:'ace',risk:.38,discipline:.96,solidarity:.75,recovery:.90}
 ];
 export function makeMind(id,temperament='steady'){
- return {id,temperament:TEMPERAMENTS.some(t=>t.id===temperament)?temperament:'steady',relations:{},intention:'CONTEST',role:'INDEPENDENT',urgency:0,margin:0,holdLead:false,confidence:.55,frustration:0,lastOutcome:0}
+ return {id,temperament:TEMPERAMENTS.some(t=>t.id===temperament)?temperament:'steady',relations:{},intention:'CONTEST',role:'INDEPENDENT',urgency:0,margin:0,holdLead:false,confidence:.55,frustration:0,mood:'COMPOSED',motivation:({steady:'VICTORY',madman:'DOMINANCE',coward:'SURVIVAL',wildcard:'DISCOVERY',showboat:'EXPRESSION',ace:'MASTERY'})[temperament]||'VICTORY',lastOutcome:0}
 }
 export function matchSituation(s,a){
  const alive=b=>!b.eliminated&&b.dead<=0,team=s.actors.filter(b=>b.team===a.team),opponents=s.actors.filter(b=>b.team!==a.team);
@@ -27,7 +27,8 @@ export function matchSituation(s,a){
 export function strategicDecision(s,a,mind=a.ai.mind){
  const ctx=matchSituation(s,a),p=TEMPERAMENTS.find(t=>t.id===mind.temperament)||TEMPERAMENTS[0];
  // A comfortable lead changes risk appetite but never removes all offensive opportunities.
- const protect=ctx.protect&&p.discipline>=.50;
+ const mood=emotionalState(mind,ctx,p),risk=stratClamp(p.risk+mood.riskDelta,.05,.98);
+ const protect=ctx.protect&&p.discipline>=.50&&mood.label!=='TILT';
  const desperate=ctx.margin<0&&ctx.remaining<45,health=a.hp<=1;
  let intention=protect?'PROTECT LEAD':desperate?'CHASE SCORE':ctx.mode==='survival'?'SURVIVE':'CONTEST';
  if(ctx.mode==='elimination'&&health&&!desperate&&ctx.margin>=0)intention='SURVIVE';
@@ -35,15 +36,16 @@ export function strategicDecision(s,a,mind=a.ai.mind){
  const vulnerable=teammates.filter(b=>b.hp===1).sort((x,y)=>(mind.relations[y.id]?.trust??.5)-(mind.relations[x.id]?.trust??.5)||x.id-y.id)[0];
  const canSupport=vulnerable&&p.solidarity>=.6&&a.hp>1&&ctx.remaining>8&&Math.hypot(a.x-vulnerable.x,a.z-vulnerable.z)<11;
  let role=teammates.length?(canSupport?'PROTECTOR':protect?'ANCHOR':p.risk>.7?'INITIATOR':a.id%2?'FLANKER':'CLOSER'):'INDEPENDENT';
- let rangeMul=protect?1+.30*p.discipline:desperate?1-.30*(.5+p.risk*.5):intention==='SURVIVE'?1.25:1;
- let windupMul=desperate?1-.18*p.risk:1;
- let feintMul=protect?.45:desperate?.75:1;
+ let rangeMul=protect?1+.65*p.discipline:desperate?1-.30*(.5+risk*.5):intention==='SURVIVE'?1.25:1;
+ rangeMul*=1-mood.riskDelta*.35;
+ let windupMul=desperate?1-.18*risk:1;
+ let feintMul=(protect?.45:desperate?.75:1)*mood.feintMul;
  let attackRange=protect?19:desperate?29:29;
  // At the end of a lost round with no time for travel, prefer ordinary direct releases.
- return {...ctx,holdLead:protect,intention,role,supportId:canSupport?vulnerable.id:null,rangeMul,windupMul,feintMul,attackRange,risk:p.risk,discipline:p.discipline};
+ return {...ctx,holdLead:protect,intention,role,supportId:canSupport?vulnerable.id:null,rangeMul,windupMul,feintMul,attackRange,risk,discipline:p.discipline,mood:mood.label,reserve:protect?.28+.20*p.discipline:.12,releasePatience:protect?.45+.45*p.discipline:0,retreatRange:protect?7+4*p.discipline:0};
 }
 export function relationOutcome(mind,otherId,kind){
- if(otherId===mind.id)return;
+ if(otherId===mind.id||!['hit','catch','tagged','crossfire'].includes(kind))return;
  const r=mind.relations[otherId]??={trust:.5,chemistry:0,contribution:0,setbacks:0};
  if(kind==='hit'||kind==='catch'){r.trust=stratClamp(r.trust+(kind==='catch'?.055:.035),.15,.95);r.contribution++}
  else if(kind==='tagged'){r.trust=stratClamp(r.trust-.045,.15,.95);r.setbacks++}
@@ -56,6 +58,24 @@ export function selfOutcome(mind,kind){
  mind.lastOutcome++;
 }
 export function updateMind(mind,decision,dt){
- for(const k of ['intention','role','urgency','margin','holdLead'])mind[k]=decision[k];
+ for(const k of ['intention','role','urgency','margin','holdLead','mood'])mind[k]=decision[k];
  const k=1-Math.exp(-Math.max(0,dt)/18);mind.confidence+=(.55-mind.confidence)*k;mind.frustration*=1-k;
+}
+
+export function emotionalState(mind,ctx,p=TEMPERAMENTS.find(t=>t.id===mind.temperament)||TEMPERAMENTS[0]){
+ const pressure=ctx.urgency,confidence=mind.confidence,frustration=mind.frustration;
+ if(frustration>.52&&p.recovery<.65)return {label:'TILT',riskDelta:.24,feintMul:.55};
+ if(pressure>.65&&p.discipline>.8)return {label:'CLUTCH',riskDelta:.06,feintMul:.7};
+ if(pressure>.55&&confidence<.38&&p.risk<.35)return {label:'APPREHENSIVE',riskDelta:-.22,feintMul:.6};
+ if(confidence>.77&&frustration<.24)return {label:'FLOW',riskDelta:p.risk>.65?.13:.04,feintMul:1.15};
+ if(confidence>.7&&ctx.protect&&p.discipline<.5)return {label:'COMPLACENT',riskDelta:.18,feintMul:1.4};
+ return {label:'COMPOSED',riskDelta:0,feintMul:1}
+}
+// While holding a lead, don't stop in close range for an unnecessary windup.
+// A vulnerable target or imminent winning score is still a reason to attack.
+export function shouldInitiate(strategy,a,target,distance){
+ if(!strategy.holdLead)return true;
+ if(strategy.need<=(strategy.mode==='untouchable'?200:1)&&strategy.mode!=='elimination')return true;
+ if(target.hp===1&&target.motionTime<=0&&target.evade<=0)return true;
+ return distance>=strategy.retreatRange&&a.stamina>=strategy.reserve
 }
