@@ -27,7 +27,7 @@ test('touch layout and action controls at phone sizes',async({browser})=>{
 test('mode setup and circuit unlock flow',async({page})=>{
  await page.goto('/');
  await page.locator('#gameMode').selectOption('circuit');
- await expect(page.locator('#stage option').nth(1)).toBeDisabled();
+ await expect(page.locator('#stage option').nth(1)).toHaveJSProperty('disabled',true);
  await expect(page.locator('#map')).toBeDisabled();
  await page.locator('#start').click();
  await expect.poll(()=>page.evaluate(()=>window.__nearMiss.state.gameMode)).toBe('circuit');
@@ -37,7 +37,7 @@ test('mode setup and circuit unlock flow',async({page})=>{
  await expect.poll(()=>page.evaluate(()=>window.__nearMiss.state.stage)).toBe(1);
  await page.reload();
  await page.locator('#gameMode').selectOption('circuit');
- await expect(page.locator('#stage option').nth(1)).toBeEnabled();
+ await expect(page.locator('#stage option').nth(1)).toHaveJSProperty('disabled',false);
 });
 
 test('season zero visual identity loads without exceptions',async({page})=>{const errors=[];page.on('pageerror',e=>errors.push(e.message));await page.goto('/');await expect(page.locator('.brand img')).toBeVisible();await expect(page.locator('.brand img')).toHaveJSProperty('complete',true);for(let map=0;map<6;map++){await page.locator('#map').selectOption(String(map));await page.locator('#start').click();await expect(page.locator('#courtName')).toHaveText(['LAUNCH COURT','SWITCHYARD','SKYLINE','REBOUND HALL','APEX','CROSSLINE'][map]);await page.keyboard.press('Escape');await page.locator('#menu').click()}expect(errors).toEqual([])});
@@ -61,3 +61,20 @@ test('custom lineups configure each seat independently',async({page})=>{await pa
 test('spectator mode starts and switches camera',async({page})=>{await page.goto('/');await page.locator('#watch').click();await expect(page.locator('#spectateControls')).toBeVisible();await page.locator('#spectateOverview').click();await expect(page.locator('#spectateReadout')).toContainText('COURT OVERVIEW');await expect.poll(()=>page.evaluate(()=>window.__nearMiss.state.spectator)).toBe(true)});
 
 test('specialized possession lab uses a teammate and fixed court',async({page})=>{await page.goto('/');await page.locator('#trainingPreset').selectOption('passing');await page.locator('#practice').click();await expect(page.locator('#lessonTitle')).toContainText('TEAM POSSESSION');await expect.poll(()=>page.evaluate(()=>{const s=window.__nearMiss.state;return [s.mapIndex,s.size,s.drillPattern]})).toEqual([0,2,'off']);await expect(page.locator('#lessonSkip')).toBeHidden()});
+
+test('confirmed catch produces a replay without changing the paused match',async({page})=>{
+ const errors=[];page.on('pageerror',e=>errors.push(e.message));
+ await page.goto('/');await page.locator('#size').selectOption('1');await page.locator('#start').click();
+ await page.evaluate(()=>{const s=window.__nearMiss.state,p=s.player;Object.assign(p,{x:0,z:0,y:0,yaw:0,hold:false,reload:2,catch:.3,spawn:0,dead:0});s.balls.push({id:s.nextBall++,x:0,y:1,z:.8,vx:0,vy:0,vz:-20,team:1,owner:1,kind:0,life:2,spin:0,bounces:0,near:null,seen:false});});
+ await expect.poll(()=>page.evaluate(()=>window.__nearMiss.state.stats.catches)).toBeGreaterThan(0);
+ const caughtAt=await page.evaluate(()=>window.__nearMiss.state.time);
+ await expect.poll(()=>page.evaluate(()=>window.__nearMiss.state.time),{timeout:15000}).toBeGreaterThan(caughtAt+1.4);
+ await page.keyboard.press('Escape');await expect(page.locator('#highlightPanel')).toBeVisible();
+ const before=await page.evaluate(()=>({time:window.__nearMiss.state.time,score:window.__nearMiss.state.score,stats:window.__nearMiss.state.stats}));
+ await page.locator('#highlightList button').filter({hasText:'PERFECT CATCH'}).first().click();
+ await expect(page.locator('#replayHud')).toBeVisible();await page.locator('#replayCamera').selectOption('court');await page.locator('#replaySpeed').selectOption('0');
+ await page.locator('#replayScrub').evaluate(el=>{el.value=el.max;el.dispatchEvent(new Event('input',{bubbles:true}))});
+ await page.locator('#replayClose').click();await expect(page.locator('#replayHud')).toBeHidden();await expect(page.locator('#resume')).toBeVisible();
+ expect(await page.evaluate(()=>({time:window.__nearMiss.state.time,score:window.__nearMiss.state.score,stats:window.__nearMiss.state.stats}))).toEqual(before);
+ expect(errors).toEqual([]);
+});
