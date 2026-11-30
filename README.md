@@ -20,3 +20,6 @@ Prototype 05 introduces selectable tactical rivals, delayed reactions, visible w
 Prototype 06 adds six game modes, local rival-circuit progression and persistent match records.
 
 Prototype 07: Season Zero procedural sports look, distinct courts, athlete silhouettes, spin/trail effects and a broadcast interface.
+
+## Private rooms alpha
+Run npm install, npm run build, npm start; connect two clients to the same port 8080 server. See docs/PLAYTEST.md. No public server deployed.

@@ -1,6 +1,6 @@
 {
   "name": "near-miss",
-  "version": "0.7.0",
+  "version": "0.8.0",
   "private": true,
   "type": "module",
   "scripts": {
@@ -8,10 +8,13 @@
     "build": "vite build",
     "preview": "vite preview",
     "test": "node --test tests/*.test.mjs",
-    "test:browser": "playwright test"
+    "test:browser": "playwright test",
+    "start": "node server/index.mjs",
+    "dev:server": "node server/index.mjs"
   },
   "dependencies": {
-    "three": "0.180.0"
+    "three": "0.180.0",
+    "ws": "^8.18.0"
   },
   "devDependencies": {
     "vite": "7.3.7",

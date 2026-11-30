@@ -62,3 +62,6 @@ Visual follow-up: transparent seven-unit perimeter net cues the otherwise invisi
 
 ## Online architecture (0.8 foundation)
 Authoritative 120 Hz room simulation. Two human opponents (one per team); other slots use bots. Either human can earn a personal focus window which slows the world globally; only athletes with an earned window retain .78 movement speed and counterthrow clock. Both receive identical human movement/reload/stamina rules. Server measures charge, accepts monotonic input sequences, consumes action edges once and clears stale input. Offline rules unchanged. This commit is the server-independent room core, not yet a deployed multiplayer service.
+
+## 0.8 room alpha
+Run npm install, npm run build, npm start; browse localhost:8080 or LAN IP from another device. Dev: npm run dev:server plus npm run dev. Create room, share code, second joins, host starts. Two opposite-team humans, 1v1–4v4 with bot fill. Exhibition, Elimination, Untouchable (other modes fall back to Exhibition). 120Hz server, 20Hz snapshots, 30Hz inputs, 30s same-page reconnect, rate/payload limits and room cleanup. No prediction/interpolation, cloud progression, ranked play or public hosting. Exit forfeits rather than pausing. Long-lived Node WebSocket host needed; HTTPS/WSS reverse proxy for public hosting. Not transport/browser tested here.
