@@ -1,0 +1,10 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {athletePose} from '../src/pose.mjs';
+import {motionPlan} from '../src/animation-plan.mjs';
+import {eventLayers} from '../src/sport-audio.mjs';
+const actor={vx:0,vz:0,y:0,yaw:0,phase:0,evade:0,release:0,feint:0,catchPose:0,land:0,hold:true,shoulder:1,dir:1,lean:0,bend:0,crouch:0,motionTime:0};
+test('directional running poses differ for strafe and reverse',()=>{const f=athletePose({...actor,vz:6},.2),b=athletePose({...actor,vz:-6},.2),r=athletePose({...actor,vx:6},.2);assert(f.legs[0]*b.legs[0]<0);assert(Math.abs(r.hipSpread[0])>.05);assert(f.arch>b.arch)});
+test('slide limb pose eases toward its authoritative crouched posture',()=>{const base=athletePose({...actor,crouch:.92},0),p=athletePose({...actor,motion:'slide',motionTime:.00001},0);assert(Math.abs(p.legs[0]-base.legs[0])<.001);assert(p.feet.every(Number.isFinite))});
+test('skeletal release and catch layers fade at recovery',()=>{assert.equal(motionPlan({release:.28}).action.weight,1);assert(motionPlan({release:.01}).action.weight<.2);assert(motionPlan({catchPose:.01}).action.weight<.2)});
+test('layered effects use bounded original synthesis parameters',()=>{for(const type of ['hit','catch','throw','pass','land','interception','assist']){const l=eventLayers(type);assert(l.length>=2);for(const [,start,end,duration,level] of l)assert(start>0&&end>0&&duration>0&&duration<=.22&&level>0&&level<.1)}assert.equal(eventLayers('none'),null)});

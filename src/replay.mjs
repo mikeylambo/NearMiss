@@ -29,7 +29,7 @@ export class HighlightRecorder{
 }
 export function playbackFrame(clip,elapsed){
  const fs=clip.frames,t=fs[0].time+Math.max(0,elapsed);
- let i=fs.findIndex(f=>f.time>=t);if(i<0)return fs[fs.length-1];if(i===0)return fs[0];
+ let i=fs.findIndex(f=>f.time>=t);if(i<0)return fs[fs.length-1];if(i===0||Math.abs(fs[i].time-t)<1e-7)return fs[i];
  const a=fs[i-1],b=fs[i],u=(t-a.time)/Math.max(1e-6,b.time-a.time);
  const interp=(x,y)=>{if(!y||x.dead>0||y.dead>0||x.eliminated!==y.eliminated||Math.hypot(x.x-y.x,x.y-y.y,x.z-y.z)>3)return x;const o={...x};for(const k of ['x','y','z','vx','vy','vz'])o[k]=x[k]+(y[k]-x[k])*u;if(Number.isFinite(x.yaw)&&Number.isFinite(y.yaw))o.yaw=x.yaw+Math.atan2(Math.sin(y.yaw-x.yaw),Math.cos(y.yaw-x.yaw))*u;return o};
  return {...a,time:t,actors:a.actors.map(x=>interp(x,b.actors.find(y=>y.id===x.id))),balls:a.balls.map(x=>interp(x,b.balls.find(y=>y.id===x.id)))}

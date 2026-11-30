@@ -77,3 +77,6 @@ Four persistent, editable squad slots store lineups and spacing. Offline knockou
 
 ## Venue surface pass
 Six original grayscale procedural albedo and bump tile families with venue-specific roughness, metalness and world-scale floor repeats. Launch Court rubber, Switchyard concrete, Skyline pavers, Rebound Hall resin, Apex woven composite, Crossline anti-slip plate. Shared structural materials (alloy/corrugation/glazing-style/cushioned panels), textured cover bodies and woven trampoline mesh. Existing colors, markings and collision dimensions remain authoritative. Texture generation occurs at court build; court-owned textures, materials and geometries are disposed on rebuild. No external assets, no new render pass. Actual WebGL appearance pending.
+
+## 0.16 athletic presentation
+Directional procedural strides, separate shoe articulation, eased slide/dive limb entry and exit relative to authoritative crouched posture, smoother follow-through/catch pose and skinned action fade near recovery. Profile silhouettes vary visually only (no collider changes). Batched animated spectator silhouettes with bounded 12 Hz updates, reduced-motion support, and layered original synthesized event audio. Fixed first semifinal results panel condition and exact replay frame sampling. No IK or release-marker hand alignment guarantee; live WebGL and audio review pending.

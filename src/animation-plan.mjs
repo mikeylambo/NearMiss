@@ -13,8 +13,8 @@ export function motionPlan(a,phase=0){
  else if(a.crouch>.35){base=speed>1?'Crouch_Walk':'Crouch_Idle'}
  else if(speed>1){base=f< -Math.abs(r)*.9?'Walk_Backwards':Math.abs(r)>Math.abs(f)*1.15?((r>0)===mirrored?'Strafe_left':'Strafe_right'):speed>6?'Sprint':'Jog'}
  let action=null;
- if(a.release>0){const t=limit(1-a.release/.28,0,1);action={clip:'OverhandThrow',seconds:THROW_MARKER+t*.49,weight:1,mask:'throw'}}
- else if(a.catchPose>0)action={clip:'Defend',progress:limit(1-a.catchPose/.36,0,1),weight:1,mask:'both'};
+ if(a.release>0){const t=limit(1-a.release/.28,0,1);action={clip:'OverhandThrow',seconds:THROW_MARKER+t*.49,weight:limit(a.release/.07,0,1),mask:'throw'}}
+ else if(a.catchPose>0)action={clip:'Defend',progress:limit(1-a.catchPose/.36,0,1),weight:limit(a.catchPose/.08,0,1),mask:'both'};
  else if(a.feint>0)action={clip:'OverhandThrow',seconds:.09+.15*Math.sin(Math.PI*limit(1-a.feint/.25,0,1)),weight:1,mask:'throw'};
  else if(a.chargePose>0)action={clip:'OverhandThrow',seconds:.07+.16*limit(a.chargePose,0,1),weight:1,mask:'throw'};
  else if(a.hold)action={clip:'OverhandThrow',seconds:.02,weight:.75,mask:'throw'};
