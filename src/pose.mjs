@@ -1,3 +1,4 @@
+import {bodyPose} from './body.mjs';
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 export function athletePose(a,time=0){
  const speed=Math.hypot(a.vx,a.vz),walk=Math.sin(time*9+a.phase)*Math.min(.75,speed*.10);
@@ -8,5 +9,7 @@ export function athletePose(a,time=0){
  if(charge||fake){p.arms[1]=.65+Math.max(charge,fake)*.95;p.elbows[1]=1.25;p.twist=.42*Math.max(charge,fake);p.arms[0]=-1.0}
  if(release){p.arms[1]=-2.25+1.8*(1-release);p.elbows[1]=.12+(.55*(1-release));p.twist=-.36*release}
  if(catching&&!release){p.arms=[-1.55,-1.55];p.elbows=[.48,.48];p.spread=[-.22,.22]}
+ const posture=bodyPose(a);p.upperArch=posture.arch;p.upperLean=posture.lean;p.drop+=posture.drop;
+ if(posture.crouch>0&&!air){const q=posture.crouch;p.legs=p.legs.map(v=>v*(1-q*.65)-.52*q);p.knees=p.knees.map(v=>v+1.05*q)}
  return p
 }

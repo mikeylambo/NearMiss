@@ -2,6 +2,7 @@
 import {PROFILES,AI_LEVELS,routeWaypoint,selectTarget,tacticalGoal,adaptiveProfile} from './ai.mjs';
 export {PROFILES} from './ai.mjs';
 import {modeConfig} from './modes.mjs';
+import {bodyPose,updateBody,bodySpeed,bodySegments,releasePoint,pointSegmentDistance} from './body.mjs';
 export const STEP=1/120;
 export const MAPS=[
  {name:'Launch Court',w:13,d:19,pads:[[-8,-8],[8,-8],[-8,8],[8,8],[0,0]],cover:[[-6,0,3,2,1.45],[6,0,3,2,1.45]],floor:0x233b4e},
@@ -21,7 +22,7 @@ const len=(x,z)=>Math.hypot(x,z);
 const norm=(x,z)=>{const d=len(x,z)||1;return [x/d,z/d]};
 const angle=(x)=>Math.atan2(Math.sin(x),Math.cos(x));
 function random(s){s.seed=(Math.imul(s.seed,1664525)+1013904223)>>>0;return s.seed/4294967296}
-function actor(s,team,i,n){return {id:team*n+i,team,x:(i-(n-1)/2)*4,z:(team?1:-1)*(s.map.d-5),y:0,vx:0,vy:0,vz:0,yaw:team?Math.PI:0,hp:3,hold:true,reload:0,cd:.6+i*.25,evade:0,catch:0,dead:0,eliminated:false,flash:0,phase:i*2+team,spawn:0,dir:1,dodgeMode:'side',dodgeLock:0,release:0,feint:0,feintLock:0,airDodge:false,chargePose:0,catchPose:0,land:0,stamina:1,ai:{profile:team===1&&s.rival>=0?s.rival:(i+team*2)%PROFILES.length,think:0,react:0,threatId:null,planned:null,windup:0,target:-1,waypoint:null,seekPad:false,action:'POSITION',caught:false,trickLock:0,focusCounter:0}}}
+function actor(s,team,i,n){return {id:team*n+i,team,x:(i-(n-1)/2)*4,z:(team?1:-1)*(s.map.d-5),y:0,vx:0,vy:0,vz:0,yaw:team?Math.PI:0,hp:3,hold:true,reload:0,cd:.6+i*.25,evade:0,catch:0,dead:0,eliminated:false,flash:0,phase:i*2+team,spawn:0,dir:1,dodgeMode:'side',dodgeLock:0,release:0,feint:0,feintLock:0,airDodge:false,chargePose:0,catchPose:0,land:0,stamina:1,lean:0,bend:0,crouch:0,ai:{profile:team===1&&s.rival>=0?s.rival:(i+team*2)%PROFILES.length,think:0,react:0,threatId:null,planned:null,windup:0,target:-1,waypoint:null,seekPad:false,action:'POSITION',caught:false,trickLock:0,focusCounter:0}}}
 export function createMatch(options={}){
  let {map=0,size=3,difficulty=1,seed=13,target=12,duration=180,drill=false,rival=-1,gameMode,stage}=modeConfig(options);
  map=Number.isInteger(map)&&MAPS[map]?map:0;difficulty=Number.isInteger(difficulty)?clamp(difficulty,0,2):1;
@@ -59,7 +60,9 @@ export function launchState(s,a,kind=0,target=null,pitch=0,charge=1,spinDir=1,pr
  kind=clamp(kind|0,0,THROW_SPECS.length-1);charge=clamp(charge,.55,1);
  const spec=THROW_SPECS[kind],counter=(s.online?(a.focusTimer||0)>0:a.id===s.player.id&&s.slow>0)||(s.gameMode==='untouchable'&&a.id!==s.player.id&&(a.ai.focusCounter||0)>0),air=a.y>.25;
  let speed=spec.speed*charge*(counter?1.12:1)*(precision?1.07:1),dx=Math.sin(a.yaw),dz=Math.cos(a.yaw);
- let x=clamp(a.x+dx*.65,-s.map.w+.221,s.map.w-.221),z=clamp(a.z+dz*.65,-s.map.d+.221,s.map.d-.221),y=a.y+1.25,vy=2+pitch*speed;
+ const origin=releasePoint(a);let x=clamp(origin.x,-s.map.w+.221,s.map.w-.221),z=clamp(origin.z,-s.map.d+.221,s.map.d-.221),y=origin.y,vy=2+pitch*speed;
+ // Prevent a shifted release from originating beyond or inside nearby cover.
+ if(s.map.cover.some(([ox,oz,w,d,h])=>y<h+.22&&Math.abs(x-ox)<w/2+.22&&Math.abs(z-oz)<d/2+.22)){x=a.x;z=a.z}
  // Curve and bank are free-aim skill shots. Skip assists horizontal direction only.
  if(target&&kind!==1&&kind!==4){let t=clamp(len(target.x-x,target.z-z)/speed,.1,2.2);[dx,dz]=norm(target.x+target.vx*t*.65-x,target.z+target.vz*t*.65-z);vy=(target.y+1-y)/t+spec.gravity*.5*t}
  if(kind===2)vy=-4.4+pitch*4;
@@ -105,7 +108,7 @@ function move(s,a,dt,dx,dz){
  if(!a.hold&&(a.reload-=dt)<=0)a.hold=true;
  if(a.hold)a.catch=0;
  if(a.evade>0){a.evade=Math.max(0,a.evade-dt);a.vx*=Math.exp(-2.4*dt);a.vz*=Math.exp(-2.4*dt)}else{
- let speed=human(s,a)?7.8:5.2+s.difficulty*.55,m=Math.max(1,len(dx,dz)),k=1-Math.exp(-12*dt);a.vx+=(dx/m*speed-a.vx)*k;a.vz+=(dz/m*speed-a.vz)*k}
+ let speed=(human(s,a)?7.8:5.2+s.difficulty*.55)*bodySpeed(a),m=Math.max(1,len(dx,dz)),k=1-Math.exp(-12*dt);a.vx+=(dx/m*speed-a.vx)*k;a.vz+=(dz/m*speed-a.vz)*k}
  for(const axis of ['x','z']){const old=a[axis];a[axis]=clamp(old+a['v'+axis]*dt,-(axis==='x'?s.map.w:s.map.d)+.45,(axis==='x'?s.map.w:s.map.d)-.45);
  if(s.map.cover.some(([x,z,w,d,h])=>a.y<h&&Math.abs(a.x-x)<w/2+.42&&Math.abs(a.z-z)<d/2+.42)){a[axis]=old;a['v'+axis]=0}}
  if(a.y>0||a.vy>0){const oldY=a.y;a.vy-=18*dt;a.y+=a.vy*dt;const roof=s.map.cover.filter(([x,z,w,d,h])=>Math.abs(a.x-x)<w/2+.42&&Math.abs(a.z-z)<d/2+.42&&oldY>=h&&a.y<=h&&a.vy<0).reduce((h,c)=>Math.max(h,c[4]),0);if(roof){a.y=roof;a.vy=0;a.airDodge=false;a.land=.2}if(a.y<=0){const bounce=a.vy<-4&&nearPad(s,a);a.y=0;a.airDodge=false;a.land=.2;a.vy=bounce?10.5:0;if(bounce&&human(s,a))personal(s,a,'bounce',{x:a.x,y:.05,z:a.z})}}
@@ -182,13 +185,14 @@ function bot(s,a,dt){
  move(s,a,dt,d>.2?dx/Math.max(1,d):0,d>.2?dz/Math.max(1,d):0)
 }
 // Relative swept collision against a vertical capsule. Closest point on the segment to the capsule's axis.
-function sweep(b0,b1,a){
+export function sweep(b0,b1,a,neutral=false){
  const dx=b1.x-b0.x,dy=b1.y-b0.y,dz=b1.z-b0.z;
  const cx=a.x,cz=a.z,lo=a.y+.36,hi=a.y+(a.evade>0?(a.dodgeMode==='back'?.86:1.10):1.55);
  // Convex distance function; ternary search over short fixed-step segment.
- const distance=t=>{let x=b0.x+dx*t,y=b0.y+dy*t,z=b0.z+dz*t;return Math.hypot(x-cx,z-cz,y-clamp(y,lo,hi))};
- let l=0,r=1;for(let i=0;i<14;i++){let m=(2*l+r)/3,n=(l+2*r)/3;if(distance(m)<distance(n))r=n;else l=m}
- const t=(l+r)/2;return {d:Math.min(distance(t),distance(0),distance(1)),t}
+ const point=t=>({x:b0.x+dx*t,y:b0.y+dy*t,z:b0.z+dz*t});
+ const segments=!neutral&&bodyPose(a).amount>.001?bodySegments(a):[[{x:cx,y:lo,z:cz},{x:cx,y:neutral?a.y+1.55:hi,z:cz}]];
+ // Minimize each convex capsule distance independently; min of two need not be convex.
+ let best={d:Infinity,t:0};for(const [from,to] of segments){const distance=t=>pointSegmentDistance(point(t),from,to);let l=0,r=1;for(let i=0;i<14;i++){let m=(2*l+r)/3,n=(l+2*r)/3;if(distance(m)<distance(n))r=n;else l=m}for(const t of [0,(l+r)/2,1]){const d=distance(t);if(d<best.d)best={d,t}}}return best
 }
 function grade(s,b){if(b.seen||b.near===null||!active(s.player))return;b.seen=true;const d=b.near;let label=d<.75?'PERFECT EVADE':d<1.05?'GRAZE':'CLOSE CALL';let points=d<.75?300:d<1.05?200:100;s.stats.dodges++;if(d<.75)s.stats.perfect++;addStyle(s,s.player,points);s.focus=clamp(s.focus+.17,0,1);s.slow=Math.max(s.slow,d<.75?1.05:.8);emit(s,'near',{label,points,x:b.x,y:b.y,z:b.z})}
 // Swept sphere vs expanded obstacle box. Ground and side walls share the same earliest-contact solver.
@@ -244,15 +248,16 @@ function ballStep(s,b,dt){
  for(const a of s.actors){if(!active(a)||a.spawn>0||a.team===b.team)continue;const hit=sweep(old,end,a),facing=(old.x-a.x)*Math.sin(a.yaw)+(old.z-a.z)*Math.cos(a.yaw);
  if(a.catch>0&&!a.hold&&facing>0&&hit.d<1.02){if(b.botNear)delete b.botNear[a.id];a.catch=0;a.catchPose=.24;a.hold=true;a.reload=0;a.cd=0;b.life=0;if(!human(s,a)){s.aiStats.catches++;a.stamina=clamp(a.stamina+.3,0,1);a.ai.caught=true;addStyle(s,a,150)}if(human(s,a)){b.seen=true;statsFor(s,a).catches++;addStyle(s,a,150);gain(s,a,.3);personal(s,a,'catch',{x:b.x,y:b.y,z:b.z})}finalizePasses(s,b);return}
  if(hit.d<.61){if(b.botNear)delete b.botNear[a.id];b.life=0;if(human(s,a))b.seen=true;a.hp--;a.flash=.24;if(human(s,a))personal(s,a,'damage',{x:end.x,y:end.y,z:end.z,hp:a.hp});const owner=s.actors.find(x=>x.id===b.owner);if(owner&&human(s,owner)){const st=statsFor(s,owner);st.hits++;if(segment.wallBounces>0){st.bankHits++;addStyle(s,owner,100)}if(b.air)st.airHits++;if(s.gameMode==='untouchable'&&b.counter)addStyle(s,owner,200);personal(s,owner,'hit',{hp:a.hp,x:end.x,y:end.y,z:end.z,counter:!!b.counter,bank:segment.wallBounces>0,spike:!!b.spike})}if(s.gameMode==='untouchable'&&owner&&!human(s,owner)){const attacker=s.actors.find(x=>x.id===b.owner);if(attacker){if(b.counter)addStyle(s,attacker,200);if(segment.wallBounces>0)addStyle(s,attacker,100)}}if(a.hp<=0){a.dead=s.drill&&a===s.player?.8:2;a.eliminated=s.elimination;a.hold=false;a.vx=a.vz=a.vy=0;if(!s.elimination&&s.gameMode!=='untouchable')s.score[b.team]++;emit(s,'tag',{team:b.team,player:a===s.player,victim:a.id})}finalizePasses(s,b);return}
- if((s.online?a.human||s.gameMode==='untouchable':s.gameMode==='untouchable'&&a!==s.player)&&hit.d<1.65&&Math.hypot(b.vx,b.vy,b.vz)>6&&(a.evade>0||a.y>.25||len(a.vx,a.vz)>4)){b.botNear??={};b.botScored??={};if(!b.botScored[a.id])b.botNear[a.id]=Math.min(b.botNear[a.id]??Infinity,hit.d)}
- if(!s.online&&a===s.player&&!b.seen&&hit.d<1.65&&Math.hypot(b.vx,b.vy,b.vz)>6&&(a.evade>0||a.y>.25||len(a.vx,a.vz)>4))b.near=Math.min(b.near??Infinity,hit.d)
+ const deliberate=bodyPose(a).amount>.12&&hit.d>=.61&&sweep(old,end,a,true).d<.61;
+ if((s.online?a.human||s.gameMode==='untouchable':s.gameMode==='untouchable'&&a!==s.player)&&hit.d<1.65&&Math.hypot(b.vx,b.vy,b.vz)>6&&(deliberate||a.evade>0||a.y>.25||len(a.vx,a.vz)>4)){b.botNear??={};b.botScored??={};if(!b.botScored[a.id])b.botNear[a.id]=Math.min(b.botNear[a.id]??Infinity,hit.d)}
+ if(!s.online&&a===s.player&&!b.seen&&hit.d<1.65&&Math.hypot(b.vx,b.vy,b.vz)>6&&(deliberate||a.evade>0||a.y>.25||len(a.vx,a.vz)>4))b.near=Math.min(b.near??Infinity,hit.d)
  }
   }
  finalizePasses(s,b)
 }
 export function step(s,input={},real=STEP){
  if(s.ended)return;if(s.roundBreak>0){s.roundBreak=Math.max(0,s.roundBreak-real);if(s.roundBreak===0)nextRound(s);return}s.time+=real;s.clock=Math.max(0,s.clock-real);s.slow=Math.max(0,s.slow-real);s.focus=clamp(s.focus+real*.16,0,1);
- const p=s.player;if(Number.isFinite(input.yaw))p.yaw=input.yaw;
+ const p=s.player;if(Number.isFinite(input.yaw))p.yaw=input.yaw;updateBody(p,input,real);
  p.chargePose=active(p)&&p.hold?clamp(input.charging||0,0,1):0;
  if(input.jump)jump(s);if(input.evade)evade(s,p,input.evade,input.dodgeMode);if(input.feint)feint(s,p);if(input.catch)catchBall(s);if(input.throw)throwBall(s,p,input.kind||0,input.assist===false?null:aimTarget(s,p),input.pitch||0,input.charge??1,input.spinDir??1,!!input.precision);
  const scale=s.slow>0?.28:1,dt=real*scale,pt=s.slow>0?real*.78:real,f=input.forward||0,r=input.right||0;
@@ -274,7 +279,7 @@ export function stepOnline(s,inputs={},real=STEP){
  s.time+=real;s.clock=Math.max(0,s.clock-real);for(const a of s.actors){a.focusTimer=Math.max(0,(a.focusTimer||0)-real);if(a.human)a.stamina=clamp(a.stamina+real*.16,0,1)}
  s.slow=Math.max(0,...s.actors.filter(a=>a.human).map(a=>a.focusTimer));const dt=real*(s.slow>0?.28:1);
  for(const a of s.actors){if(!a.human){bot(s,a,dt);continue}
-  const input=inputs[a.id]||{};if(Number.isFinite(input.yaw))a.yaw=input.yaw;
+  const input=inputs[a.id]||{};if(Number.isFinite(input.yaw))a.yaw=input.yaw;updateBody(a,input,real);
   a.chargePose=active(a)&&a.hold?clamp(input.charging||0,0,1):0;
   if(input.jump)jump(s,a);if(input.evade)evade(s,a,input.evade,input.dodgeMode);if(input.feint)feint(s,a);if(input.catch)catchBall(s,a);
   if(input.throw)throwBall(s,a,input.kind||0,input.assist===false?null:aimTarget(s,a),input.pitch||0,input.charge??1,input.spinDir??1,!!input.precision);

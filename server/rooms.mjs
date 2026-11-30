@@ -1,10 +1,11 @@
+import {bodyInput} from '../src/body.mjs';
 import {createOnlineMatch,stepOnline,onlineSnapshot,STEP} from '../src/sim.mjs';
 export const VERSION=1;
 const clamp=(n,a,b)=>Math.max(a,Math.min(b,n));
 const number=(v,fallback=0)=>typeof v==='number'&&Number.isFinite(v)?v:fallback;
 export function cleanInput(raw={},previous={}){
  if(!raw||typeof raw!=='object'||Array.isArray(raw))return null;const seq=number(raw.seq,-1);if(!Number.isSafeInteger(seq)||seq<0||seq<=(previous.seq??-1))return null;
- return {seq,yaw:Math.atan2(Math.sin(number(raw.yaw)),Math.cos(number(raw.yaw))),pitch:clamp(number(raw.pitch),-.45,.6),forward:clamp(number(raw.forward),-1,1),right:clamp(number(raw.right),-1,1),kind:clamp(Math.trunc(number(raw.kind)),0,4),spinDir:raw.spinDir===-1?-1:1,assist:raw.assist!==false,charging:clamp(number(raw.charging),0,1),throw:raw.throw===true,jump:raw.jump===true,catch:raw.catch===true,feint:raw.feint===true,evade:raw.evade===-1?-1:raw.evade===1?1:0,dodgeMode:raw.dodgeMode==='back'?'back':'side'}
+ return {seq,...bodyInput(raw),yaw:Math.atan2(Math.sin(number(raw.yaw)),Math.cos(number(raw.yaw))),pitch:clamp(number(raw.pitch),-.45,.6),forward:clamp(number(raw.forward),-1,1),right:clamp(number(raw.right),-1,1),kind:clamp(Math.trunc(number(raw.kind)),0,4),spinDir:raw.spinDir===-1?-1:1,assist:raw.assist!==false,charging:clamp(number(raw.charging),0,1),throw:raw.throw===true,jump:raw.jump===true,catch:raw.catch===true,feint:raw.feint===true,evade:raw.evade===-1?-1:raw.evade===1?1:0,dodgeMode:raw.dodgeMode==='back'?'back':'side'}
 }
 export function cleanOptions(o={}){if(!o||typeof o!=='object')o={};
  return {map:clamp(Math.trunc(number(o.map)),0,2),size:clamp(Math.trunc(number(o.size,2)),1,4),difficulty:clamp(Math.trunc(number(o.difficulty,1)),0,2),duration:clamp(Math.trunc(number(o.duration,180)),60,300),target:clamp(Math.trunc(number(o.target,12)),4,20),gameMode:['exhibition','elimination','untouchable'].includes(o.gameMode)?o.gameMode:'exhibition'}

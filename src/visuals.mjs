@@ -95,11 +95,13 @@ export function createVisuals(T,scene,arena,players,projectiles,colors,dark){
   const ball=group(elbows[1],0,-.29,.08);part(ball,'sphere',c,0,0,0,.23,.23,.23,.35);const seam=part(ball,'ring',white,0,0,0,.232,.232,.232,.1);seam.rotation.y=Math.PI/2;
   const ring=part(root,'ring',c,0,.035,0,.48,.48,.48,.35);ring.rotation.x=-Math.PI/2;
   const shadow=part(root,'cylinder',0x101926,0,.016,0,.36,.009,.27);
-  return {root,body,head,torso,legs,knees,arms,elbows,ball,ring,shadow,base}
+  // Keep the leg rig independent of manual torso bend; move upper pieces to a hip pivot.
+  const upper=group(body,0,.83,0);for(const child of [...body.children]){if(child===upper||legs.includes(child)||child.position.y<.9)continue;body.remove(child);upper.add(child);child.position.y-=.83}
+  return {root,body,upper,head,torso,legs,knees,arms,elbows,ball,ring,shadow,base}
  }
  function updateAthlete(m,a,pose,time){
   m.root.visible=a.dead<=0&&!a.eliminated;m.root.position.set(a.x,a.y,a.z);m.root.rotation.y=a.yaw;
-  m.body.rotation.set(pose.arch,pose.twist,pose.lean);m.body.position.y=pose.drop;
+  m.body.rotation.set(pose.arch,pose.twist,pose.lean);m.body.position.y=pose.drop;m.upper.rotation.set(pose.upperArch||0,0,pose.upperLean||0);
   for(let j=0;j<2;j++){m.legs[j].rotation.x=pose.legs[j];m.knees[j].rotation.x=pose.knees[j];m.arms[j].rotation.x=pose.arms[j];m.arms[j].rotation.z=pose.spread[j];m.elbows[j].rotation.x=pose.elbows[j]}
   m.ball.visible=a.hold;m.ball.rotation.z=time*2;m.torso.material=mat(a.flash>0?0xffffff:m.base,a.flash>0?.25:0);m.ring.position.y=-a.y+.035;m.shadow.position.y=-a.y+.016;const k=1+Math.min(1,a.y*.12);m.ring.scale.set(.48*k,.48*k,.48*k);
  }
