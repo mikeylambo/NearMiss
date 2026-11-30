@@ -21,7 +21,7 @@ const $=id=>document.getElementById(id);
 let scene=new T.Scene(),camera=new T.PerspectiveCamera(65,1,.1,140),renderer;
 try{renderer=new T.WebGLRenderer({antialias:true,powerPreference:'high-performance'});renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.75));renderer.outputColorSpace=T.SRGBColorSpace;$('world').append(renderer.domElement)}catch(e){$('subtitle').textContent='WebGL unavailable on this device.';$('start').disabled=true;throw e}
 const canvas=renderer.domElement,colors=[0x59dfff,0xff5376,0xf6c45b,0xa18bff,0x7ce5a4,0xff9a62],dark=[0x143b57,0x621c3c,0x594323,0x3c306c,0x24553c,0x623b25];
-const light=new T.HemisphereLight(0xd3eaff,0x364050,2.4),sun=new T.DirectionalLight(0xffeddb,2.1);sun.position.set(5,18,-10);scene.add(light,sun);
+const light=new T.HemisphereLight(0xe4ecff,0x6a4a86,2.5),sun=new T.DirectionalLight(0xffd9aa,2.5);sun.position.set(5,18,-10);scene.add(light,sun);
 let arena=new T.Group(),players=new T.Group(),projectiles=new T.Group();scene.add(arena,players,projectiles);
 const visuals=createVisuals(T,scene,arena,players,projectiles,colors,dark);
 fetch('/textures/manifest.json').then(r=>r.ok?r.json():{}).then(x=>setExternalTextures(x)).catch(()=>{});

@@ -27,9 +27,14 @@ export function createVisuals(T,scene,arena,players,projectiles,colors,dark){
  function surface(type,color,rx,ry,params){const r=courtSurface(T,type,color,rx,ry,params);courtResources.push(r);try{upgradeSurface(T,r.material,type,rx,ry)}catch{}return r.material}
  function surfaceMesh(geometry,material,x,y,z,rx=0){const o=new T.Mesh(geometry,material);o.position.set(x,y,z);o.rotation.x=rx;o.userData.surfaceGeometry=true;arena.add(o);return o}
  const netMaterial=new T.LineBasicMaterial({color:0x91bacb,transparent:true,opacity:.22,depthWrite:false});
- function mat(color,em=0,metal=.16){const k=[color,em,metal].join('/');if(!materials.has(k))materials.set(k,new T.MeshStandardMaterial({color,emissive:color,emissiveIntensity:em,metalness:metal,roughness:.63}));return materials.get(k)}
+ // Cel shading: stepped toon ramp + inked back-face hulls (Speedball Legends look). Violet-leaning mid tones keep shadows coloured, never black.
+ const toonRamp=(()=>{const d=new Uint8Array([88,88,104,255,158,150,176,255,222,214,232,255,255,255,255,255]),t=new T.DataTexture(d,4,1,T.RGBAFormat);t.minFilter=t.magFilter=T.NearestFilter;t.generateMipmaps=false;t.needsUpdate=true;return t})();
+ const inkMaterial=new T.MeshBasicMaterial({color:0x120a16,side:T.BackSide});
+ const INK=.028;
+ function ink(mesh,sx,sy,sz,geometry=mesh.geometry){const h=new T.Mesh(geometry,inkMaterial);h.scale.set(1+2*INK/Math.max(sx,.05),1+2*INK/Math.max(sy,.05),1+2*INK/Math.max(sz,.05));h.userData.ink=true;h.raycast=()=>{};mesh.add(h);return h}
+ function mat(color,em=0,metal=.16){const k=[color,em,metal].join('/');if(!materials.has(k))materials.set(k,new T.MeshToonMaterial({color,emissive:color,emissiveIntensity:em,gradientMap:toonRamp}));return materials.get(k)}
  function part(parent,kind,color,x,y,z,sx,sy,sz,em=0,metal=.16){
-  const o=new T.Mesh(geo[kind],mat(color,em,metal));o.position.set(x,y,z);o.scale.set(sx,sy,sz);parent.add(o);return o
+  const o=new T.Mesh(geo[kind],mat(color,em,metal));o.position.set(x,y,z);o.scale.set(sx,sy,sz);parent.add(o);if(!em)ink(o,sx,sy,sz);return o
  }
  const box=(p,c,x,y,z,w,h,d,em=0)=>part(p,'box',c,x,y,z,w,h,d,em);
  function group(p,x=0,y=0,z=0){const g=new T.Group();g.position.set(x,y,z);p.add(g);return g}
@@ -60,7 +65,7 @@ export function createVisuals(T,scene,arena,players,projectiles,colors,dark){
    for(let i=-1.4;i<=1.4;i+=.7){B(l.steel,x+i,.061,z,.018,.008,3.25);B(l.steel,x,.062,z+i,3.25,.008,.018)}
   }
   // Collidable cover dimensions exactly match the simulation. Insets do not extend the footprint.
-  for(const [x,z,w,d,h] of map.cover){surfaceMesh(new T.BoxGeometry(w,h,d),surface(spec.cover,l.steel,Math.max(1,w/1.6),Math.max(1,h/1.2),{roughness:.84,metalness:.12,bump:.024}),x,h/2,z);B(l.trim,x,h-.09,z,w,.18,d);B(l.accent,x,h*.66,z-d/2+.013,w*.72,.055,.027,.5);B(l.accent,x,h*.66,z+d/2-.013,w*.72,.055,.027,.5);for(const side of [-1,1])B(l.trim,x+side*(w/2-.05),h*.35,z,.10,h*.54,d*.84)}
+  for(const [x,z,w,d,h] of map.cover){surfaceMesh(new T.BoxGeometry(w,h,d),surface(spec.cover,l.steel,Math.max(1,w/1.6),Math.max(1,h/1.2),{roughness:.84,metalness:.12,bump:.024}),x,h/2,z);ink(arena.children[arena.children.length-1],w,h,d);B(l.trim,x,h-.09,z,w,.18,d);B(l.accent,x,h*.66,z-d/2+.013,w*.72,.055,.027,.5);B(l.accent,x,h*.66,z+d/2-.013,w*.72,.055,.027,.5);for(const side of [-1,1])B(l.trim,x+side*(w/2-.05),h*.35,z,.10,h*.54,d*.84)}
   // Low arena rails are presentation only; ball collision uses the existing full-height boundary plane.
   for(const side of [-1,1]){const c=colors[side>0?1:0];
    B(l.steel,side*(map.w+.2),.67,0,.4,1.34,map.d*2);B(l.trim,side*(map.w+.2),1.36,0,.44,.06,map.d*2);B(l.steel,0,.67,side*(map.d+.2),map.w*2+.8,1.34,.4);B(c,0,1.36,side*(map.d+.2),map.w*2+.8,.06,.44,.45);
