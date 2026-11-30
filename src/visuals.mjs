@@ -2,7 +2,10 @@
 export const COURT_LOOKS=[
  {name:'LAUNCH COURT',code:'01 / INDOOR',sky:0x131e34,fog:0x131e34,floor:0x26394c,steel:0x223447,trim:0x869bad,accent:0x80d9f0,light:0xdbeaff,ground:0x101a2b,architecture:'vault'},
  {name:'SWITCHYARD',code:'02 / INDUSTRIAL',sky:0x302d3e,fog:0x302d3e,floor:0x343a48,steel:0x34364a,trim:0x908c9c,accent:0xf5ad68,light:0xffd9bc,ground:0x181c28,architecture:'yard'},
- {name:'SKYLINE',code:'03 / ROOFTOP',sky:0x182e42,fog:0x182e42,floor:0x243e46,steel:0x243849,trim:0x91aab4,accent:0x87f2d4,light:0xb8edff,ground:0x10242d,architecture:'sky'}
+ {name:'SKYLINE',code:'03 / ROOFTOP',sky:0x182e42,fog:0x182e42,floor:0x243e46,steel:0x243849,trim:0x91aab4,accent:0x87f2d4,light:0xb8edff,ground:0x10242d,architecture:'sky'},
+ {name:'REBOUND HALL',code:'04 / RICOCHET',sky:0x181727,fog:0x181727,floor:0x33364b,steel:0x28293e,trim:0xb2a9c6,accent:0xd8a3ff,light:0xf2d9ff,ground:0x14131e,architecture:'rebound'},
+ {name:'APEX',code:'05 / AERIAL',sky:0x182e50,fog:0x182e50,floor:0x2a3c58,steel:0x30445f,trim:0xa4c4e3,accent:0xffdc8f,light:0xffefca,ground:0x12233a,architecture:'apex'},
+ {name:'CROSSLINE',code:'06 / TACTICAL',sky:0x28372f,fog:0x28372f,floor:0x36443f,steel:0x33463e,trim:0xa3bbad,accent:0xc3ef91,light:0xe2f7ce,ground:0x192720,architecture:'crossline'}
 ];
 export const THROW_LOOKS=[
  {name:'DRIVE',length:1.75,spin:10},{name:'CURVE',length:1.35,spin:22},{name:'SKIP',length:1.15,spin:16},{name:'LOB',length:.85,spin:6},{name:'BANK',length:1.8,spin:13}
@@ -39,7 +42,7 @@ export function createVisuals(T,scene,arena,players,projectiles,colors,dark){
   for(const x of [-.67,0,.67])B(l.steel,x*map.w,.002,0,.11,.014,map.d*2-1);
   for(const side of [-1,1]){const c=colors[side>0?1:0];B(l.trim,0,.013,side*(map.d-2),map.w*2-1,.025,.065);B(c,0,.018,side*(map.d-3.1),map.w*2-2,.025,.095,.32);B(l.steel,side*(map.w-.6),.012,0,.8,.025,map.d*2-1);B(l.accent,side*(map.w-1.1),.02,0,.04,.025,map.d*2-2,.22)}
   B(l.trim,0,.025,0,map.w*2,.025,.085);R(l.trim,0,.03,0,2.7,.13);R(l.accent,0,.035,0,3.15,.3);
-  for(const [x,z] of map.pads){B(l.steel,x,.018,z,4.15,.035,4.15);B(0x111d2c,x,.041,z,3.8,.018,3.8);R(l.accent,x,.062,z,1.78,.6);R(l.trim,x,.064,z,1.23,.1);
+  for(const [x,z,boost=12] of map.pads){const padColor=boost>12?0xffdc8f:boost<12?0xd8a3ff:l.accent;B(l.steel,x,.018,z,4.15,.035,4.15);B(0x111d2c,x,.041,z,3.8,.018,3.8);R(padColor,x,.062,z,1.78,.6);if(boost>12)R(padColor,x,.066,z,1.48,.65);R(l.trim,x,.064,z,1.23,.1);
    for(let k=0;k<4;k++){const th=k*Math.PI/2;B(l.accent,x+Math.sin(th)*1.91,.075,z+Math.cos(th)*1.91,.48,.022,.10,.7,0,th)}
    for(let i=-1.4;i<=1.4;i+=.7){B(l.steel,x+i,.061,z,.018,.008,3.25);B(l.steel,x,.062,z+i,3.25,.008,.018)}
   }
@@ -55,8 +58,8 @@ export function createVisuals(T,scene,arena,players,projectiles,colors,dark){
    }else if(l.architecture==='yard'){
     for(let i=0;i<6;i++){let z=-map.d+2+i*(map.d*2-4)/5;B(l.steel,side*(map.w+5),2.1,z,5,4.2,3.3);B(l.trim,side*(map.w+2.46),2.1,z,.1,3.6,2.8);B(l.accent,side*(map.w+2.4),3.8,z,.06,.09,2.4,.35);B(l.steel,side*(map.w+8),6.5,z,.5,13,.5)}
    }else{
-    for(let i=0;i<9;i++){let z=-map.d-8+i*7,h=8+(i*7+(side+1)*3)%19;B(l.steel,side*(map.w+9),h/2-8,z,5,h,5);for(let j=0;j<4;j++)B(l.accent,side*(map.w+6.47),h-9-j*1.8,z,.035,.09,3.3,.3)}
-    B(l.steel,side*(map.w+3),-2,0,2,4,map.d*2+4);
+    if(l.architecture==='sky')for(let i=0;i<9;i++){let z=-map.d-8+i*7,h=8+(i*7+(side+1)*3)%19;B(l.steel,side*(map.w+9),h/2-8,z,5,h,5);for(let j=0;j<4;j++)B(l.accent,side*(map.w+6.47),h-9-j*1.8,z,.035,.09,3.3,.3)}
+    if(l.architecture==='sky')B(l.steel,side*(map.w+3),-2,0,2,4,map.d*2+4);
    }
   }
   if(l.architecture==='vault')for(let z=-map.d-4;z<=map.d+4;z+=7){B(l.steel,0,12,z,map.w*2+11,.7,.72);B(l.accent,0,11.57,z,map.w*2+5,.09,.18,.6)}
@@ -71,11 +74,25 @@ export function createVisuals(T,scene,arena,players,projectiles,colors,dark){
    }else if(l.architecture==='yard'){
     for(let z=-map.d;z<=map.d;z+=9){B(0x242734,side*(map.w+7),5.6,z,4.5,2.8,5);for(let j=-2;j<=2;j++)B(l.trim,side*(map.w+4.72),5.6,z+j*.8,.08,2.4,.05);B(l.accent,side*(map.w+4.65),4.3,z,.08,.1,4.7,.6)}
     B(l.steel,side*(map.w+9),10,0,.55,20,.55);B(l.trim,side*(map.w+7),19,0,7,.45,.45);for(let k=0;k<4;k++)B(l.accent,side*(map.w+8),5+k*4,0,.7,.1,.7,.45);
-   }else{
+   }else if(l.architecture==='sky'){
     for(let j=0;j<9;j++){let z=-map.d-8+j*8,h=12+(j*11+(side+1)*4)%25;B(0x172d42,side*(map.w+17),h/2-12,z,6,h,6);for(let k=0;k<5;k++)B(l.accent,side*(map.w+13.95),h-13-k*2,z,.04,.075,4,.16)}
     B(l.accent,side*(map.w+1.4),-.9,0,.10,.09,map.d*2+1,.75);
    }
   }
+  // New venues: architecture is outside the collision plane. All playable geometry derives from MAPS.
+  for(const side of [-1,1]){
+   if(l.architecture==='rebound'){
+    for(let z=-map.d;z<=map.d;z+=4){B(l.steel,side*(map.w+1.5),4,z,1.6,8,3.7);B(l.accent,side*(map.w+.65),4,z,.06,5.8,.15,.55);B(l.trim,side*(map.w+.65),1.7,z,.06,.14,3.3,.18)}
+    B(l.trim,side*(map.w+1.5),8.2,0,1.7,.5,map.d*2+4);
+   }else if(l.architecture==='apex'){
+    for(let z=-map.d;z<=map.d;z+=9){B(l.steel,side*(map.w+3),7,z,1.2,14,1.2);B(l.accent,side*(map.w+2.3),8,z,.10,8,.18,.7);B(l.trim,side*(map.w+4),13,z,4,.45,2.3)}
+    B(l.steel,side*(map.w+4),11,0,1,.9,map.d*2+5);B(l.accent,side*(map.w+3.4),10.65,0,.08,.12,map.d*2+5,.7);
+   }else if(l.architecture==='crossline'){
+    for(let z=-map.d;z<=map.d;z+=5){B(l.steel,side*(map.w+2.6),2.7,z,3,5.4,3.8);B(l.trim,side*(map.w+1.05),2.65,z,.1,3.3,3.1);B(l.accent,side*(map.w+.96),4.2,z,.08,.1,3.2,.5)}
+   }
+  }
+  if(l.architecture==='rebound')for(let z=-map.d;z<=map.d;z+=5)B(l.trim,0,8.5,z,map.w*2+4,.4,.5);
+  if(l.architecture==='apex')for(const z of [-map.d-2,map.d+2]){B(l.steel,0,14,z,map.w*2+8,.8,1);B(l.accent,0,13.5,z,map.w*2+6,.13,.18,.8)}
   for(let z=-map.d+2;z<map.d;z+=2)for(const side of [-1,1])B(l.trim,side*(map.w-1.6),.023,z,.36,.018,.035,.12);
   batch(arena,items);
   const net=[];function line(x1,y1,z1,x2,y2,z2){net.push(x1,y1,z1,x2,y2,z2)}

@@ -44,3 +44,6 @@ Motivation weights now influence spacing, risk and feint preference. Contributio
 
 ## Season Zero presentation 0.10
 Temperament selection is available in the match setup and validated by private room options. Broadcast match-pressure labels, team readiness/health cards, player-relative threat arrow, extended post-match athletic statistics and opponent temperament readout. Launch Court receives stepped spectator silhouettes and LED gantries, Switchyard container stacks and cranes, Skyline a deeper skyline and rooftop edge. Projectile bands distinguish shot types and Focus counters. All new geometry is decorative outside collision bounds except flat markings. Browser screenshot/playtest and real Three scene validation remain pending; no new character artwork.
+
+## Court expansion / Season Zero
+Three additional courts: Rebound Hall (narrow, reduced-power pads), Apex (larger court, marked higher-energy pads), Crossline (staggered low and medium cover). The simulation owns pad-specific boost and landing rebound; visuals read the same layout and pad data. Existing three courts and throw physics unchanged. Six circuit stages each use their own court, rival and temperament. Browser smoke and capture loops expanded to all six. Runtime visual review deferred.

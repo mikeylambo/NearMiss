@@ -2,7 +2,7 @@ import {test,expect} from '@playwright/test';
 test('desktop match lifecycle, all maps, settings and practice',async({page})=>{
  const errors=[];page.on('pageerror',e=>errors.push(e.message));
  await page.goto('/');await expect(page.locator('h1')).toContainText('NEAR');
- for(let map=0;map<3;map++){
+ for(let map=0;map<6;map++){
   await page.locator('#map').selectOption(String(map));await page.locator('#start').click();
   await expect.poll(()=>page.evaluate(()=>window.__nearMiss.state.mapIndex)).toBe(map);
   await expect.poll(()=>page.evaluate(()=>window.__nearMiss.mode)).toBe('play');
@@ -40,7 +40,7 @@ test('mode setup and circuit unlock flow',async({page})=>{
  await expect(page.locator('#stage option').nth(1)).toBeEnabled();
 });
 
-test('season zero visual identity loads without exceptions',async({page})=>{const errors=[];page.on('pageerror',e=>errors.push(e.message));await page.goto('/');await expect(page.locator('.brand img')).toBeVisible();await expect(page.locator('.brand img')).toHaveJSProperty('complete',true);for(let map=0;map<3;map++){await page.locator('#map').selectOption(String(map));await page.locator('#start').click();await expect(page.locator('#courtName')).toHaveText(['LAUNCH COURT','SWITCHYARD','SKYLINE'][map]);await page.keyboard.press('Escape');await page.locator('#menu').click()}expect(errors).toEqual([])});
+test('season zero visual identity loads without exceptions',async({page})=>{const errors=[];page.on('pageerror',e=>errors.push(e.message));await page.goto('/');await expect(page.locator('.brand img')).toBeVisible();await expect(page.locator('.brand img')).toHaveJSProperty('complete',true);for(let map=0;map<6;map++){await page.locator('#map').selectOption(String(map));await page.locator('#start').click();await expect(page.locator('#courtName')).toHaveText(['LAUNCH COURT','SWITCHYARD','SKYLINE','REBOUND HALL','APEX','CROSSLINE'][map]);await page.keyboard.press('Escape');await page.locator('#menu').click()}expect(errors).toEqual([])});
 
 test('settings persist and lab objective can be skipped',async({page})=>{await page.goto('/');await page.locator('#presentation summary').click();await page.locator('#quality').selectOption('performance');await page.locator('#showFps').check();await page.reload();await page.locator('#presentation summary').click();await expect(page.locator('#quality')).toHaveValue('performance');await expect(page.locator('#showFps')).toBeChecked();await page.locator('#practice').click();await expect(page.locator('#lessonTitle')).toContainText('RELEASE');await page.keyboard.press('k');await expect(page.locator('#lessonTitle')).toContainText('EVADE');await page.keyboard.press('Escape');await expect(page.locator('#presentation')).toBeVisible()});
 

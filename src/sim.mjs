@@ -9,7 +9,10 @@ export const DRILL_PATTERNS=['mixed','high','body','low','pressure','off'];
 export const MAPS=[
  {name:'Launch Court',w:13,d:19,pads:[[-8,-8],[8,-8],[-8,8],[8,8],[0,0]],cover:[[-6,0,3,2,1.45],[6,0,3,2,1.45]],floor:0x233b4e},
  {name:'Switchyard',w:15,d:20,pads:[[-9,-12],[9,12],[0,-6],[0,6],[9,-12],[-9,12]],cover:[[-7,3,3,2,2],[7,-3,3,2,2],[0,0,2,2,1.4]],floor:0x37364b},
- {name:'Skyline',w:12,d:23,pads:[[0,-13],[0,13],[-7,0],[7,0]],cover:[[-5,-5,2,5,1.5],[5,5,2,5,1.5]],floor:0x263e39}
+ {name:'Skyline',w:12,d:23,pads:[[0,-13],[0,13],[-7,0],[7,0]],cover:[[-5,-5,2,5,1.5],[5,5,2,5,1.5]],floor:0x263e39},
+ {name:'Rebound Hall',w:9,d:16,pads:[[0,-6,10.5],[0,6,10.5]],cover:[[-5,0,2,3,1.6],[5,0,2,3,1.6]],floor:0x334054},
+ {name:'Apex',w:17,d:18,pads:[[-10,0,15.5],[10,0,15.5],[0,-7,14],[0,7,14]],cover:[[-5,-4,2.5,2.5,2.6],[5,4,2.5,2.5,2.6]],floor:0x28354f},
+ {name:'Crossline',w:16,d:21,pads:[[-11,-8],[11,8],[-11,8],[11,-8]],cover:[[-7,-3,5,1.5,1.15],[7,3,5,1.5,1.15],[0,-7,2,3,1.75],[0,7,2,3,1.75]],floor:0x34413b}
 ];
 export const THROW_SPECS=[
  {name:'Drive',speed:29,gravity:10.2,spin:0,floor:.53,wall:.74,drag:.13,limit:3,reload:1.65},
@@ -28,7 +31,7 @@ function actor(s,team,i,n){return {id:team*n+i,team,x:(i-(n-1)/2)*4,z:(team?1:-1
 export function createMatch(options={}){
  let {map=0,size=3,difficulty=1,seed=13,target=12,duration=180,drill=false,rival=-1,gameMode,stage}=modeConfig(options);
  map=Number.isInteger(map)&&MAPS[map]?map:0;difficulty=Number.isInteger(difficulty)?clamp(difficulty,0,2):1;
- const s={map:MAPS[map],mapIndex:map,gameMode,stage,round:1,roundLimit:duration,roundBreak:0,winner:null,elimination:gameMode==='elimination'||gameMode==='survival',rival:Number.isInteger(rival)&&rival>=0&&rival<PROFILES.length?rival:-1,drill:!!drill,drillTimer:1.8,drillCount:0,drillPattern:'mixed',temperament:typeof options.temperament==='string'?options.temperament:null,size:clamp(Math.round(size),1,4),difficulty:clamp(difficulty,0,2),seed:seed>>>0,score:[0,0],clock:duration,target,focus:1,slow:0,time:0,actors:[],balls:[],nextBall:1,events:[],stats:{throws:0,hits:0,dodges:0,catches:0,style:0,feints:0,counters:0,airDodges:0,perfect:0,bankHits:0,airHits:0,perfectReleases:0,manualDodges:0,slides:0,dives:0,shoulderSwaps:0},aiStats:{throws:0,evades:0,catches:0,feints:0,jumps:0,trickShots:0,postures:0,slides:0,dives:0,nearMisses:0,manualDodges:0,counterThrows:0,baits:0,baitPunishes:0,athleticThrows:0,predictedThrows:0,teamStaggers:0,crossfireThrows:0,adaptedThrows:0,leadTicks:0,chaseTicks:0,supportTicks:0,relationshipUpdates:0},ended:false};
+ const s={map:MAPS[map],mapIndex:map,gameMode,stage,round:1,roundLimit:duration,roundBreak:0,winner:null,elimination:gameMode==='elimination'||gameMode==='survival',rival:Number.isInteger(rival)&&rival>=0&&rival<PROFILES.length?rival:-1,drill:!!drill,drillTimer:1.8,drillCount:0,drillPattern:'mixed',temperament:modeConfig(options).temperament||null,size:clamp(Math.round(size),1,4),difficulty:clamp(difficulty,0,2),seed:seed>>>0,score:[0,0],clock:duration,target,focus:1,slow:0,time:0,actors:[],balls:[],nextBall:1,events:[],stats:{throws:0,hits:0,dodges:0,catches:0,style:0,feints:0,counters:0,airDodges:0,perfect:0,bankHits:0,airHits:0,perfectReleases:0,manualDodges:0,slides:0,dives:0,shoulderSwaps:0},aiStats:{throws:0,evades:0,catches:0,feints:0,jumps:0,trickShots:0,postures:0,slides:0,dives:0,nearMisses:0,manualDodges:0,counterThrows:0,baits:0,baitPunishes:0,athleticThrows:0,predictedThrows:0,teamStaggers:0,crossfireThrows:0,adaptedThrows:0,leadTicks:0,chaseTicks:0,supportTicks:0,relationshipUpdates:0},ended:false};
  if(gameMode==='survival'){s.score=Array(6).fill(0);for(let i=0;i<6;i++)s.actors.push(spawnActor(s,i))}else{for(let t=0;t<2;t++)for(let i=0;i<s.size;i++)s.actors.push(spawnActor(s,t*s.size+i))}
  s.player=s.actors[gameMode==='survival'?0:Math.floor(s.size/2)];s.player.cd=0;if(s.drill){s.player.x=0;s.player.z=-3;s.actors.find(a=>a.team===1).z=s.map.d-3}return s
 }
@@ -46,7 +49,8 @@ function evaluateMatch(s){
 }
 function nextRound(s){s.round++;s.clock=s.roundLimit;s.balls=[];s.slow=0;s.focus=1;for(const a of s.actors){const mind=a.ai.mind;Object.assign(a,spawnActor(s,a.id));a.ai.mind=mind}if(!s.online)s.player.cd=0;if(s.online)for(const a of s.actors){a.focusTimer=0;if(a.human)a.cd=0}emit(s,'roundStart',{round:s.round})}
 function emit(s,type,extra={}){s.events.push({type,...extra});if(s.events.length>128)s.events.shift()}
-function nearPad(s,a){return s.map.pads.some(([x,z])=>len(x-a.x,z-a.z)<2)}
+export function padBoost(map,a){const p=map.pads.find(([x,z])=>len(x-a.x,z-a.z)<2);return p?(p[2]||12):0}
+function nearPad(s,a){return padBoost(s.map,a)>0}
 const human=(s,a)=>s.online?!!a.human:a===s.player;
 const statsFor=(s,a)=>s.online?a.personalStats:s.stats;
 const meter=(s,a)=>s.online?a.stamina:s.focus;
@@ -115,7 +119,7 @@ export function feint(s,a=s.player){
 
  return true
 }
-export function jump(s,a=s.player){if(!s.ended&&active(a)&&a.motionTime<=0&&(a.y<.03||s.map.cover.some(([x,z,w,d,h])=>Math.abs(a.y-h)<.03&&Math.abs(a.x-x)<w/2+.42&&Math.abs(a.z-z)<d/2+.42))&&a.vy<=0){a.vy=nearPad(s,a)?12:7.7;if(!human(s,a))s.aiStats.jumps++;return true}return false}
+export function jump(s,a=s.player){if(!s.ended&&active(a)&&a.motionTime<=0&&(a.y<.03||s.map.cover.some(([x,z,w,d,h])=>Math.abs(a.y-h)<.03&&Math.abs(a.x-x)<w/2+.42&&Math.abs(a.z-z)<d/2+.42))&&a.vy<=0){a.vy=padBoost(s.map,a)||7.7;if(!human(s,a))s.aiStats.jumps++;return true}return false}
 export function catchBall(s,a=s.player){if(s.ended||!active(a)||a.catch>0||a.hold)return false;a.catch=.36;a.catchPose=.36;return true}
 export function startMotion(s,a,type,input={}){
  const spec=MOTION[type];if(!spec||s.ended||!active(a)||a.evade>0||a.dodgeLock>0||a.motionTime>0||a.motionLock>0||Math.abs(a.vy)>.05||a.y>.03||(human(s,a)?meter(s,a):a.stamina)<spec.cost||Math.hypot(a.vx,a.vz)<spec.minSpeed)return false;
@@ -136,7 +140,7 @@ function move(s,a,dt,dx,dz){
  let speed=(human(s,a)?7.8:5.2+s.difficulty*.55)*bodySpeed(a),m=Math.max(1,len(dx,dz)),k=1-Math.exp(-12*dt);a.vx+=(dx/m*speed-a.vx)*k;a.vz+=(dz/m*speed-a.vz)*k}
  for(const axis of ['x','z']){const old=a[axis];a[axis]=clamp(old+a['v'+axis]*dt,-(axis==='x'?s.map.w:s.map.d)+.45,(axis==='x'?s.map.w:s.map.d)-.45);
  if(s.map.cover.some(([x,z,w,d,h])=>a.y<h&&Math.abs(a.x-x)<w/2+.42&&Math.abs(a.z-z)<d/2+.42)){a[axis]=old;a['v'+axis]=0}}
- if(a.y>0||a.vy>0){const oldY=a.y;a.vy-=18*dt;a.y+=a.vy*dt;const roof=s.map.cover.filter(([x,z,w,d,h])=>Math.abs(a.x-x)<w/2+.42&&Math.abs(a.z-z)<d/2+.42&&oldY>=h&&a.y<=h&&a.vy<0).reduce((h,c)=>Math.max(h,c[4]),0);if(roof){a.y=roof;a.vy=0;a.airDodge=false;a.land=.2}if(a.y<=0){const bounce=a.vy<-4&&nearPad(s,a);a.y=0;a.airDodge=false;a.land=.2;a.vy=bounce?10.5:0;if(bounce&&human(s,a))personal(s,a,'bounce',{x:a.x,y:.05,z:a.z})}}
+ if(a.y>0||a.vy>0){const oldY=a.y;a.vy-=18*dt;a.y+=a.vy*dt;const roof=s.map.cover.filter(([x,z,w,d,h])=>Math.abs(a.x-x)<w/2+.42&&Math.abs(a.z-z)<d/2+.42&&oldY>=h&&a.y<=h&&a.vy<0).reduce((h,c)=>Math.max(h,c[4]),0);if(roof){a.y=roof;a.vy=0;a.airDodge=false;a.land=.2}if(a.y<=0){const boost=a.vy<-4?padBoost(s.map,a):0,bounce=boost>0;a.y=0;a.airDodge=false;a.land=.2;a.vy=boost*.875;if(bounce&&human(s,a))personal(s,a,'bounce',{x:a.x,y:.05,z:a.z})}}
 }
 // Search a small deterministic set of candidate curved and bank trajectories.
 export function planTrickShot(s,a,t,kind){

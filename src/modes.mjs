@@ -6,7 +6,15 @@ export const MODES={
  circuit:{name:'Rival Circuit',description:'Six sequential rival duels.'},
  practice:{name:'Reflex Lab',description:'Practice against repeatable projectile feeds.'}
 };
-export const CIRCUIT=Array.from({length:6},(_,i)=>({map:i%3,size:1,rival:i,difficulty:i<2?0:i<5?1:2,target:4,duration:120,gameMode:'circuit'}));
+const STAGES=[
+ {title:'THE LONG GAME',brief:'Sniper controls distance. Break the rhythm and close the angle.',map:0,temperament:'ace'},
+ {title:'VERTICAL LIMIT',brief:'Acrobat attacks from above. Read the landing, not only the leap.',map:4,temperament:'showboat'},
+ {title:'FALSE SIGNAL',brief:'Trickster uses curved releases and deception. Stay patient.',map:3,temperament:'wildcard'},
+ {title:'RETURN TO SENDER',brief:'Counterpuncher invites your attack. Vary the trajectory and timing.',map:1,temperament:'steady'},
+ {title:'NO BREATHING ROOM',brief:'Predator hunts relentlessly through staggered cover.',map:5,temperament:'madman'},
+ {title:'THE COMPLETE ATHLETE',brief:'All-Rounder adapts to your habits. Win through variety.',map:2,temperament:'ace'}
+];
+export const CIRCUIT=STAGES.map((stage,i)=>({...stage,size:1,rival:i,difficulty:i<2?0:i<5?1:2,target:4,duration:120,gameMode:'circuit'}));
 export function modeConfig(o={}){
  const gameMode=Object.hasOwn(MODES,o.gameMode)?o.gameMode:o.drill?'practice':'exhibition',stage=Math.min(5,Math.max(0,Number.isInteger(o.stage)?o.stage:0));
  return {...o,gameMode,stage,drill:gameMode==='practice',...(gameMode==='circuit'?CIRCUIT[stage]:gameMode==='practice'?{size:1,duration:180}:gameMode==='survival'?{size:3}:gameMode==='untouchable'?{target:1500}:gameMode==='elimination'?{target:2}:{})}

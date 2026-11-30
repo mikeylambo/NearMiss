@@ -1,0 +1,10 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {MAPS,createMatch,step,jump,padBoost,STEP} from '../src/sim.mjs';
+import {CIRCUIT} from '../src/modes.mjs';
+import {cleanOptions} from '../server/rooms.mjs';
+test('all courts have legal player starts and unobstructed pads',()=>{assert.equal(MAPS.length,6);for(let map=0;map<MAPS.length;map++){const s=createMatch({map,size:4});for(const p of [...s.actors,...s.map.pads.map(([x,z])=>({x,z}))]){assert(Math.abs(p.x)<s.map.w-.45&&Math.abs(p.z)<s.map.d-.45);assert(!s.map.cover.some(([x,z,w,d])=>Math.abs(p.x-x)<w/2+.42&&Math.abs(p.z-z)<d/2+.42))}}});
+test('pad-specific lift applies identically to human and bot and retains default jump',()=>{for(const [map,expected] of [[0,12],[3,10.5],[4,15.5]]){const s=createMatch({map,size:1});for(const a of s.actors){[a.x,a.z]=s.map.pads[0];assert.equal(padBoost(s.map,a),expected);assert(jump(s,a));assert.equal(a.vy,expected)}}});
+test('six circuit opponents use distinct courts and locked personalities',()=>{assert.equal(new Set(CIRCUIT.map(c=>c.map)).size,6);for(let stage=0;stage<6;stage++){const s=createMatch({gameMode:'circuit',stage,temperament:'coward'});assert.equal(s.mapIndex,CIRCUIT[stage].map);assert.equal(s.actors[1].ai.mind.temperament,CIRCUIT[stage].temperament)}});
+test('online room validates expanded map choices',()=>{assert.equal(cleanOptions({map:5}).map,5);assert.equal(cleanOptions({map:999}).map,5)});
+test('new courts complete seeded matches with finite bounded projectile positions',()=>{for(let map=3;map<6;map++)for(let size=1;size<=4;size++){const s=createMatch({map,size,seed:19+map*3+size,duration:8,target:999});for(let i=0;i<970&&!s.ended;i++){step(s,{yaw:Math.sin(i/140)*Math.PI,forward:.65,right:Math.cos(i/100),throw:i%140===0,kind:Math.floor(i/140)%5,jump:i%190===0});for(const b of s.balls)assert([b.x,b.y,b.z,b.vx,b.vy,b.vz].every(Number.isFinite)&&Math.abs(b.x)<=s.map.w+.001&&Math.abs(b.z)<=s.map.d+.001)}assert(s.ended)}});

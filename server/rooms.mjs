@@ -1,5 +1,5 @@
 import {bodyInput} from '../src/body.mjs';
-import {createOnlineMatch,stepOnline,onlineSnapshot,STEP} from '../src/sim.mjs';
+import {createOnlineMatch,stepOnline,onlineSnapshot,STEP,MAPS} from '../src/sim.mjs';
 export const VERSION=1;
 const clamp=(n,a,b)=>Math.max(a,Math.min(b,n));
 const number=(v,fallback=0)=>typeof v==='number'&&Number.isFinite(v)?v:fallback;
@@ -8,7 +8,7 @@ export function cleanInput(raw={},previous={}){
  return {seq,...bodyInput(raw),yaw:Math.atan2(Math.sin(number(raw.yaw)),Math.cos(number(raw.yaw))),pitch:clamp(number(raw.pitch),-.45,.6),forward:clamp(number(raw.forward),-1,1),right:clamp(number(raw.right),-1,1),kind:clamp(Math.trunc(number(raw.kind)),0,4),spinDir:raw.spinDir===-1?-1:1,assist:raw.assist!==false,charging:clamp(number(raw.charging),0,1),slide:raw.slide===true,dive:raw.dive===true,shoulderSwitch:raw.shoulderSwitch===true,throw:raw.throw===true,jump:raw.jump===true,catch:raw.catch===true,feint:raw.feint===true,evade:raw.evade===-1?-1:raw.evade===1?1:0,dodgeMode:raw.dodgeMode==='back'?'back':'side'}
 }
 export function cleanOptions(o={}){if(!o||typeof o!=='object')o={};
- return {map:clamp(Math.trunc(number(o.map)),0,2),size:clamp(Math.trunc(number(o.size,2)),1,4),difficulty:clamp(Math.trunc(number(o.difficulty,1)),0,2),duration:clamp(Math.trunc(number(o.duration,180)),60,300),target:clamp(Math.trunc(number(o.target,12)),4,20),temperament:['steady','madman','coward','wildcard','showboat','ace'].includes(o.temperament)?o.temperament:null,gameMode:['exhibition','elimination','untouchable'].includes(o.gameMode)?o.gameMode:'exhibition'}
+ return {map:clamp(Math.trunc(number(o.map)),0,MAPS.length-1),size:clamp(Math.trunc(number(o.size,2)),1,4),difficulty:clamp(Math.trunc(number(o.difficulty,1)),0,2),duration:clamp(Math.trunc(number(o.duration,180)),60,300),target:clamp(Math.trunc(number(o.target,12)),4,20),temperament:['steady','madman','coward','wildcard','showboat','ace'].includes(o.temperament)?o.temperament:null,gameMode:['exhibition','elimination','untouchable'].includes(o.gameMode)?o.gameMode:'exhibition'}
 }
 export function createRoom(code,options){return {code,options:cleanOptions(options),members:[],state:null,tick:0,created:0}}
 export function addMember(room,token){if(room.state||room.members.length>=2)return null;const member={token,id:room.members.length===0?0:room.options.size,connected:true,input:{seq:-1},edges:{},lastTick:0,chargeStart:null,chargeHeld:false};room.members.push(member);return member}

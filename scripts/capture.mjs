@@ -15,10 +15,10 @@ try {
  await page.goto(url);await page.waitForFunction(()=>!!window.__nearMiss);
  const shot=async name=>{await page.screenshot({path:resolve(out,name+'.png')});};
  await shot('01-main-menu');
- for(let i=0;i<3;i++){
+ for(let i=0;i<6;i++){
   await page.locator('#map').selectOption(String(i));await page.locator('#start').click();
   await page.waitForFunction(i=>window.__nearMiss.state.mapIndex===i&&window.__nearMiss.mode==='play',i);
-  await page.waitForTimeout(500);await shot('0'+(i+2)+'-'+['launch-court','switchyard','skyline'][i]);
+  await page.waitForTimeout(500);await shot('0'+(i+2)+'-'+['launch-court','switchyard','skyline','rebound-hall','apex','crossline'][i]);
   await page.keyboard.down('w');await page.waitForTimeout(650);await page.keyboard.up('w');
   await page.keyboard.press('Space');await page.keyboard.down('r');await page.waitForTimeout(600);await shot('airborne-charge-'+i);await page.keyboard.up('r');await page.waitForTimeout(400);
   await page.keyboard.press('Escape');await page.locator('#menu').click();
