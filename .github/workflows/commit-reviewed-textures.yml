@@ -1,0 +1,50 @@
+name: Commit reviewed CC0 texture pack
+on:
+  push:
+    branches: ['art/cc0-arena-textures']
+    paths: ['.github/workflows/commit-reviewed-textures.yml']
+permissions:
+  contents: write
+  actions: read
+jobs:
+  publish:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: art/cc0-arena-textures
+      - uses: actions/download-artifact@v4
+        with:
+          name: near-miss-cc0-textures
+          run-id: 46544787868
+          github-token: ${{ github.token }}
+          path: reviewed-textures
+      - name: Verify exact reviewed maps, credits and manifest
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import hashlib, json
+          from pathlib import Path
+          root=Path('reviewed-textures')
+          slots='rubber alloy concrete corrugated plate paver glass asphalt mat cushion marble brass mesh'.split()
+          expected={'public/textures/manifest.json','public/textures/CREDITS.md'} | {f'public/textures/{slot}/{name}.jpg' for slot in slots for name in ('albedo','normal','roughness')}
+          actual={str(p.relative_to(root)) for p in (root/'public/textures').rglob('*') if p.is_file()}
+          assert actual==expected, (expected-actual, actual-expected)
+          manifest=json.loads((root/'public/textures/manifest.json').read_text())
+          assert manifest=={slot:{'dir':'/textures/'+slot} for slot in slots}
+          checks=''.join(hashlib.sha256((root/n).read_bytes()).hexdigest()+'  '+n+'\n' for n in sorted(expected))
+          assert hashlib.sha256(checks.encode()).hexdigest()=='a5970bce617220a4c1012aea45def174f93c33a941d5f644a8cc4b079157d87f', 'Artifact differs from reviewed files'
+          print('Verified 41 exact files: 39 JPEG maps, manifest and CC0 credits')
+          PY
+          mkdir -p public/textures docs/texture-qa
+          cp -a reviewed-textures/public/textures/. public/textures/
+          cp reviewed-textures/texture-qa/report.json docs/texture-qa/source-report.json
+          cp reviewed-textures/texture-qa/contact-sheet.jpg docs/texture-qa/contact-sheet.jpg
+          git add public/textures docs/texture-qa
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git diff --cached --stat
+          git diff --cached --quiet && exit 0
+          git commit -m "Add 13 reviewed CC0 PBR texture sets and credits"
+          git push origin HEAD:art/cc0-arena-textures
