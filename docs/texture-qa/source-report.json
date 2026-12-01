@@ -247,44 +247,120 @@
   },
   {
     "slot": "glass",
-    "provider": "ambientCG",
-    "asset": "Facade001",
-    "page": "https://ambientcg.com/view?id=Facade001",
+    "asset": "Facade006",
+    "page": "https://ambientcg.com/view?id=Facade006",
     "license": "CC0-1.0",
-    "downloads": {
-      "archive": "https://ambientcg.com/get?file=Facade001_1K-JPG.zip",
-      "normal_dx_converted": false,
-      "opacity_baked_for_opaque_grille": false
-    },
-    "albedo_adjustment": {
-      "source_mean_rgb": [
-        69.88616752624512,
-        76.64822578430176,
-        83.06558895111084
-      ],
+    "download": "https://ambientcg.com/get?file=Facade006_1K-JPG.zip",
+    "source_members": [
+      "Facade006_1K-JPG.usdc",
+      "Facade006_1K-JPG_Color.jpg",
+      "Facade006_1K-JPG_Displacement.jpg",
+      "Facade006_1K-JPG_Metalness.jpg",
+      "Facade006_1K-JPG_NormalDX.jpg",
+      "Facade006_1K-JPG_NormalGL.jpg",
+      "Facade006_1K-JPG_Roughness.jpg",
+      "Facade006_1K-JPG.blend",
+      "Facade006_1K-JPG.mtlx",
+      "Facade006_1K-JPG.tres",
+      "Facade006.png"
+    ],
+    "source_mean_rgb": [
+      116.91221237182617,
+      126.71803665161133,
+      126.84781265258789
+    ],
+    "adjustment": {
       "grayscale": true,
-      "offset": 94.60909461975098
-    },
-    "maps": {
-      "albedo": [
-        1024,
-        1024
-      ],
-      "normal": [
-        1024,
-        1024
-      ],
-      "roughness": [
-        1024,
-        1024
-      ]
+      "offset": 61.25697326660156
     },
     "mean_rgb": [
-      170.4,
-      170.4,
-      170.4
+      178.48268604278564,
+      178.48268604278564,
+      178.48268604278564
     ],
-    "visual_review": "pending"
+    "roughness_mean": [
+      25.590879440307617,
+      25.590879440307617,
+      25.590879440307617
+    ],
+    "normal_xy_stddev": [
+      14.297921991052268,
+      6.485734136597611
+    ],
+    "opacity": false,
+    "sha256": {
+      "albedo": "bb937ff084ff53abb3dbe680f1271fce75987500e2b7665e1492a0a895a54097",
+      "normal": "0bce7a368d6a6e590af3550762a9e088202744f3efe47fee1b15b4ef98fad0e3",
+      "roughness": "d442198a13462a152b8c24efa70302df8297a91936d58ea6c8d50eb31c23e0ec"
+    },
+    "edge_difference": {
+      "albedo": [
+        0.08,
+        0.0
+      ],
+      "normal": [
+        1.1,
+        0.0
+      ],
+      "roughness": [
+        2.67,
+        2.91
+      ]
+    },
+    "visual_review": "2x2 inspected; selected one pane, reduced frame width and contrast",
+    "derivative": {
+      "source_crop_px": [
+        0,
+        0,
+        73,
+        128
+      ],
+      "output": [
+        1024,
+        1024
+      ],
+      "mullion_edge_width_px": 10,
+      "wrap_blend_px": 8,
+      "note": "Resampled from a native 1K source; not original 1K detail."
+    },
+    "installed_map_metrics": {
+      "albedo": {
+        "sha256": "c58441840e38b634adefdce066a2cb827086a3847da857c6975c79dae46c1050",
+        "mean_rgb": [
+          182.25373077392578,
+          182.25373077392578,
+          182.25373077392578
+        ],
+        "wrap_edge_delta": [
+          0.019,
+          0.0
+        ]
+      },
+      "normal": {
+        "sha256": "d865795223b5ea2a16b6226a95ad512fe359479ef99718682b2d86ab85f25136",
+        "mean_rgb": [
+          127.93569564819336,
+          126.84545421600342,
+          254.08904933929443
+        ],
+        "wrap_edge_delta": [
+          0.047,
+          0.006
+        ]
+      },
+      "roughness": {
+        "sha256": "de24ad8caa329c1905ffd37ff0f623ca43a5d9e2e4c6b4e3066339eb3011de2f",
+        "mean_rgb": [
+          10.552087783813477,
+          10.552087783813477,
+          10.552087783813477
+        ],
+        "wrap_edge_delta": [
+          0.188,
+          0.133
+        ]
+      }
+    }
   },
   {
     "slot": "asphalt",
@@ -370,44 +446,105 @@
   },
   {
     "slot": "cushion",
-    "provider": "ambientCG",
-    "asset": "Leather035A",
-    "page": "https://ambientcg.com/view?id=Leather035A",
+    "asset": "Leather036C",
+    "page": "https://ambientcg.com/view?id=Leather036C",
     "license": "CC0-1.0",
-    "downloads": {
-      "archive": "https://ambientcg.com/get?file=Leather035A_1K-JPG.zip",
-      "normal_dx_converted": false,
-      "opacity_baked_for_opaque_grille": false
-    },
-    "albedo_adjustment": {
-      "source_mean_rgb": [
-        218.72744369506836,
-        194.69069290161133,
-        162.115008354187
-      ],
+    "download": "https://ambientcg.com/get?file=Leather036C_1K-JPG.zip",
+    "source_members": [
+      "Leather036C_1K-JPG.usdc",
+      "Leather036C_1K-JPG_AmbientOcclusion.jpg",
+      "Leather036C_1K-JPG_Color.jpg",
+      "Leather036C_1K-JPG_Displacement.jpg",
+      "Leather036C_1K-JPG_NormalDX.jpg",
+      "Leather036C_1K-JPG_NormalGL.jpg",
+      "Leather036C_1K-JPG_Roughness.jpg",
+      "Leather036C_1K-JPG.blend",
+      "Leather036C_1K-JPG.mtlx",
+      "Leather036C_1K-JPG.tres",
+      "Leather036C.png"
+    ],
+    "source_mean_rgb": [
+      197.64608573913574,
+      53.182228088378906,
+      43.56511306762695
+    ],
+    "adjustment": {
       "grayscale": true,
-      "offset": 6.954534530639648
-    },
-    "maps": {
-      "albedo": [
-        1024,
-        1024
-      ],
-      "normal": [
-        1024,
-        1024
-      ],
-      "roughness": [
-        1024,
-        1024
-      ]
+      "offset": 109.74200057983398
     },
     "mean_rgb": [
-      205.0,
-      205.0,
-      205.0
+      203.4084825515747,
+      203.4084825515747,
+      203.4084825515747
     ],
-    "visual_review": "pending"
+    "roughness_mean": [
+      114.8586597442627,
+      114.8586597442627,
+      114.8586597442627
+    ],
+    "normal_xy_stddev": [
+      12.210362425976568,
+      19.401452132493777
+    ],
+    "opacity": false,
+    "sha256": {
+      "albedo": "f5a4a5c1ea7394fda458791acef4726b21f66010c3fdb80e806541ba1188c3af",
+      "normal": "47b0ca6e744360f3fef99269bb542289edb79ca7030cc8bb43134396f00b7f18",
+      "roughness": "086dff44959b63c27459659388d7abc6b4a4fab8e1419d04f892091d5c7248a8"
+    },
+    "edge_difference": {
+      "albedo": [
+        2.76,
+        2.97
+      ],
+      "normal": [
+        6.68,
+        8.07
+      ],
+      "roughness": [
+        8.11,
+        8.7
+      ]
+    },
+    "visual_review": "2x2 inspected; broad rounded quilting; no visible wrap discontinuity at preview scale",
+    "installed_map_metrics": {
+      "albedo": {
+        "sha256": "f5a4a5c1ea7394fda458791acef4726b21f66010c3fdb80e806541ba1188c3af",
+        "mean_rgb": [
+          203.3939266204834,
+          203.3939266204834,
+          203.3939266204834
+        ],
+        "wrap_edge_delta": [
+          2.762,
+          2.969
+        ]
+      },
+      "normal": {
+        "sha256": "47b0ca6e744360f3fef99269bb542289edb79ca7030cc8bb43134396f00b7f18",
+        "mean_rgb": [
+          127.3972692489624,
+          127.65519905090332,
+          243.73713874816895
+        ],
+        "wrap_edge_delta": [
+          6.676,
+          8.069
+        ]
+      },
+      "roughness": {
+        "sha256": "086dff44959b63c27459659388d7abc6b4a4fab8e1419d04f892091d5c7248a8",
+        "mean_rgb": [
+          114.8586597442627,
+          114.8586597442627,
+          114.8586597442627
+        ],
+        "wrap_edge_delta": [
+          8.113,
+          8.701
+        ]
+      }
+    }
   },
   {
     "slot": "marble",
@@ -530,6 +667,23 @@
       158.6,
       158.6
     ],
-    "visual_review": "pending"
+    "visual_review": "pending",
+    "opacity_map": {
+      "source": "Fence007B",
+      "path": "/textures/mesh/opacity.jpg",
+      "metrics": {
+        "sha256": "ef6d6902b6839dd439e622b21378d5f47e3635d647d988b92bdb3a52370153ef",
+        "mean_rgb": [
+          92.67208290100098,
+          92.67208290100098,
+          92.67208290100098
+        ],
+        "wrap_edge_delta": [
+          0.145,
+          0.174
+        ]
+      },
+      "note": "Existing three maps unchanged."
+    }
   }
 ]
