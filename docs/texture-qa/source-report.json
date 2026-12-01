@@ -1,0 +1,535 @@
+[
+  {
+    "slot": "rubber",
+    "provider": "ambientCG",
+    "asset": "Rubber004",
+    "page": "https://ambientcg.com/view?id=Rubber004",
+    "license": "CC0-1.0",
+    "downloads": {
+      "archive": "https://ambientcg.com/get?file=Rubber004_1K-JPG.zip",
+      "normal_dx_converted": false,
+      "opacity_baked_for_opaque_grille": false
+    },
+    "albedo_adjustment": {
+      "source_mean_rgb": [
+        41.76274013519287,
+        43.40897464752197,
+        49.526455879211426
+      ],
+      "grayscale": true,
+      "offset": 106.42742156982422
+    },
+    "maps": {
+      "albedo": [
+        1024,
+        1024
+      ],
+      "normal": [
+        1024,
+        1024
+      ],
+      "roughness": [
+        1024,
+        1024
+      ]
+    },
+    "mean_rgb": [
+      149.6,
+      149.6,
+      149.6
+    ],
+    "visual_review": "pending"
+  },
+  {
+    "slot": "alloy",
+    "provider": "ambientCG",
+    "asset": "Metal009",
+    "page": "https://ambientcg.com/view?id=Metal009",
+    "license": "CC0-1.0",
+    "downloads": {
+      "archive": "https://ambientcg.com/get?file=Metal009_1K-JPG.zip",
+      "normal_dx_converted": false,
+      "opacity_baked_for_opaque_grille": false
+    },
+    "albedo_adjustment": {
+      "source_mean_rgb": [
+        146.15534210205078,
+        148.55907917022705,
+        151.89596462249756
+      ],
+      "grayscale": true,
+      "offset": 26.888940811157227
+    },
+    "maps": {
+      "albedo": [
+        1024,
+        1024
+      ],
+      "normal": [
+        1024,
+        1024
+      ],
+      "roughness": [
+        1024,
+        1024
+      ]
+    },
+    "mean_rgb": [
+      175.1,
+      175.1,
+      175.1
+    ],
+    "visual_review": "pending"
+  },
+  {
+    "slot": "concrete",
+    "provider": "ambientCG",
+    "asset": "Concrete014",
+    "page": "https://ambientcg.com/view?id=Concrete014",
+    "license": "CC0-1.0",
+    "downloads": {
+      "archive": "https://ambientcg.com/get?file=Concrete014_1K-JPG.zip",
+      "normal_dx_converted": false,
+      "opacity_baked_for_opaque_grille": false
+    },
+    "albedo_adjustment": {
+      "source_mean_rgb": [
+        104.11443614959717,
+        109.36679553985596,
+        110.87961959838867
+      ],
+      "grayscale": true,
+      "offset": 47.09678077697754
+    },
+    "maps": {
+      "albedo": [
+        1024,
+        1024
+      ],
+      "normal": [
+        1024,
+        1024
+      ],
+      "roughness": [
+        1024,
+        1024
+      ]
+    },
+    "mean_rgb": [
+      154.9,
+      154.9,
+      154.9
+    ],
+    "visual_review": "pending"
+  },
+  {
+    "slot": "corrugated",
+    "provider": "Poly Haven",
+    "asset": "corrugated_iron",
+    "page": "https://polyhaven.com/a/corrugated_iron",
+    "license": "CC0-1.0",
+    "downloads": {
+      "albedo": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/corrugated_iron/corrugated_iron_diff_1k.jpg",
+      "normal": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/corrugated_iron/corrugated_iron_nor_gl_1k.jpg",
+      "roughness": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/corrugated_iron/corrugated_iron_rough_1k.jpg"
+    },
+    "albedo_adjustment": {
+      "source_mean_rgb": [
+        169.8731393814087,
+        178.65477657318115,
+        174.45241355895996
+      ],
+      "grayscale": true,
+      "offset": -5.584704399108887
+    },
+    "maps": {
+      "albedo": [
+        1024,
+        1024
+      ],
+      "normal": [
+        1024,
+        1024
+      ],
+      "roughness": [
+        1024,
+        1024
+      ]
+    },
+    "mean_rgb": [
+      169.6,
+      169.6,
+      169.6
+    ],
+    "visual_review": "pending"
+  },
+  {
+    "slot": "plate",
+    "provider": "ambientCG",
+    "asset": "DiamondPlate001",
+    "page": "https://ambientcg.com/view?id=DiamondPlate001",
+    "license": "CC0-1.0",
+    "downloads": {
+      "archive": "https://ambientcg.com/get?file=DiamondPlate001_1K-JPG.zip",
+      "normal_dx_converted": false,
+      "opacity_baked_for_opaque_grille": false
+    },
+    "albedo_adjustment": {
+      "source_mean_rgb": [
+        119.51252269744873,
+        126.54517841339111,
+        127.04505348205566
+      ],
+      "grayscale": true,
+      "offset": 50.53317642211914
+    },
+    "maps": {
+      "albedo": [
+        1024,
+        1024
+      ],
+      "normal": [
+        1024,
+        1024
+      ],
+      "roughness": [
+        1024,
+        1024
+      ]
+    },
+    "mean_rgb": [
+      175.5,
+      175.5,
+      175.5
+    ],
+    "visual_review": "pending"
+  },
+  {
+    "slot": "paver",
+    "provider": "ambientCG",
+    "asset": "PavingStones038",
+    "page": "https://ambientcg.com/view?id=PavingStones038",
+    "license": "CC0-1.0",
+    "downloads": {
+      "archive": "https://ambientcg.com/get?file=PavingStones038_1K-JPG.zip",
+      "normal_dx_converted": false,
+      "opacity_baked_for_opaque_grille": false
+    },
+    "albedo_adjustment": {
+      "source_mean_rgb": [
+        147.3120584487915,
+        147.2548313140869,
+        146.0846939086914
+      ],
+      "grayscale": true,
+      "offset": 17.8859806060791
+    },
+    "maps": {
+      "albedo": [
+        1024,
+        1024
+      ],
+      "normal": [
+        1024,
+        1024
+      ],
+      "roughness": [
+        1024,
+        1024
+      ]
+    },
+    "mean_rgb": [
+      165.1,
+      165.1,
+      165.1
+    ],
+    "visual_review": "pending"
+  },
+  {
+    "slot": "glass",
+    "provider": "ambientCG",
+    "asset": "Facade001",
+    "page": "https://ambientcg.com/view?id=Facade001",
+    "license": "CC0-1.0",
+    "downloads": {
+      "archive": "https://ambientcg.com/get?file=Facade001_1K-JPG.zip",
+      "normal_dx_converted": false,
+      "opacity_baked_for_opaque_grille": false
+    },
+    "albedo_adjustment": {
+      "source_mean_rgb": [
+        69.88616752624512,
+        76.64822578430176,
+        83.06558895111084
+      ],
+      "grayscale": true,
+      "offset": 94.60909461975098
+    },
+    "maps": {
+      "albedo": [
+        1024,
+        1024
+      ],
+      "normal": [
+        1024,
+        1024
+      ],
+      "roughness": [
+        1024,
+        1024
+      ]
+    },
+    "mean_rgb": [
+      170.4,
+      170.4,
+      170.4
+    ],
+    "visual_review": "pending"
+  },
+  {
+    "slot": "asphalt",
+    "provider": "ambientCG",
+    "asset": "Asphalt014",
+    "page": "https://ambientcg.com/view?id=Asphalt014",
+    "license": "CC0-1.0",
+    "downloads": {
+      "archive": "https://ambientcg.com/get?file=Asphalt014_1K-JPG.zip",
+      "normal_dx_converted": false,
+      "opacity_baked_for_opaque_grille": false
+    },
+    "albedo_adjustment": {
+      "source_mean_rgb": [
+        106.68104553222656,
+        109.22065258026123,
+        113.79717636108398
+      ],
+      "grayscale": true,
+      "offset": 35.98260974884033
+    },
+    "maps": {
+      "albedo": [
+        1024,
+        1024
+      ],
+      "normal": [
+        1024,
+        1024
+      ],
+      "roughness": [
+        1024,
+        1024
+      ]
+    },
+    "mean_rgb": [
+      145.0,
+      145.0,
+      145.0
+    ],
+    "visual_review": "pending"
+  },
+  {
+    "slot": "mat",
+    "provider": "ambientCG",
+    "asset": "Fabric019",
+    "page": "https://ambientcg.com/view?id=Fabric019",
+    "license": "CC0-1.0",
+    "downloads": {
+      "archive": "https://ambientcg.com/get?file=Fabric019_1K-JPG.zip",
+      "normal_dx_converted": false,
+      "opacity_baked_for_opaque_grille": false
+    },
+    "albedo_adjustment": {
+      "source_mean_rgb": [
+        240.44789123535156,
+        240.44789123535156,
+        240.44789123535156
+      ],
+      "grayscale": true,
+      "offset": -30.447891235351562
+    },
+    "maps": {
+      "albedo": [
+        1024,
+        1024
+      ],
+      "normal": [
+        1024,
+        1024
+      ],
+      "roughness": [
+        1024,
+        1024
+      ]
+    },
+    "mean_rgb": [
+      210.4,
+      210.4,
+      210.4
+    ],
+    "visual_review": "pending"
+  },
+  {
+    "slot": "cushion",
+    "provider": "ambientCG",
+    "asset": "Leather035A",
+    "page": "https://ambientcg.com/view?id=Leather035A",
+    "license": "CC0-1.0",
+    "downloads": {
+      "archive": "https://ambientcg.com/get?file=Leather035A_1K-JPG.zip",
+      "normal_dx_converted": false,
+      "opacity_baked_for_opaque_grille": false
+    },
+    "albedo_adjustment": {
+      "source_mean_rgb": [
+        218.72744369506836,
+        194.69069290161133,
+        162.115008354187
+      ],
+      "grayscale": true,
+      "offset": 6.954534530639648
+    },
+    "maps": {
+      "albedo": [
+        1024,
+        1024
+      ],
+      "normal": [
+        1024,
+        1024
+      ],
+      "roughness": [
+        1024,
+        1024
+      ]
+    },
+    "mean_rgb": [
+      205.0,
+      205.0,
+      205.0
+    ],
+    "visual_review": "pending"
+  },
+  {
+    "slot": "marble",
+    "provider": "ambientCG",
+    "asset": "Marble012",
+    "page": "https://ambientcg.com/view?id=Marble012",
+    "license": "CC0-1.0",
+    "downloads": {
+      "archive": "https://ambientcg.com/get?file=Marble012_1K-JPG.zip",
+      "normal_dx_converted": false,
+      "opacity_baked_for_opaque_grille": false
+    },
+    "albedo_adjustment": {
+      "source_mean_rgb": [
+        172.4016227722168,
+        173.37943744659424,
+        182.05451202392578
+      ],
+      "grayscale": true,
+      "offset": 40.99965000152588
+    },
+    "maps": {
+      "albedo": [
+        1024,
+        1024
+      ],
+      "normal": [
+        1024,
+        1024
+      ],
+      "roughness": [
+        1024,
+        1024
+      ]
+    },
+    "mean_rgb": [
+      215.0,
+      215.0,
+      215.0
+    ],
+    "visual_review": "pending"
+  },
+  {
+    "slot": "brass",
+    "provider": "ambientCG",
+    "asset": "Metal010",
+    "page": "https://ambientcg.com/view?id=Metal010",
+    "license": "CC0-1.0",
+    "downloads": {
+      "archive": "https://ambientcg.com/get?file=Metal010_1K-JPG.zip",
+      "normal_dx_converted": false,
+      "opacity_baked_for_opaque_grille": false
+    },
+    "albedo_adjustment": {
+      "source_mean_rgb": [
+        132.0881748199463,
+        139.16522216796875,
+        146.01729011535645
+      ],
+      "grayscale": true,
+      "offset": 37.146525382995605
+    },
+    "maps": {
+      "albedo": [
+        1024,
+        1024
+      ],
+      "normal": [
+        1024,
+        1024
+      ],
+      "roughness": [
+        1024,
+        1024
+      ]
+    },
+    "mean_rgb": [
+      174.9,
+      174.9,
+      174.9
+    ],
+    "visual_review": "pending"
+  },
+  {
+    "slot": "mesh",
+    "provider": "ambientCG",
+    "asset": "Fence007B",
+    "page": "https://ambientcg.com/view?id=Fence007B",
+    "license": "CC0-1.0",
+    "downloads": {
+      "archive": "https://ambientcg.com/get?file=Fence007B_1K-JPG.zip",
+      "normal_dx_converted": false,
+      "opacity_baked_for_opaque_grille": true
+    },
+    "albedo_adjustment": {
+      "source_mean_rgb": [
+        63.664841651916504,
+        60.26147651672363,
+        58.73123550415039
+      ],
+      "grayscale": true,
+      "offset": 98.90130233764648
+    },
+    "maps": {
+      "albedo": [
+        1024,
+        1024
+      ],
+      "normal": [
+        1024,
+        1024
+      ],
+      "roughness": [
+        1024,
+        1024
+      ]
+    },
+    "mean_rgb": [
+      158.6,
+      158.6,
+      158.6
+    ],
+    "visual_review": "pending"
+  }
+]

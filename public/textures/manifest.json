@@ -1,1 +1,41 @@
-{}
+{
+  "rubber": {
+    "dir": "/textures/rubber"
+  },
+  "alloy": {
+    "dir": "/textures/alloy"
+  },
+  "concrete": {
+    "dir": "/textures/concrete"
+  },
+  "corrugated": {
+    "dir": "/textures/corrugated"
+  },
+  "plate": {
+    "dir": "/textures/plate"
+  },
+  "paver": {
+    "dir": "/textures/paver"
+  },
+  "glass": {
+    "dir": "/textures/glass"
+  },
+  "asphalt": {
+    "dir": "/textures/asphalt"
+  },
+  "mat": {
+    "dir": "/textures/mat"
+  },
+  "cushion": {
+    "dir": "/textures/cushion"
+  },
+  "marble": {
+    "dir": "/textures/marble"
+  },
+  "brass": {
+    "dir": "/textures/brass"
+  },
+  "mesh": {
+    "dir": "/textures/mesh"
+  }
+}
