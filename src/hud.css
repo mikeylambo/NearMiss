@@ -56,3 +56,24 @@ body.matrix #radarCanvas{filter:hue-rotate(-40deg) saturate(1.2)}
  .brandline,#subtitle{opacity:.85}
 }
 .panel .buttons button{white-space:nowrap;font-size:13px;padding-inline:8px}
+
+/* ---- Main menu flow (home / setup / settings / online) ---- */
+#homeMenu,#backHome,#homeFoot{display:none}
+.panel[data-screen="home"] #homeMenu{display:grid;gap:8px;margin:18px 0 6px}
+.panel[data-screen="home"] #homeFoot{display:block;margin:14px 0 0;font-size:9px;letter-spacing:.2em;color:#7f9db0}
+.panel[data-screen="home"] #setup,.panel[data-screen="home"] .buttons,.panel[data-screen="home"] #presentation,.panel[data-screen="home"] #rigPanel,.panel[data-screen="home"] #onlinePanel,.panel[data-screen="home"] #help,.panel[data-screen="home"] #padPrompt,.panel[data-screen="home"] #progressInfo:empty{display:none!important}
+.panel[data-screen="setup"] #presentation,.panel[data-screen="setup"] #rigPanel,.panel[data-screen="setup"] #onlinePanel,.panel[data-screen="setup"] #help,.panel[data-screen="setup"] #subtitle{display:none!important}
+.panel[data-screen="settings"] #setup,.panel[data-screen="settings"] .buttons,.panel[data-screen="settings"] #rigPanel,.panel[data-screen="settings"] #onlinePanel,.panel[data-screen="settings"] #subtitle,.panel[data-screen="settings"] #presentation summary{display:none!important}
+.panel[data-screen="online"] #setup,.panel[data-screen="online"] .buttons,.panel[data-screen="online"] #presentation,.panel[data-screen="online"] #rigPanel,.panel[data-screen="online"] #help,.panel[data-screen="online"] #subtitle{display:none!important}
+.panel[data-screen="setup"] #backHome,.panel[data-screen="settings"] #backHome,.panel[data-screen="online"] #backHome{display:inline-block;margin:6px 0 4px;padding:7px 12px;font-size:11px;letter-spacing:.12em}
+#homeMenu button{display:grid;gap:2px;text-align:left;padding:13px 16px;border-radius:8px;border:1px solid #3b5b73;background:#0f2234cc;transition:transform .12s,background .12s,border-color .12s}
+#homeMenu button b{font-size:15px;letter-spacing:.14em;font-weight:900}
+#homeMenu button small{font-size:11px;letter-spacing:.02em;font-weight:500;color:#9db9ca}
+#homeMenu button:hover,#homeMenu button:focus-visible{transform:translateX(6px);border-color:#7ce6ff;background:#143048}
+#homeMenu button.primary{background:linear-gradient(100deg,#7ce6ff,#52c7ea);color:#051320;border-color:#c9f6ff}
+#homeMenu button.primary small{color:#0a3040}
+#homeMenu button.primary:hover{background:linear-gradient(100deg,#a8f0ff,#6fd4f2)}
+@media (prefers-reduced-motion:reduce){#homeMenu button{transition:none}#homeMenu button:hover{transform:none}}
+.panel[data-screen="home"] #cupPanel,.panel[data-screen="home"] #highlightPanel,.panel[data-screen="settings"] #cupPanel,.panel[data-screen="settings"] #highlightPanel,.panel[data-screen="online"] #cupPanel,.panel[data-screen="online"] #highlightPanel{display:none!important}
+.panel[data-screen="home"] .brand{margin-top:6px}
+.panel[data-screen="home"] #subtitle{margin:10px 0 0}
