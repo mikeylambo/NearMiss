@@ -227,6 +227,8 @@ export function createVisuals(T,scene,arena,players,projectiles,colors,dark){
  }
  const v=new T.Vector3(),up=new T.Vector3(0,1,0);
  function updateProjectile(m,b,time){
+  if(b.loose){m.g.position.set(b.x,.26,b.z);m.trail.visible=false;m.core.visible=false;m.g.scale.setScalar(1.7+.25*Math.sin(time*4+b.id));m.orb.rotation.set(0,time*.6,0);return}
+  m.trail.visible=true;m.core.visible=true;m.g.scale.setScalar(1);
   m.g.position.set(b.x,b.y,b.z);v.set(b.vx,b.vy,b.vz);const length=trailLength(b.kind,v.length(),b.counter)*(b.pass?.78:1);if(v.lengthSq()<1e-8)v.set(0,1,0);else v.normalize();
   for(const [o,f] of [[m.trail,1],[m.core,.65]]){o.position.copy(v).multiplyScalar(-length*f/2-.19);o.scale.y=length*f;o.quaternion.setFromUnitVectors(up,v)}
   m.orb.rotation.set(time*(THROW_LOOKS[b.kind]?.spin||10),time*(b.spin||0)*8,b.spin||0);
