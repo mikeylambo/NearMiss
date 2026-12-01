@@ -36,6 +36,7 @@
     "dir": "/textures/brass"
   },
   "mesh": {
-    "dir": "/textures/mesh"
+    "dir": "/textures/mesh",
+    "opacity": "/textures/mesh/opacity.jpg"
   }
 }

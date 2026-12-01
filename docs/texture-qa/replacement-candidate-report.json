@@ -1,0 +1,773 @@
+[
+  {
+    "slot": "cushion",
+    "asset": "Leather036A",
+    "page": "https://ambientcg.com/view?id=Leather036A",
+    "license": "CC0-1.0",
+    "download": "https://ambientcg.com/get?file=Leather036A_1K-JPG.zip",
+    "source_members": [
+      "Leather036A_1K-JPG.usdc",
+      "Leather036A_1K-JPG_AmbientOcclusion.jpg",
+      "Leather036A_1K-JPG_Color.jpg",
+      "Leather036A_1K-JPG_Displacement.jpg",
+      "Leather036A_1K-JPG_NormalDX.jpg",
+      "Leather036A_1K-JPG_NormalGL.jpg",
+      "Leather036A_1K-JPG_Roughness.jpg",
+      "Leather036A_1K-JPG.blend",
+      "Leather036A_1K-JPG.mtlx",
+      "Leather036A_1K-JPG.tres",
+      "Leather036A.png"
+    ],
+    "source_mean_rgb": [
+      197.7612066268921,
+      57.3301362991333,
+      47.487178802490234
+    ],
+    "adjustment": {
+      "grayscale": true,
+      "offset": 106.8253812789917
+    },
+    "mean_rgb": [
+      201.44025039672852,
+      201.44025039672852,
+      201.44025039672852
+    ],
+    "roughness_mean": [
+      119.43721294403076,
+      119.43721294403076,
+      119.43721294403076
+    ],
+    "normal_xy_stddev": [
+      13.697228257935192,
+      21.734917993200213
+    ],
+    "opacity": false,
+    "sha256": {
+      "albedo": "eded1b1450f2c8ffdf2588c58bd779ef118d5afcb670ea91823378b62bbfb2b1",
+      "normal": "56ac63508de7750c0b2d73df180a3b978cfff4e4937b04eff954c9f27d92ab26",
+      "roughness": "0aaa78e5b33cc3f25d581e2f1152842513f23e9ed0d61b90aff67ca7cb674413"
+    },
+    "edge_difference": {
+      "albedo": [
+        2.82,
+        2.94
+      ],
+      "normal": [
+        7.02,
+        8.73
+      ],
+      "roughness": [
+        8.51,
+        8.87
+      ]
+    }
+  },
+  {
+    "slot": "cushion",
+    "asset": "Leather036C",
+    "page": "https://ambientcg.com/view?id=Leather036C",
+    "license": "CC0-1.0",
+    "download": "https://ambientcg.com/get?file=Leather036C_1K-JPG.zip",
+    "source_members": [
+      "Leather036C_1K-JPG.usdc",
+      "Leather036C_1K-JPG_AmbientOcclusion.jpg",
+      "Leather036C_1K-JPG_Color.jpg",
+      "Leather036C_1K-JPG_Displacement.jpg",
+      "Leather036C_1K-JPG_NormalDX.jpg",
+      "Leather036C_1K-JPG_NormalGL.jpg",
+      "Leather036C_1K-JPG_Roughness.jpg",
+      "Leather036C_1K-JPG.blend",
+      "Leather036C_1K-JPG.mtlx",
+      "Leather036C_1K-JPG.tres",
+      "Leather036C.png"
+    ],
+    "source_mean_rgb": [
+      197.64608573913574,
+      53.182228088378906,
+      43.56511306762695
+    ],
+    "adjustment": {
+      "grayscale": true,
+      "offset": 109.74200057983398
+    },
+    "mean_rgb": [
+      203.4084825515747,
+      203.4084825515747,
+      203.4084825515747
+    ],
+    "roughness_mean": [
+      114.8586597442627,
+      114.8586597442627,
+      114.8586597442627
+    ],
+    "normal_xy_stddev": [
+      12.210362425976568,
+      19.401452132493777
+    ],
+    "opacity": false,
+    "sha256": {
+      "albedo": "f5a4a5c1ea7394fda458791acef4726b21f66010c3fdb80e806541ba1188c3af",
+      "normal": "47b0ca6e744360f3fef99269bb542289edb79ca7030cc8bb43134396f00b7f18",
+      "roughness": "086dff44959b63c27459659388d7abc6b4a4fab8e1419d04f892091d5c7248a8"
+    },
+    "edge_difference": {
+      "albedo": [
+        2.76,
+        2.97
+      ],
+      "normal": [
+        6.68,
+        8.07
+      ],
+      "roughness": [
+        8.11,
+        8.7
+      ]
+    }
+  },
+  {
+    "slot": "cushion",
+    "asset": "Leather036D",
+    "page": "https://ambientcg.com/view?id=Leather036D",
+    "license": "CC0-1.0",
+    "download": "https://ambientcg.com/get?file=Leather036D_1K-JPG.zip",
+    "source_members": [
+      "Leather036D_1K-JPG.usdc",
+      "Leather036D_1K-JPG_AmbientOcclusion.jpg",
+      "Leather036D_1K-JPG_Color.jpg",
+      "Leather036D_1K-JPG_Displacement.jpg",
+      "Leather036D_1K-JPG_NormalDX.jpg",
+      "Leather036D_1K-JPG_NormalGL.jpg",
+      "Leather036D_1K-JPG_Roughness.jpg",
+      "Leather036D_1K-JPG.blend",
+      "Leather036D_1K-JPG.mtlx",
+      "Leather036D_1K-JPG.tres",
+      "Leather036D.png"
+    ],
+    "source_mean_rgb": [
+      195.6363697052002,
+      47.644914627075195,
+      38.145015716552734
+    ],
+    "adjustment": {
+      "grayscale": true,
+      "offset": 114.21243286132812
+    },
+    "mean_rgb": [
+      204.78756713867188,
+      204.78756713867188,
+      204.78756713867188
+    ],
+    "roughness_mean": [
+      114.11706733703613,
+      114.11706733703613,
+      114.11706733703613
+    ],
+    "normal_xy_stddev": [
+      7.448020846737235,
+      7.448228266490605
+    ],
+    "opacity": false,
+    "sha256": {
+      "albedo": "ce4199193e42c4dbdcb016c0d3205138a0f5c14e262fced651003cd3b49bcd5e",
+      "normal": "9b064fd1dc39093d23b16d41e7d39395b3b4b9015b685aea48a3bd8c80e2647a",
+      "roughness": "43c1421f74e36d055fe06f6ee1d2b42afe40c93998b415fe89d2c839d580b95e"
+    },
+    "edge_difference": {
+      "albedo": [
+        3.56,
+        3.8
+      ],
+      "normal": [
+        6.51,
+        6.91
+      ],
+      "roughness": [
+        9.16,
+        9.68
+      ]
+    }
+  },
+  {
+    "slot": "glass",
+    "asset": "Facade002",
+    "page": "https://ambientcg.com/view?id=Facade002",
+    "license": "CC0-1.0",
+    "download": "https://ambientcg.com/get?file=Facade002_1K-JPG.zip",
+    "source_members": [
+      "Facade002_1K-JPG.usdc",
+      "Facade002_1K-JPG_Color.jpg",
+      "Facade002_1K-JPG_Displacement.jpg",
+      "Facade002_1K-JPG_Emission.jpg",
+      "Facade002_1K-JPG_Metalness.jpg",
+      "Facade002_1K-JPG_NormalDX.jpg",
+      "Facade002_1K-JPG_NormalGL.jpg",
+      "Facade002_1K-JPG_Roughness.jpg",
+      "Facade002_1K-JPG.blend",
+      "Facade002_1K-JPG.mtlx",
+      "Facade002_1K-JPG.tres",
+      "Facade002.png"
+    ],
+    "source_mean_rgb": [
+      87.26712703704834,
+      90.19725799560547,
+      90.93125057220459
+    ],
+    "adjustment": {
+      "grayscale": true,
+      "offset": 95.56416034698486
+    },
+    "mean_rgb": [
+      181.42277812957764,
+      181.42277812957764,
+      181.42277812957764
+    ],
+    "roughness_mean": [
+      14.552535057067871,
+      14.552535057067871,
+      14.552535057067871
+    ],
+    "normal_xy_stddev": [
+      14.41221697275616,
+      7.471491638933692
+    ],
+    "opacity": false,
+    "sha256": {
+      "albedo": "46988cd84832a85090db64f902181a808154979007d4263754cdf8dc13941d34",
+      "normal": "1ac56b097fef1a042610914f3a319bdc28f93bd523b01239bccb746faf172000",
+      "roughness": "1bc7ae78aec982f296b470a697d340494e6a9575832a42915a3043c0cc2de9dd"
+    },
+    "edge_difference": {
+      "albedo": [
+        2.23,
+        1.38
+      ],
+      "normal": [
+        17.03,
+        1.65
+      ],
+      "roughness": [
+        2.83,
+        2.64
+      ]
+    }
+  },
+  {
+    "slot": "glass",
+    "asset": "Facade003",
+    "page": "https://ambientcg.com/view?id=Facade003",
+    "license": "CC0-1.0",
+    "download": "https://ambientcg.com/get?file=Facade003_1K-JPG.zip",
+    "source_members": [
+      "Facade003_1K-JPG.usdc",
+      "Facade003_1K-JPG_Color.jpg",
+      "Facade003_1K-JPG_Displacement.jpg",
+      "Facade003_1K-JPG_Emission.jpg",
+      "Facade003_1K-JPG_Metalness.jpg",
+      "Facade003_1K-JPG_NormalDX.jpg",
+      "Facade003_1K-JPG_NormalGL.jpg",
+      "Facade003_1K-JPG_Roughness.jpg",
+      "Facade003_1K-JPG.blend",
+      "Facade003_1K-JPG.mtlx",
+      "Facade003_1K-JPG.tres",
+      "Facade003.png"
+    ],
+    "source_mean_rgb": [
+      127.51922416687012,
+      121.4809513092041,
+      109.11171817779541
+    ],
+    "adjustment": {
+      "grayscale": true,
+      "offset": 63.09933853149414
+    },
+    "mean_rgb": [
+      183.2606430053711,
+      183.2606430053711,
+      183.2606430053711
+    ],
+    "roughness_mean": [
+      14.552535057067871,
+      14.552535057067871,
+      14.552535057067871
+    ],
+    "normal_xy_stddev": [
+      14.41221697275616,
+      7.471491638933692
+    ],
+    "opacity": false,
+    "sha256": {
+      "albedo": "87caac19c9b61e4109fa55192d33f23d03c0413c8d211650a5cdbe1a0b79e904",
+      "normal": "1ac56b097fef1a042610914f3a319bdc28f93bd523b01239bccb746faf172000",
+      "roughness": "1bc7ae78aec982f296b470a697d340494e6a9575832a42915a3043c0cc2de9dd"
+    },
+    "edge_difference": {
+      "albedo": [
+        2.89,
+        1.43
+      ],
+      "normal": [
+        17.03,
+        1.65
+      ],
+      "roughness": [
+        2.83,
+        2.64
+      ]
+    }
+  },
+  {
+    "slot": "glass",
+    "asset": "Facade004",
+    "page": "https://ambientcg.com/view?id=Facade004",
+    "license": "CC0-1.0",
+    "download": "https://ambientcg.com/get?file=Facade004_1K-JPG.zip",
+    "source_members": [
+      "Facade004_1K-JPG.usdc",
+      "Facade004_1K-JPG_Color.jpg",
+      "Facade004_1K-JPG_Displacement.jpg",
+      "Facade004_1K-JPG_Emission.jpg",
+      "Facade004_1K-JPG_Metalness.jpg",
+      "Facade004_1K-JPG_NormalDX.jpg",
+      "Facade004_1K-JPG_NormalGL.jpg",
+      "Facade004_1K-JPG_Roughness.jpg",
+      "Facade004_1K-JPG.blend",
+      "Facade004_1K-JPG.mtlx",
+      "Facade004_1K-JPG.tres",
+      "Facade004.png"
+    ],
+    "source_mean_rgb": [
+      172.19337844848633,
+      156.8372573852539,
+      129.59428596496582
+    ],
+    "adjustment": {
+      "grayscale": true,
+      "offset": 26.666499137878418
+    },
+    "mean_rgb": [
+      185.33350086212158,
+      185.33350086212158,
+      185.33350086212158
+    ],
+    "roughness_mean": [
+      13.769824028015137,
+      13.769824028015137,
+      13.769824028015137
+    ],
+    "normal_xy_stddev": [
+      14.41221697275616,
+      7.471491638933692
+    ],
+    "opacity": false,
+    "sha256": {
+      "albedo": "98da386541907a73a12ed6d36a3dd2959b2b253ab4132c6ea45089a5cd5db933",
+      "normal": "1ac56b097fef1a042610914f3a319bdc28f93bd523b01239bccb746faf172000",
+      "roughness": "50b7a687bc1b52f34c49018120b720d866e2eb1f2c5f26717a5d435381d299f9"
+    },
+    "edge_difference": {
+      "albedo": [
+        0.95,
+        1.45
+      ],
+      "normal": [
+        17.03,
+        1.65
+      ],
+      "roughness": [
+        2.7,
+        2.91
+      ]
+    }
+  },
+  {
+    "slot": "glass",
+    "asset": "Facade005",
+    "page": "https://ambientcg.com/view?id=Facade005",
+    "license": "CC0-1.0",
+    "download": "https://ambientcg.com/get?file=Facade005_1K-JPG.zip",
+    "source_members": [
+      "Facade005_1K-JPG.usdc",
+      "Facade005_1K-JPG_Color.jpg",
+      "Facade005_1K-JPG_Displacement.jpg",
+      "Facade005_1K-JPG_Metalness.jpg",
+      "Facade005_1K-JPG_NormalDX.jpg",
+      "Facade005_1K-JPG_NormalGL.jpg",
+      "Facade005_1K-JPG_Roughness.jpg",
+      "Facade005_1K-JPG.blend",
+      "Facade005_1K-JPG.mtlx",
+      "Facade005_1K-JPG.tres",
+      "Facade005.png"
+    ],
+    "source_mean_rgb": [
+      69.46256828308105,
+      81.89924621582031,
+      82.58377456665039
+    ],
+    "adjustment": {
+      "grayscale": true,
+      "offset": 106.7922773361206
+    },
+    "mean_rgb": [
+      185.2077226638794,
+      185.2077226638794,
+      185.2077226638794
+    ],
+    "roughness_mean": [
+      14.617598533630371,
+      14.617598533630371,
+      14.617598533630371
+    ],
+    "normal_xy_stddev": [
+      20.473393977132996,
+      11.485059563640526
+    ],
+    "opacity": false,
+    "sha256": {
+      "albedo": "77eb563a6c78d93880a4cdb82743ab096d1b1f9fd1ac655ea22cce9c3ab4cb4c",
+      "normal": "3b37a4df21d17bc3ee1c1dc951f756f8f64d964c279999f07663ef9d70716b30",
+      "roughness": "93f0533d65ba80b4ca4c3e6a99c5c56cff549e9638b38658858190fd126dfed4"
+    },
+    "edge_difference": {
+      "albedo": [
+        3.43,
+        1.82
+      ],
+      "normal": [
+        57.51,
+        3.52
+      ],
+      "roughness": [
+        2.43,
+        2.93
+      ]
+    }
+  },
+  {
+    "slot": "glass",
+    "asset": "Facade006",
+    "page": "https://ambientcg.com/view?id=Facade006",
+    "license": "CC0-1.0",
+    "download": "https://ambientcg.com/get?file=Facade006_1K-JPG.zip",
+    "source_members": [
+      "Facade006_1K-JPG.usdc",
+      "Facade006_1K-JPG_Color.jpg",
+      "Facade006_1K-JPG_Displacement.jpg",
+      "Facade006_1K-JPG_Metalness.jpg",
+      "Facade006_1K-JPG_NormalDX.jpg",
+      "Facade006_1K-JPG_NormalGL.jpg",
+      "Facade006_1K-JPG_Roughness.jpg",
+      "Facade006_1K-JPG.blend",
+      "Facade006_1K-JPG.mtlx",
+      "Facade006_1K-JPG.tres",
+      "Facade006.png"
+    ],
+    "source_mean_rgb": [
+      116.91221237182617,
+      126.71803665161133,
+      126.84781265258789
+    ],
+    "adjustment": {
+      "grayscale": true,
+      "offset": 61.25697326660156
+    },
+    "mean_rgb": [
+      178.48268604278564,
+      178.48268604278564,
+      178.48268604278564
+    ],
+    "roughness_mean": [
+      25.590879440307617,
+      25.590879440307617,
+      25.590879440307617
+    ],
+    "normal_xy_stddev": [
+      14.297921991052268,
+      6.485734136597611
+    ],
+    "opacity": false,
+    "sha256": {
+      "albedo": "bb937ff084ff53abb3dbe680f1271fce75987500e2b7665e1492a0a895a54097",
+      "normal": "0bce7a368d6a6e590af3550762a9e088202744f3efe47fee1b15b4ef98fad0e3",
+      "roughness": "d442198a13462a152b8c24efa70302df8297a91936d58ea6c8d50eb31c23e0ec"
+    },
+    "edge_difference": {
+      "albedo": [
+        0.08,
+        0.0
+      ],
+      "normal": [
+        1.1,
+        0.0
+      ],
+      "roughness": [
+        2.67,
+        2.91
+      ]
+    }
+  },
+  {
+    "slot": "brass",
+    "asset": "Metal008",
+    "page": "https://ambientcg.com/view?id=Metal008",
+    "license": "CC0-1.0",
+    "download": "https://ambientcg.com/get?file=Metal008_1K-JPG.zip",
+    "source_members": [
+      "Metal008_1K-JPG.usdc",
+      "Metal008_1K-JPG_Color.jpg",
+      "Metal008_1K-JPG_Displacement.jpg",
+      "Metal008_1K-JPG_Metalness.jpg",
+      "Metal008_1K-JPG_NormalDX.jpg",
+      "Metal008_1K-JPG_NormalGL.jpg",
+      "Metal008_1K-JPG_Roughness.jpg",
+      "Metal008_1K-JPG.blend",
+      "Metal008_1K-JPG.mtlx",
+      "Metal008_1K-JPG.tres",
+      "Metal008.png"
+    ],
+    "source_mean_rgb": [
+      170.68850994110107,
+      130.72741413116455,
+      101.64944553375244
+    ],
+    "adjustment": {
+      "grayscale": true,
+      "offset": 35.64689826965332
+    },
+    "mean_rgb": [
+      175.35310173034668,
+      175.35310173034668,
+      175.35310173034668
+    ],
+    "roughness_mean": [
+      60.16582012176514,
+      60.16582012176514,
+      60.16582012176514
+    ],
+    "normal_xy_stddev": [
+      1.982466738548793,
+      1.9000019564141564
+    ],
+    "opacity": false,
+    "sha256": {
+      "albedo": "5b93a24822ea0ed3d7887ffd35d5c37dfdfde34ac6a3da3f5e0c71b49373f7f3",
+      "normal": "dfcc55d39b25f85494292072d2f4fe11edc7e2379176f4f9ee30d2f1c3933fc2",
+      "roughness": "29009aec9ca06b0e7a5699e1e78dd65f16583aeb12d6d597c6324ec50bf23c51"
+    },
+    "edge_difference": {
+      "albedo": [
+        4.56,
+        4.53
+      ],
+      "normal": [
+        1.17,
+        1.18
+      ],
+      "roughness": [
+        3.93,
+        4.29
+      ]
+    }
+  },
+  {
+    "slot": "brass",
+    "asset": "Metal058B",
+    "page": "https://ambientcg.com/view?id=Metal058B",
+    "license": "CC0-1.0",
+    "download": "https://ambientcg.com/get?file=Metal058B_1K-JPG.zip",
+    "source_members": [
+      "Metal058B_1K-JPG.usdc",
+      "Metal058B_1K-JPG_Color.jpg",
+      "Metal058B_1K-JPG_Displacement.jpg",
+      "Metal058B_1K-JPG_Metalness.jpg",
+      "Metal058B_1K-JPG_NormalDX.jpg",
+      "Metal058B_1K-JPG_NormalGL.jpg",
+      "Metal058B_1K-JPG_Roughness.jpg",
+      "Metal058B_1K-JPG.blend",
+      "Metal058B_1K-JPG.mtlx",
+      "Metal058B_1K-JPG.tres",
+      "Metal058B.png"
+    ],
+    "source_mean_rgb": [
+      210.47405624389648,
+      197.54640007019043,
+      182.6291036605835
+    ],
+    "adjustment": {
+      "grayscale": true,
+      "offset": -24.749884605407715
+    },
+    "mean_rgb": [
+      174.74988460540771,
+      174.74988460540771,
+      174.74988460540771
+    ],
+    "roughness_mean": [
+      86.47466659545898,
+      86.47466659545898,
+      86.47466659545898
+    ],
+    "normal_xy_stddev": [
+      1.2872899954675743,
+      1.1557360257085338
+    ],
+    "opacity": false,
+    "sha256": {
+      "albedo": "2ab1d941fbe575dca3802c4b764a7c972fa623dfdfe80dc1144b3c7a51a3d575",
+      "normal": "6de604e9236b550a145e540866496bd4433b5d620511bb0a9eb8522c2aadb26f",
+      "roughness": "8c7166699ed1d652259df065f8bc2357bbfec7903a109b214b6951f174b24ccf"
+    },
+    "edge_difference": {
+      "albedo": [
+        3.75,
+        2.53
+      ],
+      "normal": [
+        1.05,
+        1.24
+      ],
+      "roughness": [
+        1.77,
+        1.47
+      ]
+    }
+  },
+  {
+    "slot": "mesh",
+    "asset": "SheetMetal001",
+    "page": "https://ambientcg.com/view?id=SheetMetal001",
+    "license": "CC0-1.0",
+    "download": "https://ambientcg.com/get?file=SheetMetal001_1K-JPG.zip",
+    "source_members": [
+      "SheetMetal001_1K-JPG.usdc",
+      "SheetMetal001_1K-JPG_Color.jpg",
+      "SheetMetal001_1K-JPG_Displacement.jpg",
+      "SheetMetal001_1K-JPG_Metalness.jpg",
+      "SheetMetal001_1K-JPG_NormalDX.jpg",
+      "SheetMetal001_1K-JPG_NormalGL.jpg",
+      "SheetMetal001_1K-JPG_Opacity.jpg",
+      "SheetMetal001_1K-JPG_Roughness.jpg",
+      "SheetMetal001_1K-JPG.blend",
+      "SheetMetal001_1K-JPG.mtlx",
+      "SheetMetal001_1K-JPG.tres",
+      "SheetMetal001.png"
+    ],
+    "source_mean_rgb": [
+      33.862600326538086,
+      32.87806034088135,
+      37.82681655883789
+    ],
+    "adjustment": {
+      "grayscale": true,
+      "offset": 126.13739967346191
+    },
+    "mean_rgb": [
+      159.3683729171753,
+      159.3683729171753,
+      159.3683729171753
+    ],
+    "roughness_mean": [
+      53.468207359313965,
+      53.468207359313965,
+      53.468207359313965
+    ],
+    "normal_xy_stddev": [
+      41.24200643332674,
+      40.62097365167122
+    ],
+    "opacity": true,
+    "sha256": {
+      "albedo": "98b8cea0b5561d6e596ec50306fc2104778f96085ca6102995ae007ad8711a29",
+      "normal": "61b15b2975ed6bed73aa89d8a73813d60f0bdd7bcd780bc6c9f5f112df3f98cd",
+      "roughness": "afc008b0f6b04fd6615af80750b0666904dba269053f35dd1544592ec7aad6de",
+      "opacity": "b4992733c084be24d923f6b908e2d2e9146a645c4b9c35445c06bce4962a4efe"
+    },
+    "edge_difference": {
+      "albedo": [
+        5.51,
+        2.8
+      ],
+      "normal": [
+        1.19,
+        19.09
+      ],
+      "roughness": [
+        1.29,
+        35.82
+      ],
+      "opacity": [
+        0.02,
+        0.0
+      ]
+    }
+  },
+  {
+    "slot": "mesh",
+    "asset": "Fence007B",
+    "page": "https://ambientcg.com/view?id=Fence007B",
+    "license": "CC0-1.0",
+    "download": "https://ambientcg.com/get?file=Fence007B_1K-JPG.zip",
+    "source_members": [
+      "Fence007B_1K-JPG.usdc",
+      "Fence007B_1K-JPG_Color.jpg",
+      "Fence007B_1K-JPG_Displacement.jpg",
+      "Fence007B_1K-JPG_Metalness.jpg",
+      "Fence007B_1K-JPG_NormalDX.jpg",
+      "Fence007B_1K-JPG_NormalGL.jpg",
+      "Fence007B_1K-JPG_Opacity.jpg",
+      "Fence007B_1K-JPG_Roughness.jpg",
+      "Fence007B_1K-JPG.blend",
+      "Fence007B_1K-JPG.mtlx",
+      "Fence007B_1K-JPG.tres",
+      "Fence007B.png"
+    ],
+    "source_mean_rgb": [
+      116.7820405960083,
+      107.26961708068848,
+      103.02259159088135
+    ],
+    "adjustment": {
+      "grayscale": true,
+      "offset": 50.387807846069336
+    },
+    "mean_rgb": [
+      159.6117238998413,
+      159.6117238998413,
+      159.6117238998413
+    ],
+    "roughness_mean": [
+      180.4015712738037,
+      180.4015712738037,
+      180.4015712738037
+    ],
+    "normal_xy_stddev": [
+      36.341777367839455,
+      36.271145816529305
+    ],
+    "opacity": true,
+    "sha256": {
+      "albedo": "2085da4100246bab3bad8edc1d99619c86134c161861d93c7cf05ce09a838d9e",
+      "normal": "08808bd3ab553920b0c92111156b346798d9cc6665678881f5d8eda421a7565d",
+      "roughness": "f947f823d8155ee925a534dec81f2ae5c3590ccd15ed3263c0071682b9ccb6ba",
+      "opacity": "ef6d6902b6839dd439e622b21378d5f47e3635d647d988b92bdb3a52370153ef"
+    },
+    "edge_difference": {
+      "albedo": [
+        9.5,
+        6.7
+      ],
+      "normal": [
+        1.18,
+        0.98
+      ],
+      "roughness": [
+        9.32,
+        7.58
+      ],
+      "opacity": [
+        0.14,
+        0.17
+      ]
+    }
+  }
+]
