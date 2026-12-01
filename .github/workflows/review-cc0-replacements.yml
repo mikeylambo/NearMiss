@@ -1,0 +1,23 @@
+name: Review CC0 replacement candidates
+on:
+  push:
+    branches: ['art/cc0-replacement-qa']
+    paths: ['scripts/review_cc0_replacements.py', '.github/workflows/review-cc0-replacements.yml']
+permissions:
+  contents: read
+jobs:
+  review:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install Pillow
+      - run: python scripts/review_cc0_replacements.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: cc0-replacement-candidates
+          path: candidate-review/
+          if-no-files-found: error
