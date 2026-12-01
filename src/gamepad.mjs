@@ -3,8 +3,8 @@
 
 // Face/shoulder/stick-click actions that players may rebind. Triggers, Start and the D-pad are fixed
 // because they drive charge, crouch, pause and posture.
-export const PAD_DEFAULTS={jump:0,evade:1,catch:2,kind:3,feint:4,back:5,spin:10,slide:11,shoulderSwitch:8,targetCam:null};
-export const PAD_LABELS={jump:'Jump',evade:'Evade (LT = dive)',catch:'Catch',kind:'Cycle throw',feint:'Feint (LT = pass)',back:'Backbend dodge',spin:'Curve spin',slide:'Slide',shoulderSwitch:'Switch shoulder',targetCam:'Target camera'};
+export const PAD_DEFAULTS={jump:0,evade:1,catch:2,kind:3,feint:4,back:5,spin:8,slide:11,shoulderSwitch:null,sprint:10,targetCam:null};
+export const PAD_LABELS={jump:'Jump',evade:'Evade (LT = dive)',catch:'Catch',kind:'Cycle throw',feint:'Feint (LT = pass)',back:'Bend (hold + stick)',spin:'Curve spin',slide:'Slide',shoulderSwitch:'Switch shoulder',targetCam:'Target camera',sprint:'Sprint (hold)'};
 export const PAD_REBINDABLE=[0,1,2,3,4,5,8,10,11];
 export const PAD_FIXED={crouch:6,throw:7,pause:9,up:12,down:13,left:14,right:15};
 

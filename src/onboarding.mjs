@@ -12,6 +12,8 @@ export const CAMERAS=[
 export const CONTROL_ROWS=[
  {group:'MOVE',label:'Move',desc:'Run around your half of the court',fixed:{kbm:'W A S D',pad:'LEFT STICK',touch:'LEFT STICK'}},
  {group:'MOVE',label:'Aim',desc:'Turn and aim at a rival',fixed:{kbm:'MOUSE',pad:'RIGHT STICK',touch:'DRAG'}},
+ {group:'MOVE',label:'Sprint',desc:'Hold for a speed burst; it drains and recharges',a:'sprint',fixed:{touch:'-'}},
+ {group:'MOVE',label:'Walk',desc:'Hold to move slowly and steadily',a:'walk',fixed:{pad:'LIGHT TILT',touch:'LIGHT DRAG'}},
  {group:'MOVE',label:'Jump',desc:'Hop a low throw, ride the pads',a:'jump',fixed:{touch:'JUMP'}},
  {group:'ATTACK',label:'Throw',desc:'Hold to charge for a harder, faster ball',fixed:{kbm:'CLICK / R',pad:'RT',touch:'THROW'}},
  {group:'ATTACK',label:'Throw type',desc:'Cycle fastball, curve, lob and more',a:'kind',fixed:{kbm:'1 – 5',touch:'TYPE'}},
@@ -20,12 +22,12 @@ export const CONTROL_ROWS=[
  {group:'ATTACK',label:'Pass',desc:'Hand a ball to a teammate',a:'pass',fixed:{pad:'LT + FEINT',touch:'PASS'}},
  {group:'ATTACK',label:'Switch shoulder',desc:'Throw from the other side',a:'shoulderSwitch',fixed:{touch:'-'}},
  {group:'DEFEND',label:'Sidestep',desc:'Quick hop left or right out of the line',fixed:{kbm:'Q / E',pad:'EVADE + STICK',touch:'SWIPE'}},
- {group:'DEFEND',label:'Evade',desc:'Dodge in the direction you move',a:'evade',fixed:{touch:'EVADE'}},
+ {group:'DEFEND',label:'Evade',desc:'Burst toward the direction you hold: any of 8 ways',a:'evade',fixed:{touch:'EVADE'}},
  {group:'DEFEND',label:'Crouch',desc:'Hold to duck under high balls',fixed:{kbm:'N (HOLD)',pad:'LT (HOLD)',touch:'DUCK (HOLD)'}},
  {group:'DEFEND',label:'Slide',desc:'Skid low under a ball',a:'slide',fixed:{touch:'-'}},
  {group:'DEFEND',label:'Dive',desc:'Full-length dodge, slow to recover',a:'dive',fixed:{pad:'LT + EVADE',touch:'-'}},
- {group:'DEFEND',label:'Lean',desc:'Tilt out of a ball without moving',fixed:{kbm:'J / L',pad:'-',touch:'-'}},
- {group:'DEFEND',label:'Back-bend',desc:'Bend backwards under a ball',a:'back',fixed:{touch:'-'}},
+ {group:'DEFEND',label:'Body lean',desc:'Tilt without moving: left/right and forward/back',fixed:{kbm:'J / L / U / I',pad:'D-PAD',touch:'BODY STICK'}},
+ {group:'DEFEND',label:'Bend',desc:'Hold + a direction to fold that way; alone is a back-bend',a:'back',fixed:{touch:'-'}},
  {group:'DEFEND',label:'Catch',desc:'Time it right before impact; the ball is yours',a:'catch',fixed:{touch:'CATCH'}},
  {group:'MATCH',label:'Target camera',desc:'Lock the view on a rival',a:'targetCam',fixed:{touch:'-'}},
  {group:'MATCH',label:'Pause',desc:'Pause and open this sheet',fixed:{kbm:'ESC',pad:'START',touch:'Ⅱ'}}
@@ -38,7 +40,7 @@ const has=(s,k)=>Number(s.stats?.[k])||0;
 export const COACH_STEPS=[
  {id:'ball',timeout:40,text:k=>`Sprint to the centre line and grab a ball. Nobody starts with one.`,done:(s)=>!!s.player?.hold},
  {id:'throw',timeout:40,text:k=>`Aim at a rival and press ${k.throw}. Hold it to charge a harder throw.`,done:(s,b)=>has(s,'throws')>b.throws},
- {id:'dodge',timeout:45,text:k=>`Incoming! Sidestep with ${k.sidestep}, or evade with ${k.evade}.`,done:(s,b)=>has(s,'dodges')>b.dodges},
+ {id:'dodge',timeout:45,text:k=>`Incoming! Hold a direction and press ${k.evade} to burst that way, or sidestep with ${k.sidestep}.`,done:(s,b)=>has(s,'dodges')>b.dodges},
  {id:'low',timeout:14,text:k=>`Hold ${k.crouch} to crouch under high balls. ${k.slide} slides, ${k.dive} dives.`,done:()=>false},
  {id:'catch',timeout:30,text:k=>`Press ${k.catch} just before a ball arrives to catch it. A catch puts the ball in your hands.`,done:(s,b)=>has(s,'catches')>b.catches},
  {id:'free',timeout:7,text:k=>`That's the core. Pause any time (${k.pause}) for the full controls sheet.`,done:()=>false}

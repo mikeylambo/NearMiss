@@ -142,11 +142,14 @@ export function passBall(s,a=s.player,target=passTarget(s,a)){
  if(human(s,a)){statsFor(s,a).passes++;personal(s,a,'pass',{x:origin.x,y:origin.y,z:origin.z,receiver:target.id})}else s.aiStats.passes++;
  return true
 }
-export function evade(s,a=s.player,dir=1,mode='side'){
+export function evade(s,a=s.player,dir=1,mode='side',dx=0,dy=0){
  const air=heightAboveSupport(s.map,a)>.15;
  if(s.ended||!active(a)||a.evade>0||a.motionTime>0||a.motionLock>0||a.dodgeLock>0||(air&&a.airDodge)||(human(s,a)?meter(s,a):a.stamina)<.25)return false;
  a.dir=dir<0?-1:1;a.evade=.38;a.dodgeLock=.52;a.dodgeMode=mode==='back'?'back':'side';
- if(a.dodgeMode==='back'){a.vx=-Math.sin(a.yaw)*7;a.vz=-Math.cos(a.yaw)*7}
+ // Omni-directional burst: (dx,dy) is the held direction in the athlete's frame (dx>0 left, dy>0 forward).
+ const m=Math.hypot(dx,dy);
+ if(m>.3){const nx=dx/m,ny=dy/m,sn=Math.sin(a.yaw),cs=Math.cos(a.yaw),fs=ny>0?11:8;a.dir=nx<-.01?-1:1;a.dodgeMode=Math.abs(ny)>.6&&Math.abs(nx)<.55?(ny<0?'back':'forward'):'side';a.vx=cs*nx*13+sn*ny*fs;a.vz=-sn*nx*13+cs*ny*fs}
+ else if(a.dodgeMode==='back'){a.vx=-Math.sin(a.yaw)*7;a.vz=-Math.cos(a.yaw)*7}
  else{a.vx=Math.cos(a.yaw)*a.dir*13;a.vz=-Math.sin(a.yaw)*a.dir*13}
  if(air){a.airDodge=true;if(human(s,a))statsFor(s,a).airDodges++}
  if(human(s,a)){gain(s,a,-.25);personal(s,a,'evade',{mode:a.dodgeMode,air})}else{a.stamina-=.25;s.aiStats.evades++}return true
@@ -170,7 +173,7 @@ export function startMotion(s,a,type,input={}){
  if(human(s,a)){gain(s,a,-spec.cost);statsFor(s,a)[type==='slide'?'slides':'dives']++;personal(s,a,'motion',{motion:type})}else{a.stamina-=spec.cost;s.aiStats[type==='slide'?'slides':'dives']++}
  return true
 }
-function applyAthleticInput(s,a,input){if(!active(a))return;if(input.shoulderSwitch){a.shoulder=a.shoulder===-1?1:-1;if(human(s,a))statsFor(s,a).shoulderSwaps++}if(input.dive)startMotion(s,a,'dive',input);else if(input.slide)startMotion(s,a,'slide',input)}
+function applyAthleticInput(s,a,input){a.pace=input.pace==='walk'||input.pace==='sprint'?input.pace:'run';if(!active(a))return;if(input.shoulderSwitch){a.shoulder=a.shoulder===-1?1:-1;if(human(s,a))statsFor(s,a).shoulderSwaps++}if(input.dive)startMotion(s,a,'dive',input);else if(input.slide)startMotion(s,a,'slide',input)}
 function move(s,a,dt,dx,dz){
  if(a.eliminated)return;
  if(a.dead>0){a.dead-=dt;if(a.dead<=0){const mind=a.ai.mind,fresh=spawnActor(s,a.id);Object.assign(a,fresh,{spawn:1.25});a.ai.mind=mind;if(s.online)a.focusTimer=0}return}
@@ -180,7 +183,8 @@ function move(s,a,dt,dx,dz){
  if(!a.hold){a.reload-=dt;if(a.reload<=0){a.reload=0;if(!s.pool)a.hold=true}}
  if(a.hold){a.catch=0;a.requestTime=0;a.returnUntil=0}
  if(a.motionTime>0){a.motionTime=Math.max(0,a.motionTime-dt);const drag=MOTION[a.motion]?.drag||3;a.vx*=Math.exp(-drag*dt);a.vz*=Math.exp(-drag*dt);if(a.motionTime===0)a.motion=''}else if(a.evade>0){a.evade=Math.max(0,a.evade-dt);a.vx*=Math.exp(-2.4*dt);a.vz*=Math.exp(-2.4*dt)}else{
- const speed=(human(s,a)?7.8:5.2+s.difficulty*.55)*bodySpeed(a),grounded=a.vy<=0&&Math.abs(a.y-groundHeight(s.map,a))<.03;Object.assign(a,movementVelocity(a,dx,dz,speed,dt,grounded))}
+ const wantDir=Math.hypot(dx,dz)>.1,sprinting=human(s,a)&&a.pace==='sprint'&&wantDir&&(a.sprintE??1)>.04;a.sprintE=sprinting?Math.max(0,(a.sprintE??1)-dt*.3):Math.min(1,(a.sprintE??1)+dt*.2);a.sprinting=sprinting;
+ const speed=(human(s,a)?7.8:5.2+s.difficulty*.55)*bodySpeed(a)*(sprinting?1.3:human(s,a)&&a.pace==='walk'?.55:1),grounded=a.vy<=0&&Math.abs(a.y-groundHeight(s.map,a))<.03;Object.assign(a,movementVelocity(a,dx,dz,speed,dt,grounded))}
  for(const axis of ['x','z']){const old=a[axis];const proposed=old+a['v'+axis]*dt;a[axis]=clamp(proposed,-(axis==='x'?s.map.w:s.map.d)+.45,(axis==='x'?s.map.w:s.map.d)-.45);if(a[axis]!==proposed)a['v'+axis]=0;
  if(s.map.cover.some(([x,z,w,d,h])=>a.y<h&&Math.abs(a.x-x)<w/2+.42&&Math.abs(a.z-z)<d/2+.42)){a[axis]=old;a['v'+axis]=0}}
  const support=groundHeight(s.map,a);a.groundY=support;if(a.vy===0&&Math.abs(a.y-support)<.025){a.y=support;return}
@@ -430,7 +434,7 @@ export function step(s,input={},real=STEP){
  if(s.spectator){for(const a of s.actors)bot(s,a,real);for(const b of s.balls)ballStep(s,b,real);if(s.pool)poolStep(s);s.balls=s.balls.filter(b=>b.life>0);evaluateMatch(s);return}
  const p=s.player;if(Number.isFinite(input.yaw))p.yaw=input.yaw;updateBody(p,input,s.slow>0?real*.78:real);applyAthleticInput(s,p,input);
  p.chargePose=active(p)&&p.hold?clamp(input.charging||0,0,1):0;
- if(input.jump)jump(s);if(input.evade)evade(s,p,input.evade,input.dodgeMode);if(input.feint)feint(s,p);if(input.catch)catchBall(s);if(input.pass)passAction(s,p);else if(input.throw)throwBall(s,p,input.kind||0,input.assist===false?null:aimTarget(s,p),input.pitch||0,input.charge??1,input.spinDir??1,!!input.precision);
+ if(input.jump)jump(s);if(input.evade)evade(s,p,input.evade,input.dodgeMode,input.dodgeX||0,input.dodgeY||0);if(input.feint)feint(s,p);if(input.catch)catchBall(s);if(input.pass)passAction(s,p);else if(input.throw)throwBall(s,p,input.kind||0,input.assist===false?null:aimTarget(s,p),input.pitch||0,input.charge??1,input.spinDir??1,!!input.precision);
  const scale=s.slow>0?.28:1,dt=real*scale,pt=s.slow>0?real*.78:real,f=input.forward||0,r=input.right||0;
  move(s,p,pt,Math.sin(p.yaw)*f+Math.cos(p.yaw)*r,Math.cos(p.yaw)*f-Math.sin(p.yaw)*r);
  for(const a of s.actors)if(a!==p){if(s.drill){move(s,a,dt,0,0);if(s.trainingPreset==='passing'&&a.team===p.team&&active(a)&&a.spawn<=0){a.yaw=Math.atan2(p.x-a.x,p.z-a.z);if(a.hold&&a.cd<=0&&a.passLock<=0){if(eligibleReceiver(s,a,p))passBall(s,a,p);else if(p.hold){a.hold=false;a.reload=30;a.assistFrom=null;a.assistUntil=0}}}}else bot(s,a,dt)}
@@ -452,7 +456,7 @@ export function stepOnline(s,inputs={},real=STEP){
  for(const a of s.actors){if(!a.human){bot(s,a,dt);continue}
   const input=inputs[a.id]||{};if(Number.isFinite(input.yaw))a.yaw=input.yaw;updateBody(a,input,a.focusTimer>0?real*.78:dt);applyAthleticInput(s,a,input);
   a.chargePose=active(a)&&a.hold?clamp(input.charging||0,0,1):0;
-  if(input.jump)jump(s,a);if(input.evade)evade(s,a,input.evade,input.dodgeMode);if(input.feint)feint(s,a);if(input.catch)catchBall(s,a);
+  if(input.jump)jump(s,a);if(input.evade)evade(s,a,input.evade,input.dodgeMode,input.dodgeX||0,input.dodgeY||0);if(input.feint)feint(s,a);if(input.catch)catchBall(s,a);
   if(input.pass)passAction(s,a);else if(input.throw)throwBall(s,a,input.kind||0,input.assist===false?null:aimTarget(s,a),input.pitch||0,input.charge??1,input.spinDir??1,!!input.precision);
   const f=input.forward||0,r=input.right||0,pt=a.focusTimer>0?real*.78:dt;move(s,a,pt,Math.sin(a.yaw)*f+Math.cos(a.yaw)*r,Math.cos(a.yaw)*f-Math.sin(a.yaw)*r)
  }

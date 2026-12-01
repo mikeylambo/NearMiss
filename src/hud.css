@@ -135,3 +135,25 @@ label.mode-wide:has(#gameMode){display:none}
 #coach button{justify-self:end;background:none;border:0;color:#7f9db0;font-size:9px;letter-spacing:.16em;cursor:pointer;padding:2px 0}
 #resultNext{margin:6px 0 12px;font-size:12px;color:#b8cddb;max-width:520px}
 #pauseControls{display:inline-block}#pauseControls[hidden]{display:none}
+
+/* ---- Screen-space tells ---- */
+#fx{position:fixed;inset:0;pointer-events:none;z-index:3}
+#fx::before,#fx::after{content:"";position:absolute;inset:0;opacity:0}
+@keyframes fxflash{0%{opacity:1}100%{opacity:0}}
+@keyframes fxring{0%{opacity:1;transform:scale(.45)}100%{opacity:0;transform:scale(2)}}
+#fx.hurt::before{background:radial-gradient(ellipse at center,transparent 34%,rgba(255,30,70,.78) 100%);animation:fxflash .65s ease-out}
+#fx.hurt::after{background:rgba(255,40,70,.2);animation:fxflash .35s ease-out}
+#fx.near::before{background:radial-gradient(ellipse at center,transparent 42%,rgba(60,225,255,.6) 100%);animation:fxflash .4s ease-out}
+#fx.catch::before,#fx.strike::before,#fx.pickup::before{inset:auto;left:50%;top:50%;border-radius:50%;opacity:0}
+#fx.catch::before{width:130px;height:130px;margin:-65px 0 0 -65px;border:4px solid #ffd45a;box-shadow:0 0 34px #ffd45a,inset 0 0 22px #ffd45a88;animation:fxring .6s ease-out}
+#fx.catch::after{background:radial-gradient(circle,rgba(255,212,90,.26),transparent 62%);animation:fxflash .5s ease-out}
+#fx.strike::before{width:70px;height:70px;margin:-35px 0 0 -35px;border:3px solid #fff;box-shadow:0 0 18px #fff;animation:fxring .3s ease-out}
+#fx.pickup::before{top:auto;bottom:22%;width:90px;height:90px;margin:0 0 0 -45px;border:3px solid #62e6ff;box-shadow:0 0 22px #62e6ff;animation:fxring .35s ease-out}
+#fx.evade::before{animation:fxflash .24s ease-out}
+#fx.evade[data-dir=l]::before{background:linear-gradient(to left,rgba(255,255,255,.42),transparent 34%)}
+#fx.evade[data-dir=r]::before{background:linear-gradient(to right,rgba(255,255,255,.42),transparent 34%)}
+#fx.evade[data-dir=f]::before{background:linear-gradient(to bottom,rgba(255,255,255,.36),transparent 30%)}
+#fx.evade[data-dir=b]::before{background:linear-gradient(to top,rgba(255,255,255,.36),transparent 30%)}
+#fx.calm::before,#fx.calm::after{animation:fxflash .9s ease-out!important;transform:none!important}
+body.stun #world canvas{filter:saturate(.3) contrast(1.15) brightness(.92)}
+body.sprinting #fx{box-shadow:inset 0 0 110px rgba(80,200,255,.2)}
