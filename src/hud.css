@@ -77,3 +77,25 @@ body.matrix #radarCanvas{filter:hue-rotate(-40deg) saturate(1.2)}
 .panel[data-screen="home"] #cupPanel,.panel[data-screen="home"] #highlightPanel,.panel[data-screen="settings"] #cupPanel,.panel[data-screen="settings"] #highlightPanel,.panel[data-screen="online"] #cupPanel,.panel[data-screen="online"] #highlightPanel{display:none!important}
 .panel[data-screen="home"] .brand{margin-top:6px}
 .panel[data-screen="home"] #subtitle{margin:10px 0 0}
+
+/* Game-mode cards, Reflex Lab picker, and the menu layout beyond desktop-mouse. */
+label.mode-wide:has(#gameMode){display:none}
+#modeCards,#labCards{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+#labCards{grid-template-columns:1fr}
+#modeCards button,#labCards button{display:grid;gap:3px;text-align:left;padding:11px 13px;border-radius:8px;border:1px solid #34536a;background:#0f2234cc;min-height:64px}
+#modeCards b,#labCards b{font-size:12px;letter-spacing:.12em;font-weight:900}
+#modeCards small,#labCards small{font-size:11px;font-weight:500;letter-spacing:0;color:#a3c0d1;line-height:1.3}
+#labCards em{font-style:normal;font-size:10px;letter-spacing:.06em;color:#7ce6ff}
+#modeCards button[aria-checked=true],#labCards button[aria-checked=true]{border-color:#7ce6ff;background:linear-gradient(120deg,#16425a,#10283c);box-shadow:inset 3px 0 0 #7ce6ff}
+#modeCards button:hover,#labCards button:hover,#modeCards button:focus-visible,#labCards button:focus-visible{border-color:#b9f5ff}
+#labPicker{display:none}
+.panel[data-screen="lab"] #labPicker{display:grid;gap:10px;margin:14px 0}
+.panel[data-screen="lab"] #labStart{padding:14px;font-size:14px;letter-spacing:.14em}
+.panel[data-screen="lab"] #setup,.panel[data-screen="lab"] .buttons,.panel[data-screen="lab"] #presentation,.panel[data-screen="lab"] #rigPanel,.panel[data-screen="lab"] #onlinePanel,.panel[data-screen="lab"] #help,.panel[data-screen="lab"] #subtitle,.panel[data-screen="lab"] #cupPanel,.panel[data-screen="lab"] #highlightPanel{display:none!important}
+.panel[data-screen="lab"] #backHome{display:inline-block;margin:6px 0 4px;padding:7px 12px;font-size:11px;letter-spacing:.12em}
+@media (min-width:760px) and (min-height:520px){
+ #overlay{background:linear-gradient(90deg,#050b14ee 0,#050b14a8 34%,#050b1400 66%);justify-items:start;padding-left:max(36px,4.5vw)}
+ .panel{width:min(500px,100%);max-height:calc(100vh - 40px);overflow:auto;background:#09151fd9;backdrop-filter:blur(14px) saturate(1.2);border:1px solid #3b5b73;border-radius:12px;box-shadow:0 24px 70px #0008;scrollbar-width:thin}
+}
+@media (max-width:759px){#modeCards{grid-template-columns:1fr}.panel[data-screen="home"] #homeMenu button{padding:15px 16px}}
+.panel[data-screen="lab"] #labStart{position:sticky;bottom:6px;box-shadow:0 -14px 18px #09151fe6}

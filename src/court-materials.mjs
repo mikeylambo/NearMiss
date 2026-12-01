@@ -3,11 +3,11 @@ export const SURFACES=[
  {floor:'rubber',structure:'alloy',cover:'rubber',tile:3.2,roughness:.88,metalness:.03,bump:.018},
  {floor:'concrete',structure:'corrugated',cover:'plate',tile:4,roughness:.87,metalness:.06,bump:.035},
  {floor:'paver',structure:'glass',cover:'alloy',tile:3,roughness:.68,metalness:.14,bump:.024},
- {floor:'resin',structure:'cushion',cover:'cushion',tile:2.8,roughness:.63,metalness:.02,bump:.012},
- {floor:'composite',structure:'alloy',cover:'composite',tile:4,roughness:.74,metalness:.12,bump:.016},
- {floor:'plate',structure:'concrete',cover:'plate',tile:3.5,roughness:.81,metalness:.18,bump:.026}
+ {floor:'asphalt',structure:'concrete',cover:'concrete',tile:3.6,roughness:.9,metalness:.02,bump:.03},
+ {floor:'mat',structure:'cushion',cover:'cushion',tile:2.4,roughness:.78,metalness:.02,bump:.014},
+ {floor:'marble',structure:'brass',cover:'marble',tile:3.2,roughness:.28,metalness:.06,bump:.008}
 ];
-const types=['rubber','concrete','paver','resin','composite','plate','alloy','corrugated','glass','cushion','mesh'];
+const types=['rubber','concrete','paver','resin','composite','plate','alloy','corrugated','glass','cushion','mesh','marble','brass','mat','asphalt'];
 const clampSurface=(x,a,b)=>Math.max(a,Math.min(b,x));
 const mod=(x,n)=>((x%n)+n)%n;
 function hash(x,y,seed){let n=Math.imul(x+seed*101,374761393)^Math.imul(y+seed*17,668265263);n=Math.imul(n^(n>>>13),1274126177);return ((n^(n>>>16))>>>0)/4294967295}
@@ -30,6 +30,10 @@ export function surfaceTile(type,size=128,seed=1){
    case 'corrugated':{const ridge=Math.cos(u*Math.PI*16);a=222+ridge*25+n*8;h=128+ridge*70;break}
    case 'glass':a=232+(grid<.022?-65:0)+coarse*5+n*6;h=128+(grid<.022?-15:0)+n*5;break;
    case 'cushion':a=218+(grid<.025?-28:0)+n*10;h=140+(grid<.025?-45:0)+fine*12;break;
+   case 'asphalt':{const fleck=hash(x*3,y*3,seed+9)>.93?1:0;a=206+coarse*30+fine*26+n*20+fleck*18;h=128+coarse*30+fine*28+n*36;break}
+   case 'marble':{const vein=Math.abs(Math.sin((u+v)*Math.PI*4+coarse*9+fine*3)),thin=vein<.07?1:0,soft=vein<.2?1:0;a=240-thin*34-soft*8+coarse*7+n*3-(grid<.012?34:0);h=128+fine*5+n*2-(grid<.012?40:0);break}
+   case 'brass':a=224+(hash(0,y,seed)-.5)*20+coarse*10+n*4;h=128+(hash(0,y,seed)-.5)*16;break;
+   case 'mat':{const warp=Math.floor(u*32)%2,weft=Math.floor(v*32)%2,weave=warp^weft?1:-1;a=221+weave*11+fine*8+n*7-(Math.min(seam(u,4),seam(v,4))<.01?26:0);h=128+weave*22+n*6;break}
    case 'mesh':{const wire=seam(u,16)<.18||seam(v,16)<.18;a=(wire?217:125)+n*12;h=(wire?170:80)+n*8;break}
   }
   const i=(y*size+x)*4;albedo.fill(Math.round(clampSurface(a,0,255)),i,i+3);height.fill(Math.round(clampSurface(h,0,255)),i,i+3);albedo[i+3]=height[i+3]=255

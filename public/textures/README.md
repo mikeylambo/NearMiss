@@ -6,17 +6,20 @@ Only **CC0** sources: ambientCG.com and Poly Haven (polyhaven.com/textures). No 
 ## Slots (one set per surface type; each court already maps to these)
 | type | used by | look to search for |
 |---|---|---|
-| rubber | Launch Court floor, cover | black/dark grey rubber floor, gym rubber, EPDM |
-| concrete | Switchyard floor, Crossline structure | worn painted concrete, industrial slab |
+| rubber | Launch Court floor + cover | black/dark grey rubber floor, gym rubber, EPDM |
+| concrete | Switchyard floor, Parking Deck columns and cover | worn painted concrete, cast slab, form-board marks |
 | paver | Skyline floor | rooftop pavers / large tile, light grey |
-| resin | Rebound Hall floor | smooth sport resin / polished concrete, low relief |
-| composite | Apex floor | carbon-fibre weave or composite panel |
-| plate | Crossline floor, Switchyard cover | diamond/tread plate, anti-slip steel |
-| alloy | structures | brushed aluminium |
+| plate | Switchyard cover | diamond/tread plate, anti-slip steel |
+| alloy | Launch Court + Skyline structure | brushed aluminium |
 | corrugated | Switchyard structure | corrugated metal |
 | glass | Skyline structure | glass panel/frosted glass |
-| cushion | Rebound cover | padded leather/vinyl panel |
+| cushion | Apex wall pads, cover; Apex structure | padded vinyl / stitched leatherette panels |
 | mesh | boost pads | metal grille/mesh |
+| asphalt | Parking Deck floor | dark asphalt or painted garage concrete, fine aggregate |
+| mat | Apex floor | woven trampoline mat / sport-court vinyl, tight weave, matte |
+| marble | Hotel Lobby floor + cover | polished light marble tile, subtle veining |
+| brass | Hotel Lobby structure | brushed brass / gold metal, fine linear grain |
+(`resin` and `composite` are retired from venues but still render procedurally if referenced.)
 
 ## Files per set
 `public/textures/<type>/albedo.jpg`, `normal.jpg` (OpenGL/Y+), `roughness.jpg`. 1K (1024²) JPG, seamless/tileable. Use `.png` and `"ext":"png"` if needed.
