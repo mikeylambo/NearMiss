@@ -1,0 +1,52 @@
+/* Release polish: home fit, pause card, grouped settings with toggle switches, solid action footers. */
+
+/* ---- Home: fit 720p. Primary actions full width, Controls + Settings share a row. ---- */
+.panel[data-screen="home"] #homeMenu{grid-template-columns:1fr 1fr;gap:7px;margin:14px 0 4px}
+.panel[data-screen="home"] #homeMenu button{grid-column:1/-1;padding:11px 16px}
+.panel[data-screen="home"] #homeMenu button:nth-last-child(-n+2){grid-column:span 1}
+.panel[data-screen="home"] #homeMenu button:nth-last-child(-n+2) small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.panel[data-screen="home"] #homeFoot{margin-top:10px}
+@media (max-width:759px){.panel[data-screen="home"] #homeMenu button{padding:13px 16px}}
+
+/* ---- Setup: footer is a solid bar, so nothing half-hidden shows through it. ---- */
+.panel[data-screen="setup"] .buttons{background:#09151f;border-top:1px solid #2e4a60;margin:12px 0 0;padding:12px 0 4px}
+#modeCards button{align-content:start}
+
+/* ---- Settings: grouped sections, real toggle switches ---- */
+.settings-grid .set-h{grid-column:1/-1;margin:14px 0 0;padding-bottom:6px;border-bottom:1px solid #2e4a60;font-size:10px;letter-spacing:.22em;color:#7ce6ff}
+.settings-grid .set-h:first-child{margin-top:4px}
+.settings-grid label{display:grid;gap:5px;align-content:start;font-size:10px;letter-spacing:.14em;font-weight:800;color:#a9d6e8}
+.settings-grid label small{display:block;margin-top:-2px;font-size:10px;letter-spacing:.02em;font-weight:500;color:#7f9db0;text-transform:none}
+.settings-grid label:has(input[type=checkbox]){grid-column:1/-1;grid-template-columns:1fr auto;align-items:center;gap:2px 12px;padding:8px 10px;border:1px solid #243f52;border-radius:8px;background:#0b1a29aa}
+.settings-grid label:has(input[type=checkbox]) small{grid-column:1}
+.settings-grid label:has(input[type=checkbox]) input{grid-column:2;grid-row:1/span 2;align-self:center}
+.settings-grid input[type=checkbox]{appearance:none;-webkit-appearance:none;position:relative;width:42px;height:24px;margin:0;border-radius:12px;border:1px solid #4d7a92;background:#0f2133;cursor:pointer;transition:background .15s,border-color .15s}
+.settings-grid input[type=checkbox]::after{content:"";position:absolute;top:2px;left:2px;width:18px;height:18px;border-radius:50%;background:#8fb1c4;transition:transform .15s,background .15s}
+.settings-grid input[type=checkbox]:checked{background:#1b6f88;border-color:#7ce6ff}
+.settings-grid input[type=checkbox]:checked::after{transform:translateX(18px);background:#eaffff}
+@media (prefers-reduced-motion:reduce){.settings-grid input[type=checkbox],.settings-grid input[type=checkbox]::after{transition:none}}
+
+/* ---- Pause: a compact centred card, not the whole main menu ---- */
+body[data-mode="pause"] #overlay{justify-items:center;align-items:center;background:radial-gradient(ellipse at center,#050b14b8 0,#050b14e6 100%);backdrop-filter:blur(3px)}
+body[data-mode="pause"] .panel{width:min(420px,100%);display:flex;flex-direction:column;gap:0;padding:26px 26px 22px}
+body[data-mode="pause"] .panel .kicker,body[data-mode="pause"] .panel .brandline,body[data-mode="pause"] .panel .brand img,body[data-mode="pause"] #rigPanel,body[data-mode="pause"] #setup,body[data-mode="pause"] #padPrompt,body[data-mode="pause"] #cupPanel,body[data-mode="pause"] #highlightPanel,body[data-mode="pause"] #results{display:none!important}
+body[data-mode="pause"] .panel .brand{margin:0}
+body[data-mode="pause"] .panel h1{font-size:34px;margin:0}
+body[data-mode="pause"] .panel .brand{order:-6}
+body[data-mode="pause"] #subtitle{order:-5;margin:2px 0 16px;font-size:11px;font-weight:800;letter-spacing:.28em;text-transform:uppercase;color:#7ce6ff}
+body[data-mode="pause"] .panel .buttons{display:contents}
+body[data-mode="pause"] .panel .buttons button{width:100%;margin-bottom:8px;padding:13px 16px;font-size:13px;letter-spacing:.14em}
+body[data-mode="pause"] #resume{order:-3}
+body[data-mode="pause"] #pauseControls{order:-2}
+body[data-mode="pause"] #menu{order:5}
+body[data-mode="pause"] #presentation{order:0;margin:0 0 8px}
+body[data-mode="pause"] #presentation summary{cursor:pointer;padding:12px 16px;font-size:13px;font-weight:850;letter-spacing:.14em;color:#e8f6ff;list-style:none}
+body[data-mode="pause"] #presentation summary::-webkit-details-marker{display:none}
+body[data-mode="pause"] #presentation[open] summary{border-bottom:1px solid #2e4a60;margin-bottom:6px}
+body[data-mode="pause"] #presentation{max-height:min(46vh,380px);overflow:auto}
+body[data-mode="pause"] #help,body[data-mode="pause"] #progressInfo{display:none!important}
+body[data-mode="pause"] #resume{background:linear-gradient(100deg,#7ce6ff,#52c7ea);color:#051320;border-color:#c9f6ff}
+body[data-mode="pause"] #presentation{border-radius:8px}
+body[data-mode="pause"] #presentation summary{text-align:center;border-radius:8px;background:#0f2234cc}
+body[data-mode="pause"] #presentation:not([open]){border:0;padding:0;background:none}
+body[data-mode="pause"] #presentation summary{padding:13px 16px}
