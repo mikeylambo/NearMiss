@@ -29,7 +29,7 @@
 /* ---- Pause: a compact centred card, not the whole main menu ---- */
 body[data-mode="pause"] #overlay{justify-items:center;align-items:center;background:radial-gradient(ellipse at center,#050b14b8 0,#050b14e6 100%);backdrop-filter:blur(3px)}
 body[data-mode="pause"] .panel{width:min(420px,100%);display:flex;flex-direction:column;gap:0;padding:26px 26px 22px}
-body[data-mode="pause"] .panel .kicker,body[data-mode="pause"] .panel .brandline,body[data-mode="pause"] .panel .brand img,body[data-mode="pause"] #rigPanel,body[data-mode="pause"] #setup,body[data-mode="pause"] #padPrompt,body[data-mode="pause"] #cupPanel,body[data-mode="pause"] #highlightPanel,body[data-mode="pause"] #results{display:none!important}
+body[data-mode="pause"] .panel .kicker,body[data-mode="pause"] .panel .brandline,body[data-mode="pause"] .panel .brand img,body[data-mode="pause"]:not(.dev) #rigPanel,body[data-mode="pause"] #setup,body[data-mode="pause"] #padPrompt,body[data-mode="pause"] #cupPanel,body[data-mode="pause"] #results{display:none!important}
 body[data-mode="pause"] .panel .brand{margin:0}
 body[data-mode="pause"] .panel h1{font-size:34px;margin:0}
 body[data-mode="pause"] .panel .brand{order:-6}
@@ -91,3 +91,16 @@ body.matrix #boot{background:radial-gradient(ellipse at center,#04120acc,#030a06
 .bottom #style{color:var(--nm-green)}
 #focusBanner{color:var(--nm-green);text-shadow:0 0 18px #38ff8c88}
 #fx.near::before{background:radial-gradient(ellipse at center,transparent 42%,rgba(56,255,140,.55) 100%)}
+
+/* ---- Near Miss Display: original caps face for the loud moments; system sans stays for reading. ---- */
+@font-face{font-family:"Near Miss Display";src:url("/fonts/near-miss-display.woff2") format("woff2");font-weight:700;font-style:normal;font-display:swap}
+:root{--display:"Near Miss Display",system-ui,sans-serif}
+#homeMenu button b,#modeCards b,#labCards b,#results .result-head strong,#results h2,.modal-card h2,#courtName,#introName,#resultScore,#clock,#blue,#red,#hp{font-family:var(--display);font-weight:700;font-style:normal}
+#homeMenu button b{font-size:17px;letter-spacing:.05em}
+#modeCards b,#labCards b{font-size:14px;letter-spacing:.04em}
+#results .result-head strong{letter-spacing:.02em}
+#resultScore,#clock,#blue,#red{font-variant-numeric:tabular-nums}
+.result-grid>div>b{font-family:var(--display);font-weight:700}
+body[data-mode="pause"] #highlightPanel{margin:0 0 8px;padding:10px 12px;border:1px solid #2e4a60;border-radius:8px;background:#0b1a29aa}
+body[data-mode="pause"] #highlightPanel h2{font-size:12px;letter-spacing:.14em;margin:0 0 4px}
+body[data-mode="pause"] #highlightPanel p{margin:0 0 8px;font-size:11px;color:#9db9ca}

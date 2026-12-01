@@ -64,7 +64,7 @@ function refreshLineup(){const m=$('gameMode').value,n=Number($('size').value),e
 $('resetLineup').onclick=()=>{settings.lineup=sanitizeLineup(null);refreshLineup()};
 function refreshBindings(){const g=$('keyBindings');g.replaceChildren();for(const [action,key] of Object.entries(settings.bindings)){const label=document.createElement('label'),sel=document.createElement('select');label.textContent=action.replace(/([A-Z])/g,' $1').toUpperCase();for(const k of AVAILABLE_KEYS)sel.append(new Option(k===' '?'SPACE':k.toUpperCase(),k));sel.value=key;sel.onchange=()=>{settings.bindings=rebindAction(settings.bindings,action,sel.value);refreshBindings();try{localStorage.setItem('near-miss-settings',JSON.stringify(settings))}catch{}};label.append(sel);g.append(label)}}
 $('resetKeys').onclick=()=>{settings.bindings={...ACTION_KEYS};refreshBindings();try{localStorage.setItem('near-miss-settings',JSON.stringify(settings))}catch{}};refreshBindings();
-let onboard=sanitizeOnboard(null),coach=null;try{onboard=sanitizeOnboard(JSON.parse(localStorage.getItem('near-miss-onboard')||'null'))}catch{}
+if(new URLSearchParams(location.search).has('dev'))document.body.classList.add('dev');let onboard=sanitizeOnboard(null),coach=null;try{onboard=sanitizeOnboard(JSON.parse(localStorage.getItem('near-miss-onboard')||'null'))}catch{}
 let lastMove={x:0,y:0},padBend=false,padSprint=false;
 let padMem={},padCapture=null,padFamilyName='xbox',lastInput='kbm',padPrevDown=[];
 function savePad(){try{localStorage.setItem('near-miss-settings',JSON.stringify(settings))}catch{}}
