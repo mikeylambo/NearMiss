@@ -87,7 +87,7 @@ export function createVisuals(T,scene,arena,players,projectiles,colors,dark){
    for(let i=-1.4;i<=1.4;i+=.7){B(l.steel,x+i,.061,z,.018,.008,3.25);B(l.steel,x,.062,z+i,3.25,.008,.018)}
   }
   // Collidable cover dimensions exactly match the simulation. Insets do not extend the footprint.
-  const foam=[0xff4fa3,0xffc83a,0x2fd1ff];let coverIndex=0;for(const [x,z,w,d,h] of map.cover){const coverColor=l.architecture==='apex'?foam[coverIndex++%foam.length]:l.steel;surfaceMesh(new T.BoxGeometry(w,h,d),surface(spec.cover,coverColor,Math.max(1,w/1.6),Math.max(1,h/1.2),{roughness:.84,metalness:.12,bump:.024}),x,h/2,z);ink(arena.children[arena.children.length-1],w,h,d);B(l.trim,x,h-.09,z,w,.18,d);B(l.accent,x,h*.66,z-d/2+.013,w*.72,.055,.027,.5);B(l.accent,x,h*.66,z+d/2-.013,w*.72,.055,.027,.5);for(const side of [-1,1])B(l.trim,x+side*(w/2-.05),h*.35,z,.10,h*.54,d*.84)}
+  const foam=[0xff4fa3,0xffc83a,0x2fd1ff];let coverIndex=0;for(const [x,z,w,d,h] of map.cover){const coverColor=l.architecture==='apex'?foam[coverIndex++%foam.length]:l.steel;surfaceMesh(new T.BoxGeometry(w,h,d),surface(spec.cover,coverColor,Math.max(1,w/1.6),Math.max(1,h/1.2),{roughness:.84,metalness:.12,bump:.024}),x,h/2,z).userData.cover=true;ink(arena.children[arena.children.length-1],w,h,d);B(l.trim,x,h-.09,z,w,.18,d);B(l.accent,x,h*.66,z-d/2+.013,w*.72,.055,.027,.5);B(l.accent,x,h*.66,z+d/2-.013,w*.72,.055,.027,.5);for(const side of [-1,1])B(l.trim,x+side*(w/2-.05),h*.35,z,.10,h*.54,d*.84)}
   // Low arena rails are presentation only; ball collision uses the existing full-height boundary plane.
   for(const side of [-1,1]){const c=colors[side>0?1:0];
    B(l.steel,side*(map.w+.2),.67,0,.4,1.34,map.d*2);B(l.trim,side*(map.w+.2),1.36,0,.44,.06,map.d*2);B(l.steel,0,.67,side*(map.d+.2),map.w*2+.8,1.34,.4);B(c,0,1.36,side*(map.d+.2),map.w*2+.8,.06,.44,.45);
@@ -202,7 +202,7 @@ export function createVisuals(T,scene,arena,players,projectiles,colors,dark){
   // Keep the leg rig independent of manual torso bend; move upper pieces to a hip pivot.
   const upper=group(body,0,.83,0);for(const child of [...body.children]){if(child===upper||legs.includes(child)||child.position.y<.9)continue;body.remove(child);upper.add(child);child.position.y-=.83}
   const wake=group(root);for(const side of [-1,1])box(wake,c,side*.20,.12,-.8,.045,.045,1.45,.75);wake.visible=false;
-  return {root,body,upper,head,torso,legs,knees,feet,arms,elbows,ball,ring,shadow,base,wake}
+  shadowable(root,true);return {root,body,upper,head,torso,legs,knees,feet,arms,elbows,ball,ring,shadow,base,wake}
  }
  const armTarget=new T.Vector3(),armDir=new T.Vector3(),elbowDir=new T.Vector3(),armDown=new T.Vector3(0,-1,0),armQ=new T.Quaternion(),elbowQ=new T.Quaternion(),inverseArm=new T.Quaternion();
  function alignRelease(m,a){if(a.release<=.16)return;const j=a.shoulder===-1?0:1,arm=m.arms[j],elbow=m.elbows[j],origin=releasePoint(a);armTarget.set(origin.x,origin.y,origin.z);arm.parent.worldToLocal(armTarget);const shoulder=arm.position.toArray(),solved=solveReach(shoulder,armTarget.toArray(),[j===0?-1:1,-.5,.2]);armDir.fromArray(solved.elbow).sub(arm.position).normalize();armQ.setFromUnitVectors(armDown,armDir);inverseArm.copy(armQ).invert();elbowDir.fromArray(solved.hand).sub(armTarget.fromArray(solved.elbow)).normalize().applyQuaternion(inverseArm);elbowQ.setFromUnitVectors(armDown,elbowDir);const weight=Math.min(1,(a.release-.16)/.10);arm.quaternion.slerp(armQ,weight);elbow.quaternion.slerp(elbowQ,weight)}
@@ -249,5 +249,7 @@ export function createVisuals(T,scene,arena,players,projectiles,colors,dark){
  function updateEffects(dt){let n=0;for(const p of particles){if(p.life<=0)continue;p.life-=dt;if(p.life<=0)continue;p.x+=p.vx*dt;p.y+=p.vy*dt;p.z+=p.vz*dt;p.vy-=5*dt;const alpha=p.life/p.total;const i=n*3;positions[i]=p.x;positions[i+1]=p.y;positions[i+2]=p.z;rgb[i]=p.r*alpha;rgb[i+1]=p.g*alpha;rgb[i+2]=p.b*alpha;n++}particleGeo.setDrawRange(0,n);particleGeo.attributes.position.needsUpdate=true;particleGeo.attributes.color.needsUpdate=true;
   for(const r of rings){if(!r.o.visible)continue;r.age+=dt;if(r.age>=r.life){r.o.visible=false;continue}const f=effectEnvelope(r.age,r.life);r.o.material.opacity=f.alpha*.8;r.o.scale.setScalar(f.scale)}
  }
- return {setMatrix(v){matrix=!!v},makeCourt,model,updateAthlete,projectile,updateProjectile,burst,updateEffects,resetEffects,updateVenue,updateBroadcast,releaseProjectile,setOverview}
+ // Shadows: only athletes and cover cast; every solid surface receives. Ink hulls and glow cards never take part.
+ function shadowable(root,cast,receive=true){root.traverse(o=>{if(!o.isMesh)return;const m=o.material;if(!m||m.side===T.BackSide||m.transparent)return;o.castShadow=cast||!!o.userData.cover;o.receiveShadow=receive})}
+ return {shadowable,setMatrix(v){matrix=!!v},makeCourt,model,updateAthlete,projectile,updateProjectile,burst,updateEffects,resetEffects,updateVenue,updateBroadcast,releaseProjectile,setOverview}
 }
