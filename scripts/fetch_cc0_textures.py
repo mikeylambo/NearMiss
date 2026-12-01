@@ -13,15 +13,15 @@ ASSETS = {
     "alloy": ("ambientCG", "Metal009"),
     "concrete": ("ambientCG", "Concrete014"),
     "corrugated": ("Poly Haven", "corrugated_iron"),
-    "plate": ("ambientCG", "DiamondPlate007C"),
-    "paver": ("ambientCG", "PavingStones125A"),
+    "plate": ("ambientCG", "DiamondPlate001"),
+    "paver": ("ambientCG", "PavingStones038"),
     "glass": ("ambientCG", "Facade001"),
     "asphalt": ("ambientCG", "Asphalt014"),
-    "mat": ("ambientCG", "Fabric048"),
+    "mat": ("ambientCG", "Fabric019"),
     "cushion": ("ambientCG", "Leather035A"),
-    "marble": ("ambientCG", "Marble014"),
+    "marble": ("ambientCG", "Marble012"),
     "brass": ("ambientCG", "Metal010"),
-    "mesh": ("ambientCG", "SheetMetal002"),
+    "mesh": ("ambientCG", "Fence007B"),
 }
 def get(url):
     req = Request(url, headers={"User-Agent":"NearMiss-CC0-TextureImporter/1.0"})
@@ -44,12 +44,24 @@ def ambient(asset):
                 r,g,b = im.split()
                 buf=io.BytesIO(); Image.merge("RGB",(r,ImageOps.invert(g),b)).save(buf,"JPEG",quality=96,subsampling=0)
                 normal=buf.getvalue(); flipped=True
-        return dict(albedo=color,normal=normal,roughness=rough), {"archive":url,"normal_dx_converted":flipped}
+        opacity=find("Opacity")
+        mask_applied=False
+        if asset=="Fence007B" and opacity and color:
+            im=Image.open(io.BytesIO(color)).convert("RGB")
+            mask=Image.open(io.BytesIO(opacity)).convert("L")
+            im=Image.composite(im,Image.new("RGB",im.size,(30,30,30)),mask)
+            buf=io.BytesIO();im.save(buf,"JPEG",quality=95,subsampling=0);color=buf.getvalue();mask_applied=True
+        return dict(albedo=color,normal=normal,roughness=rough), {"archive":url,"normal_dx_converted":flipped,"opacity_baked_for_opaque_grille":mask_applied}
 def poly(asset):
     data=json.loads(get("https://api.polyhaven.com/files/"+asset))
     urls={}; maps={}
     for label,key in [("albedo","diff"),("normal","nor_gl"),("roughness","rough")]:
-        v=data.get(key,{}).get("1k",{}).get("jpg")
+        aliases={"diff":["diff","diffuse","color","albedo"],"nor_gl":["nor_gl","normal_gl","normalgl"],"rough":["rough","roughness"]}
+        v=next((value.get("1k",{}).get("jpg") for k,value in data.items() if k.lower() in aliases[key] and isinstance(value,dict) and value.get("1k",{}).get("jpg")),None)
+        if not v:
+            normal=data.get("nor_gl",{}).get("1k",{}).get("jpg",{})
+            url=normal.get("url","").replace("_nor_gl_1k.jpg","_"+key+"_1k.jpg")
+            if url and url!=normal.get("url"): v={"url":url}
         urls[label]=v["url"] if v else None
         maps[label]=get(v["url"]) if v else None
     return maps,urls
@@ -65,7 +77,18 @@ def fetch(entry):
         for k,im in ims.items():
             im.load()
             if im.format!="JPEG" or max(im.size)!=1024: raise ValueError(f"{k}: expected 1K JPEG, got {im.format} {im.size}")
-        albedo=ims["albedo"].convert("RGB"); means=ImageStat.Stat(albedo).mean
+        albedo=ims["albedo"].convert("RGB")
+        before=ImageStat.Stat(albedo).mean
+        # Neutralize source color so venue tint controls the palette. Retain source detail and maps.
+        if slot in ("rubber","glass","cushion","marble","brass","paver","concrete","asphalt","corrugated","alloy","plate","mesh","mat"):
+            gray=ImageOps.grayscale(albedo);mean=ImageStat.Stat(gray).mean[0]
+            target={"rubber":150,"glass":170,"concrete":155,"asphalt":145,"corrugated":170,"paver":165,"alloy":175,"brass":175,"plate":175,"mesh":160,"mat":210,"cushion":205,"marble":215}[slot]
+            # Offset midtones, not contrast; preserve normal and roughness unchanged.
+            offset=target-mean
+            albedo=gray.point([max(0,min(255,round(x+offset))) for x in range(256)]).convert("RGB")
+            buf=io.BytesIO();albedo.save(buf,"JPEG",quality=95,subsampling=0);maps["albedo"]=buf.getvalue()
+            result["albedo_adjustment"]={"source_mean_rgb":before,"grayscale":True,"offset":offset}
+        means=ImageStat.Stat(albedo).mean
         result.update({"maps":{k:list(im.size) for k,im in ims.items()},"mean_rgb":[round(x,1) for x in means],"visual_review":"pending"})
         if max(means)-min(means)>25 or sum(means)/3<75: result["warning"]="Dark or chromatic albedo: inspect before approving"
         return result,maps,albedo
@@ -79,7 +102,7 @@ def main():
     manifest_path=root/"manifest.json"
     manifest=json.loads(manifest_path.read_text()) if manifest_path.exists() else {}
     # Only update successfully acquired slots; keep existing assets untouched on failures.
-    credits=["# CC0 texture credits","","Only acquired sets listed below. CC0 1.0; attribution voluntary.",""]
+    credits=["# CC0 texture credits","","Only acquired sets listed below. CC0 1.0; attribution voluntary. Albedo maps are neutralized/lightness-adjusted derivatives; normal and roughness are source maps, except documented DX conversions. Grille opacity may be baked into color for an opaque surface.",""]
     results=[]; thumbnails=[]
     with ThreadPoolExecutor(max_workers=4) as pool:
         for result,maps,im in pool.map(fetch,ASSETS.items()):
