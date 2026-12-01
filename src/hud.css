@@ -35,3 +35,24 @@ body.matrix #radarCanvas{filter:hue-rotate(-40deg) saturate(1.2)}
 #world.glitch{animation:nmGlitch .26s steps(2,end)}
 @keyframes nmGlitch{0%{filter:hue-rotate(90deg) saturate(2);transform:translate(-6px,0) skewX(1.5deg)}25%{filter:hue-rotate(-60deg);transform:translate(5px,-2px)}50%{filter:hue-rotate(120deg) contrast(1.4);transform:translate(-3px,2px) skewX(-1deg)}100%{filter:none;transform:none}}
 @media (prefers-reduced-motion:reduce){#world.glitch{animation:none}}
+
+/* ---- Menu / HUD cleanup: floating glass panel over the live arena, calmer type, one accent. ---- */
+.panel .buttons{background:linear-gradient(180deg,#0a162400,#0a1624f2 26%);margin:10px -2px 0;padding:16px 2px 6px}
+#matchAdv{grid-column:1/-1;border:1px solid #2e4a60;border-radius:6px;padding:8px 10px;background:#0b1a29aa}
+#matchAdv summary{cursor:pointer;font-size:10px;font-weight:800;letter-spacing:.14em;color:#a9d6e8}
+.adv-grid{display:grid;grid-template-columns:1fr 1fr;gap:9px 14px;margin-top:10px}
+.adv-grid label:has(input[type=checkbox]){grid-column:1/-1}
+#threat{top:calc(50% + 94px)}
+.panel select,.panel details{border-radius:6px}
+.panel{border-top-width:2px}
+.kicker{opacity:.7}
+#results[data-team="0"] .result-head strong{color:#59e4ff;text-shadow:0 0 24px #59e4ff66}
+#results[data-team="1"] .result-head strong{color:#ff6b86;text-shadow:0 0 24px #ff6b8666}
+#results .result-head strong{font-size:clamp(34px,8vw,64px);letter-spacing:-.03em;line-height:1}
+@media (pointer:fine) and (min-width:960px){
+ #overlay{background:linear-gradient(90deg,#050b14ee 0,#050b14a8 34%,#050b1400 66%);justify-items:start;padding-left:max(36px,4.5vw)}
+ .panel{width:min(500px,100%);max-height:calc(100vh - 40px);overflow:auto;background:#09151fd9;backdrop-filter:blur(14px) saturate(1.2);border:1px solid #3b5b73;border-radius:12px;box-shadow:0 24px 70px #0008;scrollbar-width:thin}
+ h1{font-size:clamp(42px,5.2vw,64px)}
+ .brandline,#subtitle{opacity:.85}
+}
+.panel .buttons button{white-space:nowrap;font-size:13px;padding-inline:8px}
