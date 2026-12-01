@@ -104,3 +104,12 @@ body.matrix #boot{background:radial-gradient(ellipse at center,#04120acc,#030a06
 body[data-mode="pause"] #highlightPanel{margin:0 0 8px;padding:10px 12px;border:1px solid #2e4a60;border-radius:8px;background:#0b1a29aa}
 body[data-mode="pause"] #highlightPanel h2{font-size:12px;letter-spacing:.14em;margin:0 0 4px}
 body[data-mode="pause"] #highlightPanel p{margin:0 0 8px;font-size:11px;color:#9db9ca}
+
+/* ---- HUD: throw-type icon, near-miss callout ---- */
+.ball-row{display:flex;align-items:center;gap:8px}
+#throwIcon{width:22px;height:22px;flex:none;opacity:.92}
+#throwIcon:not([src]){display:none}
+#notice[data-kind="near"]{font-family:var(--display);font-style:normal;font-size:clamp(22px,5.4vw,44px);letter-spacing:.04em;color:var(--nm-green);text-shadow:0 0 22px #38ff8cbb,0 2px 8px #000}
+#notice[data-kind="near"]:not(:empty)::before{content:"";display:inline-block;width:1em;height:1em;margin-right:.4em;vertical-align:-.08em;background:url(/ui/icons/status/catch-window-green.webp) center/contain no-repeat}
+@media (prefers-reduced-motion:no-preference){#notice[data-kind="near"]:not(:empty){animation:nmPop .28s cubic-bezier(.2,1.5,.4,1)}}
+@keyframes nmPop{from{transform:translateX(-50%) scale(1.35);opacity:0}to{transform:translateX(-50%) scale(1);opacity:1}}

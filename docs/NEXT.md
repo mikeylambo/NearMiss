@@ -1,8 +1,17 @@
-# NEAR MISS: handoff (branch `feat/ux-camera-pad`, v0.19 line; `main` is v0.9)
+# NEAR MISS: handoff (branch `ui/assets-wired`, on top of `feat/ux-camera-pad`; `main` is an ancestor of it, so it can be fast-forwarded)
 
 ## State
 - 225 unit tests (`npm test`), build clean. `npm run test:browser` (Playwright) has NOT been run since the menu/venue work; run it locally.
 - Not yet playtested on a real controller. Simulated pad (Playwright) covers menu nav, A/B, Reflex Lab picker and match start only.
+
+## UI release-polish pass (ui/release-polish, art/ui-assets, ui/assets-wired)
+- Home fits 720p; compact pause card (Resume / Controls / Settings / highlights / Main Menu); grouped Settings with toggle switches.
+- Art pack wired (WebP, ~1 MB): wordmark logo, mode icons, court thumbnails, rank emblem + rival portrait on results (rank rule is a placeholder in `src/rank.mjs`), key-art boot splash, favicon.
+- Near Miss Display typeface (`public/fonts`) for titles/scores; system sans for reading text.
+- Matrix green (`--nm-green`) = skill moments only: Focus meter, style readout, near-miss flash and callout. Magenta = brand accent (logo). Cyan/Crimson = teams.
+- Throw-type icon in the HUD card. Unused art: status icons (focus, lock, recovery, speed), vfx/near-miss-green strip.
+- Browser tests repaired for the menu flow (15/15 locally); the experimental rig panel is now behind `?dev`.
+- Not done: real-controller playtest, touch layout review of new screens, results screen on mobile.
 
 ## Done on this branch
 - Gamepad layer, wide chase camera + target cam, HUD pass (bottom-right card, radar, scoreboard).
