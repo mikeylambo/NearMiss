@@ -1,0 +1,30 @@
+# NEAR MISS: handoff (branch `feat/ux-camera-pad`, v0.19 line; `main` is v0.9)
+
+## State
+- 225 unit tests (`npm test`), build clean. `npm run test:browser` (Playwright) has NOT been run since the menu/venue work; run it locally.
+- Not yet playtested on a real controller. Simulated pad (Playwright) covers menu nav, A/B, Reflex Lab picker and match start only.
+
+## Done on this branch
+- Gamepad layer, wide chase camera + target cam, HUD pass (bottom-right card, radar, scoreboard).
+- Main menu: home (Quick Play / Custom Match / Reflex Lab / Watch / Online / Settings), game-mode cards, Reflex Lab drill picker, floating glass panel over the live arena, Esc/B back.
+- Six venues, each with its own sky, atmosphere and geometry: Launch Court (night ring stadium), Switchyard (dusk container yard + crane), Skyline (rooftop night), Parking Deck (was Rebound Hall), Apex (daytime trampoline park), Hotel Lobby (was Crossline).
+- Matrix mode toggle (Settings): code-rain screens, green neon, floor grid boot, near-miss glitch.
+- Cel shading + ink outlines; procedural surfaces for 13 slots; 13 CC0 sets in `public/textures/` (see `CREDITS.md`, `docs/texture-qa/`). Loader supports albedo/normal/roughness and an optional mesh opacity map; failures fall back to procedural.
+
+## Known gaps / next
+1. **Lighting and materials pass** (deferred until character models arrive): no shadows, tone mapping, environment light or post today; toon materials flatten the CC0 normal/roughness maps. Plan: shadow-casting sun, contact shadows, per-venue env map, ACES/AgX, light bloom on emissives, PBR materials, tiered by the Quality setting. Needs a real-GPU perf check.
+2. **Art direction decision:** Snowballz-style physically lit vs Speedball cel-shaded. Recommended hybrid: PBR lighting, thin outlines on characters only.
+3. **Athlete models:** capsule-astronaut placeholders. Spec: skinned GLB, ~7.9k tris, 66 bones, 35 animations (from Crush the Carrier `docs/MODEL_SPEC.md`). Last on the list.
+4. Visual weak spots: chase camera hides most of Launch Court's tiers and the foam pits/hoop/cars beyond the walls; `brass` is a steel surrogate (gold comes from the tint); display font + menu music missing; Google Fonts don't load in the offline test browser.
+5. Possible: tight over-shoulder camera preset (Speedball), ice rink venue, snow/dust particles.
+
+## Playtest checklist
+- Controller: stick feel and deadzones, trigger/button mapping, rumble, target cam toggle.
+- Menu by pad: every screen reachable and back-able; focus never lost.
+- Each venue: readability of cover and pads, chase camera clipping, pass-hint vs threat text overlap.
+- Matrix mode on/off, mid-match toggle, reduced-motion on.
+- Performance on Medium/High on a real GPU.
+
+## Repo notes
+- Texture pack came from branch `art/cc0-arena-textures`; its one-shot publish workflows were intentionally not merged.
+- Reference notes: Rocket League (arena feel, panels over live arena), Entropy Effect X, Speedball Legends (cel look), Snowballz (realistic winter, no HUD). Crush the Carrier is structure/energy inspiration only (no fonts/style). No "///" accents. Nike/Skyzone framing is a quality bar only; no brand assets.
