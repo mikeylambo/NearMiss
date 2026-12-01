@@ -50,3 +50,44 @@ body[data-mode="pause"] #presentation{border-radius:8px}
 body[data-mode="pause"] #presentation summary{text-align:center;border-radius:8px;background:#0f2234cc}
 body[data-mode="pause"] #presentation:not([open]){border:0;padding:0;background:none}
 body[data-mode="pause"] #presentation summary{padding:13px 16px}
+
+/* ---- Logo ---- */
+.brand h1{margin:0;line-height:0;font-size:0}
+.brand .wordmark,#boot .wordmark{display:block;height:auto;width:min(320px,70vw)}
+.panel[data-screen="home"] .brand .wordmark{width:min(340px,72vw)}
+body[data-mode="pause"] .brand .wordmark{width:190px}
+#boot{background:radial-gradient(ellipse at center,#0b1220cc,#070d14f2),url(/ui/key-art/desktop.webp) center/cover #070d14}
+body.matrix #boot{background:radial-gradient(ellipse at center,#04120acc,#030a06f2),url(/ui/key-art/matrix-mode.webp) center/cover #030a06}
+#boot .wordmark{width:min(420px,76vw);filter:drop-shadow(0 6px 24px #000a)}
+@media (max-width:759px) and (orientation:portrait){#boot{background-image:radial-gradient(ellipse at center,#0b1220cc,#070d14f2),url(/ui/key-art/mobile.webp)}}
+
+/* ---- Mode cards: icon + text ---- */
+#modeCards button{grid-template-columns:30px 1fr;column-gap:10px;align-items:center}
+#modeCards button .ico{grid-row:1/span 2;width:28px;height:28px;opacity:.9}
+#modeCards button[aria-checked=true] .ico{opacity:1;filter:drop-shadow(0 0 6px #7ce6ff88)}
+#modeCards button b,#modeCards button small{grid-column:2}
+
+/* ---- Court thumbnail ---- */
+#courtThumb{width:min(48%,220px);aspect-ratio:16/9;object-fit:cover;border-radius:6px;border:1px solid #375266;flex:none;background:#0b1928}
+#courtPreviewPanel{flex-wrap:wrap}
+#courtPreviewPanel canvas{width:min(48%,220px)}
+
+/* ---- Results: rank emblem + rival portrait ---- */
+#results .result-head{display:grid;grid-template-columns:1fr auto auto;grid-template-areas:"court court court" "title portrait rank" "score portrait rank";align-items:center;column-gap:12px;text-align:left;padding-right:0}
+#results .result-head small{grid-area:court}
+#results .result-head strong{grid-area:title;font-size:clamp(30px,7vw,46px)}
+#results .result-head b#resultScore{grid-area:score;text-align:left}
+#resultRank,#resultPortrait{position:static;transform:none}
+#resultRank{grid-area:rank;width:clamp(60px,12vw,84px);height:auto;filter:drop-shadow(0 6px 18px #000a);animation:nmRankIn .55s cubic-bezier(.2,1.4,.4,1) both}
+#resultPortrait{grid-area:portrait;width:clamp(46px,9vw,64px);height:clamp(46px,9vw,64px);object-fit:cover;border-radius:50%;border:2px solid #ff4fb0;box-shadow:0 0 18px #ff4fb055}
+#resultRank[hidden],#resultPortrait[hidden]{display:none}
+@keyframes nmRankIn{from{opacity:0;transform:scale(1.8) rotate(-8deg)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){#resultRank{animation:none}}
+
+/* ---- Matrix green = the skill-moment colour: Focus, near misses, style ---- */
+:root{--nm-green:#38ff8c}
+.bottom .meter i{background:linear-gradient(90deg,#1fbf63,var(--nm-green))!important}
+.bottom #focuslabel{color:var(--nm-green)!important}
+.bottom #style{color:var(--nm-green)}
+#focusBanner{color:var(--nm-green);text-shadow:0 0 18px #38ff8c88}
+#fx.near::before{background:radial-gradient(ellipse at center,transparent 42%,rgba(56,255,140,.55) 100%)}
