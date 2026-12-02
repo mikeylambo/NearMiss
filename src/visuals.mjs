@@ -3,6 +3,7 @@ import {solveReach} from './kinematics.mjs';
 import {RenderPool,projectileKey} from './performance.mjs';
 import {createVenueDisplays} from './venue-media.mjs';
 import {SURFACES,courtSurface,upgradeSurface} from './court-materials.mjs';
+import {buildLaunchCourt} from './launch-court.mjs';
 // NEAR MISS / kinetic athletics. All geometry and materials are original procedural assets.
 // Per-venue atmosphere: day, sunset and snow courts sit beside the night courts so every arena reads as its own world.
 export const SKIES=[
@@ -32,7 +33,7 @@ export function createVisuals(T,scene,arena,players,projectiles,colors,dark){
   cylinder:new T.CylinderGeometry(1,1,1,20),taper:new T.CylinderGeometry(.76,1,1,12),
   ring:new T.TorusGeometry(1,.035,6,32),capsule:new T.CapsuleGeometry(.5,1,4,10)
  };
- const materials=new Map(),temp=new T.Object3D();const courtResources=[];let matrix=false,gridMesh=null,gridStart=0,structural=null,crowd=null,crowdAt=-Infinity,displays=null,fillLights=[],overhead=[],venueFog=null;
+ const materials=new Map(),temp=new T.Object3D();const courtResources=[];let lightScale=1,matrix=false,gridMesh=null,gridStart=0,structural=null,crowd=null,crowdAt=-Infinity,displays=null,fillLights=[],overhead=[],venueFog=null;
  function buildSky(k){
   const sp=SKIES[k]||SKIES[0],c=v=>new T.Color(v),dir=new T.Vector3(...sp.sunDir).normalize();
   const mt=new T.ShaderMaterial({side:T.BackSide,depthWrite:false,fog:false,uniforms:{top:{value:c(sp.top)},mid:{value:c(sp.mid)},hor:{value:c(sp.horizon)},sun:{value:c(sp.sun)},dir:{value:dir},glow:{value:sp.glow}},
@@ -65,12 +66,12 @@ export function createVisuals(T,scene,arena,players,projectiles,colors,dark){
  }
  function clearCourt(){displays?.dispose();displays=null;fillLights=[];overhead=[];venueFog=null;for(const o of arena.children){if(o.isInstancedMesh)o.dispose();if(o.userData?.courtNet||o.userData?.surfaceGeometry)o.geometry.dispose();if(o.userData?.sign){o.geometry.dispose();o.material.map.dispose();o.material.dispose()}}arena.clear();crowd=null;crowdAt=-Infinity;for(const r of courtResources.splice(0))r.dispose();structural=null}
  function makeCourt(map,index,mediaConfig={}){
-  clearCourt();gridMesh=null;const l=matrix?{...(COURT_LOOKS[index]||COURT_LOOKS[0]),accent:0x38ff9a}:(COURT_LOOKS[index]||COURT_LOOKS[0]),spec=SURFACES[index]||SURFACES[0];structural={color:l.steel,material:surface(spec.structure,l.steel,2,2,{roughness:spec.structure==='glass'?.34:.72,metalness:spec.structure==='glass'?.35:.22,bump:.014})};scene.background=new T.Color((SKIES[index]||SKIES[0]).horizon);buildSky(index);scene.fog=venueFog=new T.Fog((SKIES[index]||SKIES[0]).fog,40,125);
-  const items=[],B=(c,x,y,z,w,h,d,em=0,rx=0,ry=0,rz=0)=>items.push(['box',c,x,y,z,w,h,d,em,rx,ry,rz]);
+  clearCourt();gridMesh=null;const l=matrix?{...(COURT_LOOKS[index]||COURT_LOOKS[0]),accent:0x38ff9a}:(COURT_LOOKS[index]||COURT_LOOKS[0]),spec=SURFACES[index]||SURFACES[0];structural={color:l.steel,material:surface(spec.structure,l.steel,2,2,{roughness:spec.structure==='glass'?.34:.72,metalness:spec.structure==='glass'?.35:.22,bump:.014})};scene.background=new T.Color((SKIES[index]||SKIES[0]).horizon);buildSky(index);lightScale=l.architecture==='vault'?.72:1;scene.fog=venueFog=new T.Fog((SKIES[index]||SKIES[0]).fog,l.architecture==='vault'?62:40,125);
+  let launch=null;const vault=l.architecture==='vault',items=[],B=(c,x,y,z,w,h,d,em=0,rx=0,ry=0,rz=0)=>items.push(['box',c,x,y,z,w,h,d,em,rx,ry,rz]);
   const R=(c,x,y,z,r,em=0)=>items.push(['ring',c,x,y,z,r,r,r,em,-Math.PI/2,0,0]);
   B(l.ground,0,-.65,0,map.w*2+22,.6,map.d*2+24);
   B(l.floor,0,-.22,0,map.w*2,.4,map.d*2);
-  surfaceMesh(new T.PlaneGeometry(map.w*2,map.d*2),surface(spec.floor,new T.Color(l.floor).lerp(new T.Color(0xffffff),.28).getHex(),map.w*2/spec.tile,map.d*2/spec.tile,spec),0,-.018,0,-Math.PI/2);
+  surfaceMesh(new T.PlaneGeometry(map.w*2,map.d*2),surface(spec.floor,new T.Color(l.floor).lerp(new T.Color(0xffffff),vault?.2:.28).getHex(),map.w*2/spec.tile,map.d*2/spec.tile,vault?{...spec,roughness:.62}:spec),0,-.018,0,-Math.PI/2);
   if(matrix){const size=64,data=new Uint8Array(size*size*4);for(let y=0;y<size;y++)for(let x=0;x<size;x++){const line=x<2||y<2,i=(y*size+x)*4;data[i]=56;data[i+1]=255;data[i+2]=140;data[i+3]=line?255:0}const tex=new T.DataTexture(data,size,size,T.RGBAFormat);tex.wrapS=tex.wrapT=T.RepeatWrapping;tex.repeat.set(map.w*2/2,map.d*2/2);tex.magFilter=T.LinearFilter;tex.minFilter=T.LinearMipmapLinearFilter;tex.generateMipmaps=true;tex.colorSpace=T.SRGBColorSpace;tex.needsUpdate=true;const gm=new T.MeshBasicMaterial({map:tex,transparent:true,opacity:1,depthWrite:false,blending:T.AdditiveBlending}),gg=new T.PlaneGeometry(map.w*2,map.d*2);gridMesh=new T.Mesh(gg,gm);gridMesh.position.set(0,.03,0);gridMesh.rotation.x=-Math.PI/2;arena.add(gridMesh);gridStart=performance.now();courtResources.push({dispose(){tex.dispose();gm.dispose();gg.dispose()}})}
   const padMat=surface('mesh',0x283b4c,3,3,{roughness:.91,metalness:.05,bump:.018});
   // Court markings, broad dark lanes, and a clean central target graphic.
@@ -87,14 +88,15 @@ export function createVisuals(T,scene,arena,players,projectiles,colors,dark){
    for(let i=-1.4;i<=1.4;i+=.7){B(l.steel,x+i,.061,z,.018,.008,3.25);B(l.steel,x,.062,z+i,3.25,.008,.018)}
   }
   // Collidable cover dimensions exactly match the simulation. Insets do not extend the footprint.
-  const foam=[0xff4fa3,0xffc83a,0x2fd1ff];let coverIndex=0;for(const [x,z,w,d,h] of map.cover){const coverColor=l.architecture==='apex'?foam[coverIndex++%foam.length]:l.steel;surfaceMesh(new T.BoxGeometry(w,h,d),surface(spec.cover,coverColor,Math.max(1,w/1.6),Math.max(1,h/1.2),{roughness:.84,metalness:.12,bump:.024}),x,h/2,z).userData.cover=true;ink(arena.children[arena.children.length-1],w,h,d);B(l.trim,x,h-.09,z,w,.18,d);B(l.accent,x,h*.66,z-d/2+.013,w*.72,.055,.027,.5);B(l.accent,x,h*.66,z+d/2-.013,w*.72,.055,.027,.5);for(const side of [-1,1])B(l.trim,x+side*(w/2-.05),h*.35,z,.10,h*.54,d*.84)}
+  const foam=[0xff4fa3,0xffc83a,0x2fd1ff];let coverIndex=0;for(const [x,z,w,d,h] of map.cover){if(vault)continue;const coverColor=l.architecture==='apex'?foam[coverIndex++%foam.length]:l.steel;surfaceMesh(new T.BoxGeometry(w,h,d),surface(spec.cover,coverColor,Math.max(1,w/1.6),Math.max(1,h/1.2),{roughness:.84,metalness:.12,bump:.024}),x,h/2,z).userData.cover=true;ink(arena.children[arena.children.length-1],w,h,d);B(l.trim,x,h-.09,z,w,.18,d);B(l.accent,x,h*.66,z-d/2+.013,w*.72,.055,.027,.5);B(l.accent,x,h*.66,z+d/2-.013,w*.72,.055,.027,.5);for(const side of [-1,1])B(l.trim,x+side*(w/2-.05),h*.35,z,.10,h*.54,d*.84)}
+  if(vault){launch=buildLaunchCourt(T,{arena,map,colors,surface,ink});courtResources.push(launch)}
   // Low arena rails are presentation only; ball collision uses the existing full-height boundary plane.
   for(const side of [-1,1]){const c=colors[side>0?1:0];
+   if(!vault){
    B(l.steel,side*(map.w+.2),.67,0,.4,1.34,map.d*2);B(l.trim,side*(map.w+.2),1.36,0,.44,.06,map.d*2);B(l.steel,0,.67,side*(map.d+.2),map.w*2+.8,1.34,.4);B(c,0,1.36,side*(map.d+.2),map.w*2+.8,.06,.44,.45);
    for(let z=-map.d+1;z<=map.d-1;z+=3.6){B(l.trim,side*(map.w+.44),.75,z,.10,1.5,.12);B(l.accent,side*(map.w+.47),1.45,z,.13,.07,.22,.55)}
-   if(l.architecture==='vault'){
-    for(let z=-map.d-4;z<=map.d+4;z+=7){B(l.steel,side*(map.w+5),6,z,.9,12,.9);B(l.trim,side*(map.w+4),10.8,z,.28,.35,2.5);B(l.accent,side*(map.w+4),10.5,z,.24,.10,2.3,.7)}
-    for(let tier=0;tier<4;tier++)B(l.steel,side*(map.w+2.5+tier*1.05),.45+tier*.65,0,1,.55,map.d*2+2);
+   }
+   if(vault){
    }else if(l.architecture==='yard'){
     for(let i=0;i<6;i++){let z=-map.d+2+i*(map.d*2-4)/5;B(l.steel,side*(map.w+5),2.1,z,5,4.2,3.3);B(l.trim,side*(map.w+2.46),2.1,z,.1,3.6,2.8);B(l.accent,side*(map.w+2.4),3.8,z,.06,.09,2.4,.35);B(l.steel,side*(map.w+8),6.5,z,.5,13,.5)}
    }else{
@@ -102,11 +104,6 @@ export function createVisuals(T,scene,arena,players,projectiles,colors,dark){
     if(l.architecture==='sky')B(l.steel,side*(map.w+3),-2,0,2,4,map.d*2+4);
    }
   }
-  if(l.architecture==='vault')for(let z=-map.d-4;z<=map.d+4;z+=7){B(l.steel,0,12,z,map.w*2+11,.7,.72);B(l.accent,0,11.57,z,map.w*2+5,.09,.18,.6)}
-  // Launch Court: a continuous ring stadium (rising tiers, rim lights, hanging banners) wrapped around the rectangular playfield.
-  if(l.architecture==='vault'){const N=44,rimColor=l.accent;for(let tier=0;tier<5;tier++){const rx=map.w+11+tier*2.3,rz=map.d+11+tier*2.3,y=1.2+tier*1.15;for(let i=0;i<N;i++){const a=i/N*Math.PI*2,na=(i+1)/N*Math.PI*2,x=Math.cos(a)*rx,z=Math.sin(a)*rz,len=Math.hypot(Math.cos(na)*rx-x,Math.sin(na)*rz-z)+.15;B(tier%2?l.steel:l.floor,x,y,z,len,1.1,2.4,0,0,-Math.atan2(Math.sin(na)*rz-z,Math.cos(na)*rx-x),0)}}
-   for(let i=0;i<N;i++){const a=i/N*Math.PI*2,na=(i+1)/N*Math.PI*2,rx=map.w+10,rz=map.d+10,x=Math.cos(a)*rx,z=Math.sin(a)*rz,len=Math.hypot(Math.cos(na)*rx-x,Math.sin(na)*rz-z)+.1;B(rimColor,x,.95,z,len,.12,.14,.9,0,-Math.atan2(Math.sin(na)*rz-z,Math.cos(na)*rx-x),0)}
-   for(let i=0;i<8;i++){const a=(i+.5)/8*Math.PI*2,x=Math.cos(a)*(map.w+8),z=Math.sin(a)*(map.d+8),ry=-a+Math.PI/2;B(colors[i%2],x,9,z,4.4,9,.22,.35,0,ry,0);B(l.trim,x,13.6,z,4.6,.2,.3,0,0,ry,0)}}
   // Switchyard: container stacks and a gantry crane silhouette beyond both end lines.
   if(l.architecture==='yard'){const box=[0xb5482f,0x2f7f8c,0xd9a23a,0x3d5f9e,0x8a8f98,0x6b3a2a];for(const side of [-1,1]){for(let i=0;i<7;i++){const x=-map.w+4+i*((map.w*2-8)/6),stack=1+((i+(side>0?3:0))%3);for(let k=0;k<stack;k++)B(box[(i*2+k+(side>0?1:0))%box.length],x,2.2+k*2.5,side*(map.d+14),5.6,2.4,2.4,0)}
     B(l.steel,-map.w-3,10,side*(map.d+22),1.1,20,1.1);B(l.steel,map.w+3,10,side*(map.d+22),1.1,20,1.1);B(l.steel,0,20,side*(map.d+22),map.w*2+8,1.2,1.6);B(l.accent,0,19.2,side*(map.d+22),map.w*2+6,.14,.3,.7);B(l.steel,map.w*.25,15,side*(map.d+22),.18,9,.18);B(box[(side+3)%box.length],map.w*.25,10,side*(map.d+22),5,2.2,2.2)}}
@@ -114,10 +111,7 @@ export function createVisuals(T,scene,arena,players,projectiles,colors,dark){
   if(l.architecture==='sky')for(const side of [-1,1])for(let x=-map.w-10;x<=map.w+10;x+=7){const height=8+Math.abs(x*3%17);B(l.steel,x,height/2-6,side*(map.d+12),4,height,5);B(l.accent,x,height-6,side*(map.d+12),4,.07,.1,.3)}
   // Signature venue architecture, outside the playable bounds: no collision changes.
   for(const side of [-1,1]){
-   if(l.architecture==='vault'){
-    for(let z=-map.d;z<=map.d;z+=3.2){for(let tier=0;tier<4;tier++){const x=side*(map.w+2.8+tier*.9);B(l.trim,x,.85+tier*.65,z,.28,.38,.62);B(l.steel,x,.55+tier*.65,z,.85,.18,2.7)}}
-    B(l.steel,side*(map.w+3.8),5.5,0,.8,1.5,map.d*2+5);B(l.accent,side*(map.w+3.35),5.8,0,.05,.16,map.d*2+4,.8);
-    for(let z=-map.d;z<=map.d;z+=9){B(l.trim,side*(map.w+3.7),8,z,2,.28,2.3);B(0xe4f4ff,side*(map.w+3.65),7.83,z,1.8,.06,1.8,.95)}
+   if(vault){
    }else if(l.architecture==='yard'){
     for(let z=-map.d;z<=map.d;z+=9){B(0x242734,side*(map.w+7),5.6,z,4.5,2.8,5);for(let j=-2;j<=2;j++)B(l.trim,side*(map.w+4.72),5.6,z+j*.8,.08,2.4,.05);B(l.accent,side*(map.w+4.65),4.3,z,.08,.1,4.7,.6)}
     B(l.steel,side*(map.w+9),10,0,.55,20,.55);B(l.trim,side*(map.w+7),19,0,7,.45,.45);for(let k=0;k<4;k++)B(l.accent,side*(map.w+8),5+k*4,0,.7,.1,.7,.45);
@@ -155,18 +149,18 @@ export function createVisuals(T,scene,arena,players,projectiles,colors,dark){
    for(const side of [-1,1]){B(0x2a1d14,0,.8,side*(map.d+4),9,1.6,1.6);B(0xd2a24a,0,1.65,side*(map.d+4),9.2,.12,1.8,.4);for(let i=0;i<7;i++)B(0xe9e2d6,side>0?-5+i*1.7:-5+i*1.7,.2+i*.25,side*(map.d+9+i*.7),9,.3,.9)}}
   if(l.architecture==='apex')for(const z of [-map.d-2,map.d+2]){B(l.steel,0,14,z,map.w*2+8,.8,1);B(l.accent,0,13.5,z,map.w*2+6,.13,.18,.8)}
   for(let z=-map.d+2;z<map.d;z+=2)for(const side of [-1,1])B(l.trim,side*(map.w-1.6),.023,z,.36,.018,.035,.12);
-  const roof=i=>i[0]==='box'&&i[3]>=8&&Math.abs(i[2])<.1&&i[5]>=map.w*2;batch(arena,items.filter(i=>!roof(i)));const before=arena.children.length;batch(arena,items.filter(roof));overhead=arena.children.slice(before);
+  const roof=i=>i[0]==='box'&&i[3]>=8&&Math.abs(i[2])<.1&&i[5]>=map.w*2;batch(arena,items.filter(i=>!roof(i)));const before=arena.children.length;batch(arena,items.filter(roof));overhead=arena.children.slice(before);if(launch)overhead.push(...launch.overhead);
   // Low-cost spectator silhouettes outside the collision boundaries. Two instanced meshes.
-  const seats=[];for(const side of [-1,1]){if(l.architecture==='vault'){for(let z=-map.d+2;z<map.d-1;z+=1.35)for(let tier=0;tier<3;tier++)seats.push({x:side*(map.w+2.9+tier*.9),y:.85+tier*.65,z,phase:seats.length*2.39996})}else{for(let x=-map.w+1;x<map.w-1;x+=1.35)seats.push({x,y:.85,z:side*(map.d+2.2),phase:seats.length*2.39996})}}
-  const torsoCrowd=new T.InstancedMesh(geo.taper,mat(l.trim,0,.05),seats.length),headCrowd=new T.InstancedMesh(geo.sphere,mat(0xc2cad1,0,.02),seats.length);torsoCrowd.frustumCulled=headCrowd.frustumCulled=false;arena.add(torsoCrowd,headCrowd);crowd={seats,torsoCrowd,headCrowd};updateVenue(0,0,true);
+  const seats=vault?launch.crowd.map(q=>({...q})):[];if(!vault)for(const side of [-1,1]){for(let x=-map.w+1;x<map.w-1;x+=1.35)seats.push({x,y:.85,z:side*(map.d+2.2),phase:seats.length*2.39996})}
+  const torsoCrowd=new T.InstancedMesh(geo.taper,mat(vault?0xffffff:l.trim,0,.05),seats.length),headCrowd=new T.InstancedMesh(geo.sphere,mat(vault?0x66707c:0xc2cad1,0,.02),seats.length);if(vault&&seats.length){const cc=new T.Color();seats.forEach((q,i)=>torsoCrowd.setColorAt(i,cc.set(q.c)));torsoCrowd.instanceColor.needsUpdate=true}torsoCrowd.frustumCulled=headCrowd.frustumCulled=false;arena.add(torsoCrowd,headCrowd);crowd={seats,torsoCrowd,headCrowd};updateVenue(0,0,true);
   const net=[];function line(x1,y1,z1,x2,y2,z2){net.push(x1,y1,z1,x2,y2,z2)}
-  const netTop=l.architecture==='apex'?10.5:7.1;
+  const netTop=l.architecture==='apex'?10.5:7.1;netMaterial.opacity=vault?.1:.22;
   for(const side of [-1,1]){for(let y=1.55;y<=netTop;y+=.95){line(side*map.w,y,-map.d,side*map.w,y,map.d);line(-map.w,y,side*map.d,map.w,y,side*map.d)}
    for(let z=-map.d;z<=map.d;z+=2.5)line(side*map.w,1.4,z,side*map.w,netTop,z);
    for(let x=-map.w;x<=map.w;x+=2.5)line(x,1.4,side*map.d,x,netTop,side*map.d)}
   const netGeo=new T.BufferGeometry();netGeo.setAttribute('position',new T.Float32BufferAttribute(net,3));const courtNet=new T.LineSegments(netGeo,netMaterial);courtNet.userData.courtNet=true;arena.add(courtNet);
-  displays=createVenueDisplays(T,arena,map,index,mediaConfig);
-  for(const side of [-1,1]){const light=new T.PointLight(l.accent,12,Math.max(map.w,map.d)*1.35,2);light.position.set(side*(map.w-.5),6,side*map.d*.55);arena.add(light);fillLights.push(light)}
+  displays=createVenueDisplays(T,arena,map,index,mediaConfig,launch?.layout);
+  for(const side of [-1,1]){const light=new T.PointLight(vault?colors[side>0?1:0]:l.accent,12,Math.max(map.w,map.d)*1.35,2);if(vault)light.position.set(0,7,side*(map.d-2));else light.position.set(side*(map.w-.5),6,side*map.d*.55);arena.add(light);fillLights.push(light)}
   return l
  }
  function setOverview(active){for(const o of overhead)o.visible=!active;scene.fog=active?null:venueFog}
@@ -251,5 +245,5 @@ export function createVisuals(T,scene,arena,players,projectiles,colors,dark){
  }
  // Shadows: only athletes and cover cast; every solid surface receives. Ink hulls and glow cards never take part.
  function shadowable(root,cast,receive=true){root.traverse(o=>{if(!o.isMesh)return;const m=o.material;if(!m||m.side===T.BackSide||m.transparent)return;o.castShadow=cast||!!o.userData.cover;o.receiveShadow=receive})}
- return {shadowable,setMatrix(v){matrix=!!v},makeCourt,model,updateAthlete,projectile,updateProjectile,burst,updateEffects,resetEffects,updateVenue,updateBroadcast,releaseProjectile,setOverview}
+ return {get lightScale(){return lightScale},shadowable,setMatrix(v){matrix=!!v},makeCourt,model,updateAthlete,projectile,updateProjectile,burst,updateEffects,resetEffects,updateVenue,updateBroadcast,releaseProjectile,setOverview}
 }

@@ -17,7 +17,7 @@ export function screenContent(index,s,slot=0){
  const survival=s.gameMode==='survival',names=survival?['ATHLETES LEFT','STARTING FIELD']:s.cupTeams||['CYAN','CRIMSON'];
  return {title:v.title,subtitle:v.district,accent:v.accent,status,clock:Math.floor(clock/60)+':'+String(clock%60).padStart(2,'0'),score:survival?[s.actors.filter(a=>!a.eliminated&&a.dead<=0).length,s.actors.length]:score.slice(0,2),names:names.slice(0,2),ad:v.ads[(Math.floor(time/7)+slot)%v.ads.length],motto:v.motto}
 }
-export function createVenueDisplays(T,arena,map,index,config={}){
+export function createVenueDisplays(T,arena,map,index,config={},layout=null){
  if(typeof document==='undefined')return {update(){},dispose(){}};
  const v=VENUES[index]||VENUES[0],resources=[],boards=[],canvas=document.createElement('canvas');canvas.width=1024;canvas.height=256;const ctx=canvas.getContext('2d');
  if(!ctx)return {update(){},dispose(){}};
@@ -26,9 +26,9 @@ export function createVenueDisplays(T,arena,map,index,config={}){
  function panel(mat,w,h,x,y,z,rot){
   const geometry=new T.PlaneGeometry(w,h),mesh=new T.Mesh(geometry,mat);mesh.position.set(x,y,z);mesh.rotation.y=rot;arena.add(mesh);resources.push(()=>{arena.remove(mesh);geometry.dispose()});return mesh
  }
- for(const side of [-1,1])panel(material,Math.min(map.w*1.25,19),3.5,0,5.3,side*(map.d+1.05),side>0?Math.PI:0);
+ for(const side of [-1,1])layout?.board?panel(material,layout.board.w,layout.board.h,0,layout.board.y,side*layout.board.z,side>0?Math.PI:0):panel(material,Math.min(map.w*1.25,19),3.5,0,5.3,side*(map.d+1.05),side>0?Math.PI:0);
  for(const side of [-1,1]){
-  const c=document.createElement('canvas');c.width=1024;c.height=128;const g=c.getContext('2d'),tex=new T.CanvasTexture(c);tex.colorSpace=T.SRGBColorSpace;const fallback=new T.MeshBasicMaterial({map:tex,toneMapped:false});const board=panel(fallback,Math.min(map.d*1.35,24),1.55,side*(map.w+.48),2.4,0,side>0?-Math.PI/2:Math.PI/2);
+  const c=document.createElement('canvas');c.width=1024;c.height=128;const g=c.getContext('2d'),tex=new T.CanvasTexture(c);tex.colorSpace=T.SRGBColorSpace;const fallback=new T.MeshBasicMaterial({map:tex,toneMapped:false});const board=panel(fallback,Math.min(map.d*1.35,24),1.55,side*(map.w+.48),layout?.rail?.y??2.4,0,side>0?-Math.PI/2:Math.PI/2);
   const slot=side<0?0:1;boards.push({g,tex,board,slot,fallback,active:false,media:null,adKey:''});resources.push(()=>{tex.dispose();fallback.dispose()});
   const source=cleanMedia(config[slot]);if(source){
    let alive=true,external=null,media=null;const mount=t=>{if(!alive){t.dispose();return}external=t;external.colorSpace=T.SRGBColorSpace;const m=new T.MeshBasicMaterial({map:t,toneMapped:false});board.material=m;boards[slot].externalMaterial=m;boards[slot].active=true;last='';resources.push(()=>m.dispose())};
