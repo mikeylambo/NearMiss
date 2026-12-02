@@ -113,3 +113,9 @@ body[data-mode="pause"] #highlightPanel p{margin:0 0 8px;font-size:11px;color:#9
 #notice[data-kind="near"]:not(:empty)::before{content:"";display:inline-block;width:1em;height:1em;margin-right:.4em;vertical-align:-.08em;background:url(/ui/icons/status/catch-window-green.webp) center/contain no-repeat}
 @media (prefers-reduced-motion:no-preference){#notice[data-kind="near"]:not(:empty){animation:nmPop .28s cubic-bezier(.2,1.5,.4,1)}}
 @keyframes nmPop{from{transform:translateX(-50%) scale(1.35);opacity:0}to{transform:translateX(-50%) scale(1);opacity:1}}
+
+.device-notice{position:fixed;inset:0;z-index:200;display:grid;place-items:center;background:rgba(5,7,14,.94);text-align:center;padding:24px}
+.device-notice[hidden]{display:none}
+.device-notice>div{max-width:420px;display:grid;gap:14px;justify-items:center}
+.device-notice h2{margin:0;font-family:var(--display,inherit);letter-spacing:.08em}
+.device-notice p{margin:0;opacity:.8;line-height:1.5}

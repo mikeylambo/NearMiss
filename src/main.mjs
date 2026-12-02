@@ -266,8 +266,8 @@ function renderControls(device){const host=$('csRows');host.replaceChildren();le
  for(const t of $('csTabs').children)t.setAttribute('aria-checked',String(t.dataset.v===device))}
 function openControls(){pickGroup($('csTabs'),DEVICES.map(d=>({id:d.id,name:d.name})),deviceNow(),renderControls);renderControls(deviceNow());openModal('controlsSheet')}
 function openFirstRun(){
- const pads=navigator.getGamepads?Array.from(navigator.getGamepads()).some(Boolean):false,touch=matchMedia('(pointer:coarse)').matches;
- let device=pads?'pad':touch?'touch':'kbm',camera=settings.cameraMode||'wide',guides=settings.assist!==false;
+ const pads=navigator.getGamepads?Array.from(navigator.getGamepads()).some(Boolean):false;
+ let device=pads?'pad':'kbm',camera=settings.cameraMode||'wide',guides=settings.assist!==false;
  pickGroup($('frDevice'),DEVICES,device,v=>device=v);
  pickGroup($('frCamera'),CAMERAS,camera,v=>camera=v);
  pickGroup($('frGuides'),[{id:'on',name:'ON',note:'Trajectory line and aim assist. Best for learning.'},{id:'off',name:'OFF',note:'Raw aim for experienced players.'}],guides?'on':'off',v=>guides=v==='on');
@@ -284,7 +284,9 @@ function coachTick(){
  if(next!==coach.i){coach.i=next;coach.base=coachSnapshot(state);coach.t0=state.time}
  if(coach.i>=COACH_STEPS.length){onboard={...onboard,coached:true};saveOnboard();el.hidden=true;return}
  el.hidden=false;const text=coachText(coach.i,coachKeys());setText($('coachText'),text);el.dataset.step=String(coach.i+1)+'/'+COACH_STEPS.length;$('coachSkip').onclick=()=>{onboard={...onboard,coached:true};saveOnboard();el.hidden=true}}
+function touchOnlyDevice(){return matchMedia('(pointer:coarse)').matches&&!matchMedia('(any-pointer:fine)').matches&&!(navigator.getGamepads&&Array.from(navigator.getGamepads()).some(Boolean))}
+function showDeviceNotice(){const el=$('deviceNotice');if(!el||!touchOnlyDevice())return;try{if(sessionStorage.getItem('nm-device-notice'))return}catch{}el.hidden=false;$('deviceNoticeGo').onclick=()=>{el.hidden=true;try{sessionStorage.setItem('nm-device-notice','1')}catch{}}}
 function syncOnboardUi(next){const b=$('pauseControls');if(b)b.hidden=next!=='pause'}
 {$('showControls').addEventListener('click',openControls);$('pauseControls').addEventListener('click',openControls);$('csClose').addEventListener('click',closeModals);
  document.addEventListener('keydown',e=>{if(e.key==='Escape'&&document.querySelector('.modal:not([hidden])')){e.preventDefault();e.stopPropagation();closeModals()}},true);
- requestAnimationFrame(()=>setTimeout(()=>{$('boot').classList.add('done');if(!onboard.setup&&mode==='menu')openFirstRun()},500))}
+ requestAnimationFrame(()=>setTimeout(()=>{$('boot').classList.add('done');showDeviceNotice();if(!onboard.setup&&mode==='menu'&&$('deviceNotice')?.hidden!==false)openFirstRun()},500))}
