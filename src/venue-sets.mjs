@@ -93,7 +93,7 @@ function buildApex(T,{arena,map,colors,surface}){
  const bm=new T.MeshBasicMaterial({color:0xffffff,toneMapped:false});k.keep(bm);
  const bi=instanced(T,k,new T.SphereGeometry(1,8,6),bm,bulbs,'string');arena.add(bi);k.overhead.push(bi);
  const fx=createVenueFx(T,{colors,ends});
- return finish(k,fx,[],.66);
+ return finish(k,fx,[],.56);
 }
 
 // ---------------- HOTEL LOBBY: grand staircase, arched glazing, crystal chandeliers ----------------

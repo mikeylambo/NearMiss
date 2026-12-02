@@ -3,6 +3,7 @@ import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {clone} from 'three/addons/utils/SkeletonUtils.js';
 import {motionPlan,trackRole,clipTime,REQUIRED_CLIPS,inspectGLB} from './animation-plan.mjs';
 import {releasePoint} from './body.mjs';
+import {recolorForTeam} from './team-color.mjs';
 
 const spineNames=['mixamorigSpine','mixamorigSpine1','mixamorigSpine2'];
 const q=new T.Quaternion(),delta=new T.Quaternion(),parentQ=new T.Quaternion(),v=new T.Vector3(),e=new T.Euler();
@@ -23,7 +24,7 @@ export function attachAthlete(template,root,teamColor){
  model.traverse(o=>{
   if(o.isBone){bones.set(o.name,o);rest.set(o.name,{q:o.quaternion.clone(),p:o.position.clone()});smoothed.set(o.name,o.quaternion.clone())}
   if(o.isSkinnedMesh&&o.skeleton)skeletons.add(o.skeleton);
-  if(o.isMesh){o.frustumCulled=false;const recolor=m=>{const c=m.clone();owned.add(c);if(/crimson|shoe red/i.test(c.name))c.color.setHex(teamColor);return c};o.material=Array.isArray(o.material)?o.material.map(recolor):recolor(o.material)}
+  if(o.isMesh){o.frustumCulled=false;const recolor=m=>{const c=recolorForTeam(T,m,teamColor,template.accent);owned.add(c);return c};o.material=Array.isArray(o.material)?o.material.map(recolor):recolor(o.material)}
  });
  const hips=bones.get('mixamorigHips'),hand=bones.get('mixamorigRightHand'),spines=spineNames.map(n=>bones.get(n));
  if(!hips||!hand||spines.some(x=>!x)){root.remove(holder);for(const m of owned)m.dispose();for(const s of skeletons)s.dispose();throw Error('Missing humanoid bones.')}
