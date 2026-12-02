@@ -31,5 +31,8 @@ try{
  // Empty court: no athletes, elevated end-line view showing the architecture.
  await page.evaluate(([w,d])=>{window.__nearMiss.captureView={pos:[0,5.2,-d-1.5],look:[0,3.2,d],fov:70,hideActors:true}},[w,d]);await page.waitForTimeout(600);
  await page.screenshot({path:resolve(out,`${tag}-empty.png`)});
+ // Floor close-up: shows tile scale and macro variation at gameplay-ish distance.
+ await page.evaluate(([w,d])=>{window.__nearMiss.captureView={pos:[0,2.2,-d*.35],look:[0,0,d*.12],fov:62,hideActors:true}},[w,d]);await page.waitForTimeout(600);
+ await page.screenshot({path:resolve(out,`${tag}-floor.png`)});
  if(errors.length)console.error('PAGE ERRORS:',errors.join('; '));
 }finally{await browser?.close();server.kill('SIGTERM')}

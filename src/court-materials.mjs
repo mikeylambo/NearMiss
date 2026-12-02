@@ -3,9 +3,9 @@ export const SURFACES=[
  {floor:'rubber',structure:'alloy',cover:'rubber',tile:3.2,roughness:.88,metalness:.03,bump:.018},
  {floor:'concrete',structure:'corrugated',cover:'plate',tile:4,roughness:.87,metalness:.06,bump:.035},
  {floor:'paver',structure:'glass',cover:'alloy',tile:3,roughness:.68,metalness:.14,bump:.024},
- {floor:'asphalt',structure:'concrete',cover:'concrete',tile:3.6,roughness:.9,metalness:.02,bump:.03},
- {floor:'mat',structure:'cushion',cover:'cushion',tile:2.4,roughness:.78,metalness:.02,bump:.014},
- {floor:'marble',structure:'brass',cover:'marble',tile:3.2,roughness:.28,metalness:.06,bump:.008}
+ {floor:'asphalt',structure:'concrete',cover:'concrete',tile:5.6,roughness:.9,metalness:.02,bump:.03},
+ {floor:'mat',structure:'cushion',cover:'cushion',tile:3.4,roughness:.78,metalness:.02,bump:.014},
+ {floor:'marble',structure:'brass',cover:'marble',tile:4.4,roughness:.28,metalness:.06,bump:.008}
 ];
 const types=['rubber','concrete','paver','resin','composite','plate','alloy','corrugated','glass','cushion','mesh','marble','brass','mat','asphalt'];
 const clampSurface=(x,a,b)=>Math.max(a,Math.min(b,x));
@@ -58,4 +58,26 @@ export function upgradeSurface(T,material,type,rx,ry,loader=new T.TextureLoader(
  const load=(name,srgb,key)=>loader.load(`${base}${name}.${e.ext}`,t=>{t.wrapS=t.wrapT=T.RepeatWrapping;t.repeat.set(rx,ry);t.colorSpace=srgb?T.SRGBColorSpace:T.NoColorSpace;t.anisotropy=8;material[key]=t;if(key==='map'){material.bumpMap=null}material.needsUpdate=true},undefined,()=>{});
  if(e.opacity)loader.load(e.opacity,t=>{t.wrapS=t.wrapT=T.RepeatWrapping;t.repeat.set(rx,ry);t.colorSpace=T.NoColorSpace;material.alphaMap=t;material.transparent=true;material.alphaTest=.4;material.needsUpdate=true},undefined,()=>{});
  load('albedo',true,'map');load('normal',false,'normalMap');load('roughness',false,'roughnessMap')
+}
+
+// Macro variation: world-space low-frequency tonal and roughness drift so big floors stop reading as one repeated tile.
+// Injected into a standard material's shader; it never touches geometry, UVs or physics.
+export const MACRO={rubber:{scale:.11,amount:.2,rough:.16},asphalt:{scale:.09,amount:.3,rough:.2},mat:{scale:.12,amount:.12,rough:.1},marble:{scale:.07,amount:.1,rough:.2},concrete:{scale:.1,amount:.26,rough:.18},paver:{scale:.1,amount:.18,rough:.14},default:{scale:.1,amount:.16,rough:.14}};
+export function addMacro(T,material,{scale=.1,amount=.2,rough=.15}={}){
+ if(!material||material.userData?.macro)return material;material.userData.macro=true;
+ const f=n=>n.toFixed(4),prev=material.onBeforeCompile;
+ material.onBeforeCompile=(sh,r)=>{
+  prev?.(sh,r);
+  sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vMacroW;').replace('#include <begin_vertex>','#include <begin_vertex>\nvMacroW=(modelMatrix*vec4(transformed,1.0)).xyz;');
+  sh.fragmentShader=sh.fragmentShader.replace('#include <common>',`#include <common>
+varying vec3 vMacroW;
+float mcH(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
+float mcN(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.0-2.0*f);return mix(mix(mcH(i),mcH(i+vec2(1,0)),f.x),mix(mcH(i+vec2(0,1)),mcH(i+vec2(1,1)),f.x),f.y);}
+float mcF(vec2 p){return mcN(p)*.55+mcN(p*2.13+7.0)*.3+mcN(p*4.7+3.0)*.15;}`)
+  .replace('#include <map_fragment>',`#include <map_fragment>
+float mcv=mcF(vMacroW.xz*${f(scale)});diffuseColor.rgb*=1.0+${f(amount)}*(mcv-.5)*2.0;`)
+  .replace('#include <roughnessmap_fragment>',`#include <roughnessmap_fragment>
+roughnessFactor=clamp(roughnessFactor+${f(rough)}*(mcv-.5)*2.0,.05,1.0);`);
+ };
+ material.customProgramCacheKey=()=>`macro${scale}|${amount}|${rough}`;material.needsUpdate=true;return material;
 }

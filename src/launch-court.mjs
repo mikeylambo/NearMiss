@@ -204,7 +204,7 @@ export function buildLaunchCourt(T,{arena,map,colors,surface,ink=()=>{}}){
    dummy.rotation.set(0,yaw,0);dummy.position.set(p.x,p.y+.15,p.z);dummy.updateMatrix();seats.setMatrixAt(i,dummy.matrix);
    dummy.position.set(p.x+p.nx*.19,p.y+.36,p.z+p.nz*.19);dummy.updateMatrix();backs.setMatrixAt(i,dummy.matrix);
    c.setHex(zone<0?0x1f2f43:team(zone,.3)).multiplyScalar(.7+2.1*lv);seats.setColorAt(i,c);backs.setColorAt(i,c);
-   if(hash(i,p.k)<.6){const nv=hash(i,11),base=nv<.22?[0xcfd6dd,0x2a303a,0x8a8f98,0x5a6270][Math.floor(hash(i,12)*4)]:zone<0?0x3f566f:team(zone,.46),v=(.5+1.9*lv)*(.75+hash(i,9)*.3);crowd.push({x:p.x,y:p.y+.49,z:p.z,phase:crowd.length*2.39996,c:new T.Color(base).multiplyScalar(v).getHex()})}
+   if(hash(i,p.k)<.92){const nv=hash(i,11),base=nv<.22?[0xcfd6dd,0x2a303a,0x8a8f98,0x5a6270][Math.floor(hash(i,12)*4)]:zone<0?0x3f566f:team(zone,.46),v=(.5+1.9*lv)*(.75+hash(i,9)*.3);crowd.push({x:p.x,y:p.y+.49,z:p.z,phase:crowd.length*2.39996,c:new T.Color(base).multiplyScalar(v).getHex()})}
   });
   for(const m of [seats,backs]){m.instanceMatrix.needsUpdate=true;if(m.instanceColor)m.instanceColor.needsUpdate=true;m.computeBoundingSphere();m.userData.part='seat';arena.add(m)}
   res.push(seats,backs);
@@ -310,13 +310,22 @@ export function buildLaunchCourt(T,{arena,map,colors,surface,ink=()=>{}}){
  const lights=[],endWash=[],sweep=[];
  for(const sx of [-1,1])for(const sz of [-1,1]){
   const px=sx*6.5,pz=sz*10,py=16.3+(RISE-9.5)*.35,yTop=SPR+RISE*Math.sqrt(1-(px/HX)**2);
-  const spot=new T.SpotLight(0xf3f7ff,118,0,.95,.95,2);spot.position.set(px,py,pz);spot.target.position.set(px*.35,0,pz*.8);arena.add(spot,spot.target);lights.push(spot);
+  const spot=new T.SpotLight(0xf3f7ff,84,0,.95,.95,2);spot.position.set(px,py,pz);spot.target.position.set(px*.35,0,pz*.8);arena.add(spot,spot.target);lights.push(spot);
   add(new T.CylinderGeometry(.4,.34,.9,16),housingM,px,py+.35,pz,'fixture',{receive:false,over:true});
   add(new T.CylinderGeometry(.3,.3,.05,16),std(0xffffff,{emissive:0xffffff,emissiveIntensity:1.1}),px,py-.12,pz,'fixture',{receive:false,over:true});
   add(new T.CylinderGeometry(.05,.05,yTop-py-.8,8),housingM,px,py+.8+(yTop-py-.8)/2,pz,'fixture',{receive:false,over:true});
  }
  for(const e of [-1,1]){
   const ti=e>0?1:0,sp=new T.SpotLight(colors[ti],260,0,1,1,2);sp.position.set(0,15.5,e*(HZ-3));sp.target.position.set(0,17.5,e*(HZ-18));arena.add(sp,sp.target);lights.push(sp);endWash[ti]={light:sp,base:260};
+ }
+ // warm key through a louvre frame: its bars throw broad bands of light and shadow across the floor (the structure-shaped key the reference has)
+ {
+  const kp=new T.Vector3(-8,16.6,-8),kt=new T.Vector3(2,0,3),key=new T.SpotLight(0xffd7a8,5200,0,.46,.7,2);
+  key.position.copy(kp);key.target.position.copy(kt);key.castShadow=true;key.shadow.mapSize.set(1024,1024);key.shadow.bias=-.0004;key.shadow.camera.near=3;key.shadow.camera.far=60;arena.add(key,key.target);lights.push(key);
+  const dir=kt.clone().sub(kp).normalize(),fr=new T.Group();fr.position.copy(kp).addScaledVector(dir,3.4);fr.lookAt(kt);arena.add(fr);
+  const barG=keep(new T.BoxGeometry(9,.8,.16)),barM=std(0x222c3a,{roughness:.6,metalness:.6});
+  for(let i=-3;i<=3;i++){const b=new T.Mesh(barG,barM);b.position.y=i*1.05;b.castShadow=true;b.receiveShadow=false;b.userData.part='louvre';fr.add(b)}
+  overhead.push(fr);
  }
  for(let i=0;i<2;i++){const sp=new T.SpotLight(0xffffff,0,0,.55,.8,2);sp.position.set(i?9:-9,16.5,0);sp.target.position.set(0,0,0);arena.add(sp,sp.target);lights.push(sp);sweep.push(sp)}
 

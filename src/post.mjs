@@ -5,12 +5,12 @@ import {RenderPass} from 'three/examples/jsm/postprocessing/RenderPass.js';
 import {UnrealBloomPass} from 'three/examples/jsm/postprocessing/UnrealBloomPass.js';
 import {OutputPass} from 'three/examples/jsm/postprocessing/OutputPass.js';
 export function createPost(T,renderer,{strength=.32,radius=.55,threshold=.92}={}){
- let composer=null,bloom=null,rp=null,w=0,h=0,ratio=0,failed=false,enabled=true;
+ let strength0=strength;let composer=null,bloom=null,rp=null,w=0,h=0,ratio=0,failed=false,enabled=true;
  function build(scene,camera){
   const size=renderer.getSize(new T.Vector2()),pr=renderer.getPixelRatio();
   const target=new T.WebGLRenderTarget(size.x*pr,size.y*pr,{type:T.HalfFloatType,samples:4});
   composer=new EffectComposer(renderer,target);composer.setPixelRatio(pr);composer.setSize(size.x,size.y);
-  rp=new RenderPass(scene,camera);bloom=new UnrealBloomPass(new T.Vector2(size.x,size.y),strength,radius,threshold);
+  rp=new RenderPass(scene,camera);bloom=new UnrealBloomPass(new T.Vector2(size.x,size.y),strength0,radius,threshold);
   composer.addPass(rp);composer.addPass(bloom);composer.addPass(new OutputPass());w=size.x;h=size.y;ratio=pr;
  }
  return {
@@ -25,6 +25,7 @@ export function createPost(T,renderer,{strength=.32,radius=.55,threshold=.92}={}
     rp.scene=scene;rp.camera=camera;composer.render();
    }catch(e){failed=true;renderer.render(scene,camera)}
   },
+  setStrength(v){if(bloom)bloom.strength=v;strength=v},
   dispose(){composer?.dispose();composer=null}
  };
 }

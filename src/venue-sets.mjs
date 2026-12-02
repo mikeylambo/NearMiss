@@ -101,7 +101,7 @@ function buildLobby(T,{arena,map,colors,surface}){
  const k=kit(T,arena,colors),W=map.w,D=map.d,ends=[{glow:[],lights:[]},{glow:[],lights:[]}];
  const marble=surface('marble',0xe6dfd2,2,2,{roughness:.45,metalness:.05,bump:.005}),brass=k.std(0xd2a24a,{metalness:.8,roughness:.35});
  for(const e of [-1,1]){
-  const ti=e>0?1:0,z0=D+14,steps=14,rise=.34,run=.62,width=2*W-6;
+  const ti=e>0?1:0,z0=D+14,steps=14,rise=.5,run=.62,width=2*W-6;
   // stair treads climbing away from the court, with a team-colour runner and brass rails
   const runner=k.glow(colors[ti],.35);ends[ti].glow.push(runner);
   for(let i=0;i<steps;i++){const y=(i+1)*rise,z=e*(z0+i*run);k.box(marble,width,y,run,0,y/2,z,{part:'stair',receive:false});k.box(runner.m,5,.04,run*.98,0,y+.02,z,{part:'runner',receive:false})}
@@ -109,9 +109,9 @@ function buildLobby(T,{arena,map,colors,surface}){
   for(const s of [-1,1]){const len=Math.hypot(steps*run,steps*rise),ang=Math.atan2(steps*rise,steps*run);k.box(brass,.1,.1,len,s*(width/2-.3),top/2+1.0,e*(z0+steps*run/2),{rx:e>0?-ang:ang,part:'rail',receive:false});k.box(brass,.14,1.1,.14,s*(width/2-.3),top+.55,zt,{part:'rail',receive:false})}
   // landing and balcony with a tall glazed arch behind it
   k.box(marble,2*W+10,top+.2,6,0,(top+.2)/2,zt+e*3.2,{part:'landing',receive:false});
-  const ww=2*W-2,wh=15,arch=k.glow(0xffd9a0,1.1);
+  const ww=2*W-2,wh=19,arch=k.glow(0xffd9a0,1.1);
   k.box(k.std(0x4a3320,{roughness:.8,emissive:0x3a2410,emissiveIntensity:.8}),2*W+10,wh+top,.8,0,(wh+top)/2,zt+e*6.5,{part:'wall',receive:false});
-  const win=new T.PlaneGeometry(ww*.7,wh*.78);k.mesh(win,new T.MeshBasicMaterial({color:0xffe2b0,toneMapped:false}),0,top+wh*.5,zt+e*6.05,{ry:e>0?PI:0,part:'window',receive:false});
+  const win=new T.PlaneGeometry(ww*.7,wh*.78);k.mesh(win,new T.MeshBasicMaterial({color:0xfff0d2,toneMapped:false}),0,top+wh*.5,zt+e*6.05,{ry:e>0?PI:0,part:'window',receive:false});
   for(let m=-3;m<=3;m++)k.box(brass,.1,wh*.78,.1,m*ww*.1,top+wh*.5,zt+e*6.0,{part:'mullion',receive:false});
   const g=k.glow(colors[ti],1.3);ends[ti].glow.push(g);
   k.box(g.m,ww*.7+.8,.3,.3,0,top+wh*.89,zt+e*6.0,{part:'archband',receive:false});
