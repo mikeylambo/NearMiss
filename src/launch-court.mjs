@@ -1,16 +1,20 @@
-// LAUNCH COURT environment art: an enclosed ribbed vault, a recessed far-wall scoreboard, curved raked seating,
-// a continuous padded barrier and padded dodgeball cover. Everything here sits OUTSIDE the playable footprint;
-// cover shells are built from map.cover and never exceed those footprints or heights (collision is unchanged).
+// LAUNCH COURT environment art: an enclosed ribbed vault, nested luminous team arches with the scoreboard set into them,
+// curved raked seating with lit aisles and pooled crowd light, a continuous padded barrier, padded dodgeball cover,
+// a centre-court emblem and two venue effects (round-start sweep, score reaction).
+// Everything here sits OUTSIDE the playable footprint (floor decals are flat); cover shells are built from map.cover and never
+// exceed those footprints or heights. Effects only read match state; they never write it.
 const PI=Math.PI;
 export function launchLayout(map){
  const W=map.w,D=map.d,HX=W+11,HZ=D+8;
- return {W,D,HX,HZ,spring:10,rise:9.5,
+ return {W,D,HX,HZ,spring:10,rise:11.5,
   rib:{step:8,depth:1.5,thick:.9},
   barrier:{t:.62,h:1.12,plinth:.3},
-  alcove:{w:36,y0:4.6,y1:13.6,rec:2.4,frame:1.3},
-  board:{w:30,h:7.5,y:9.1,z:HZ+2.4-.06},
+  // End arch: the scoreboard sits in the lower rectangle, a lit tympanum fills the curve above, three nested light bands frame it.
+  alcove:{w:29.6,y0:3,rec:2.4,spring:10.1,b:6.6,bands:[{t:1.6,depth:.3,ei:1.15},{t:1.3,depth:.65,ei:.65},{t:1,depth:1,ei:.32}]},
+  board:{w:28,h:7,y:6.6,z:HZ+2.4-.06},
   rail:{y:1.9},
-  tier:{count:5,dx:1,dz:.8,riser:.46,r0:3,gap:1.55}};
+  tier:{count:5,dx:1,dz:.8,riser:.46,r0:3,gap:1.55},
+  sweepSeconds:2.6,scoreSeconds:2.2};
 }
 function rrPath(p,hx,hz,r){
  r=Math.max(0,Math.min(r,hx-.001,hz-.001));
@@ -40,6 +44,7 @@ export function ringPoints(hx,hz,r,step){
  return out;
 }
 const hash=(i,k)=>{let n=Math.imul(i+1,374761393)^Math.imul(k+7,668265263);n=Math.imul(n^(n>>>13),1274126177);return ((n^(n>>>16))>>>0)/4294967295};
+const sstep=(a,b,x)=>{const t=Math.max(0,Math.min(1,(x-a)/(b-a)));return t*t*(3-2*t)};
 
 export function buildLaunchCourt(T,{arena,map,colors,surface,ink=()=>{}}){
  const L=launchLayout(map),{W,D,HX,HZ,spring:SPR,rise:RISE}=L,res=[],overhead=[],crowd=[];
@@ -64,62 +69,78 @@ export function buildLaunchCourt(T,{arena,map,colors,surface,ink=()=>{}}){
   const g=new T.ExtrudeGeometry(s,bevel?{depth:h-2*bevel,bevelEnabled:true,bevelThickness:bevel,bevelSize:bevel,bevelOffset:-bevel,bevelSegments:4,curveSegments:8}:{depth:h,bevelEnabled:false,curveSegments:10});
   g.rotateX(-PI/2);if(bevel)g.translate(0,bevel,0);return uv(g,1/period,1/period);
  }
+ // Inverted-U outline (legs from y0, elliptical top). Inner half-axes (a,b), band thickness t.
+ function uShape(a,b,t,spring,y0,N=48){
+  const s=new T.Shape(),ao=a+t,bo=b+t;s.moveTo(ao,spring);
+  for(let i=1;i<=N;i++){const th=i/N*PI;s.lineTo(ao*Math.cos(th),spring+bo*Math.sin(th))}
+  s.lineTo(-ao,y0);s.lineTo(-a,y0);
+  for(let i=N;i>=0;i--){const th=i/N*PI;s.lineTo(a*Math.cos(th),spring+b*Math.sin(th))}
+  s.lineTo(a,y0);s.lineTo(ao,y0);return s;
+ }
+ // Arch opening polygon: sill at yb, vertical sides up to spring, elliptical crown.
+ function archPts(a,b,spring,yb,N=48){const p=[[-a,yb],[a,yb],[a,spring]];for(let i=1;i<=N;i++){const th=i/N*PI;p.push([a*Math.cos(th),spring+b*Math.sin(th)])}return p}
  // ---- materials: distinct values and responses per surface class ----
  const apronM=surface('concrete',0x2b3b4c,1,1,{roughness:.5,metalness:.12,bump:.01});
  const wallM=surface('corrugated',0x1d2c3d,1,1,{roughness:.6,metalness:.4,bump:.03});
  const shellM=surface('alloy',0x1a293b,1,1,{roughness:.55,metalness:.45,bump:.01});shellM.side=T.DoubleSide;
  const ribM=surface('alloy',0x425872,1,1,{roughness:.36,metalness:.7,bump:.012});
- const standM=surface('concrete',0x182433,1,1,{roughness:.92,metalness:.02,bump:.02});
  const plinthM=surface('rubber',0x0f141b,1,1,{roughness:.9,metalness:.02,bump:.02});
  const sidePadM=surface('cushion',0x4a6a8a,1,1,{roughness:.7,metalness:0,bump:.02});
  const teamPadM=[0,1].map(i=>surface('cushion',team(i,.8),1,1,{roughness:.66,metalness:0,bump:.02}));
  const housingM=std(0x0e141c,{roughness:.5,metalness:.5});
- const coverBaseM=surface('rubber',0x15181e,1,1,{roughness:.92,metalness:.02,bump:.02});
- const coverPadM=surface('cushion',0xe18a35,1,1,{roughness:.52,metalness:0,bump:.024});
- const postM=std(0x343b46,{roughness:.8,metalness:.05});
+ const coverBaseM=surface('rubber',0x14171d,1,1,{roughness:.92,metalness:.02,bump:.02});
+ const coverPadM=surface('cushion',0x9a7a56,1,1,{roughness:.55,metalness:0,bump:.024});
+ const coverCapM=std(0xbfa07a,{roughness:.5,metalness:0});
+ const postM=std(0x2c333d,{roughness:.8,metalness:.05});
 
  // ---- hall floor, walls, vault ----
  add(plane(2*HX,2*HZ,4),apronM,0,-.04,0,'apron',{rx:-PI/2});
  for(const s of [-1,1])add(plane(2*HZ,SPR,4),wallM,s*HX,SPR/2,0,'wall',{ry:s>0?-PI/2:PI/2});
- // barrel vault shell (half cylinder along z), hidden in spectator overview
  {
   const g=new T.CylinderGeometry(1,1,1,64,1,true,PI/2,PI);uv(g,PI*HX*.7/4,2*HZ/4);
   const shell=add(g,shellM,0,SPR,0,'vault',{rx:PI/2,receive:false,over:true});shell.scale.set(HX,2*HZ,RISE);
  }
- // fewer, larger structural ribs: inverted-U arches that run down the walls as pilasters
+ // fewer, larger structural ribs
  {
-  const t=L.rib.thick,s=new T.Shape(),N=40;
-  s.moveTo(HX,SPR);for(let i=1;i<=N;i++){const a=i/N*PI;s.lineTo(HX*Math.cos(a),SPR+RISE*Math.sin(a))}
-  s.lineTo(-HX,0);s.lineTo(-HX+t,0);s.lineTo(-HX+t,SPR);
-  for(let i=N-1;i>=0;i--){const a=i/N*PI;s.lineTo((HX-t)*Math.cos(a),SPR+(RISE-t)*Math.sin(a))}
-  s.lineTo(HX-t,0);s.lineTo(HX,0);s.lineTo(HX,SPR);
-  const g=uv(new T.ExtrudeGeometry(s,{depth:L.rib.depth,bevelEnabled:false,curveSegments:8}),1/2,1/2);g.translate(0,0,-L.rib.depth/2);keep(g);
+  const t=L.rib.thick,g=uv(new T.ExtrudeGeometry(uShape(HX-t,RISE-t,t,SPR,0,40),{depth:L.rib.depth,bevelEnabled:false,curveSegments:8}),1/2,1/2);g.translate(0,0,-L.rib.depth/2);keep(g);
   for(let z=-3*L.rib.step;z<=3*L.rib.step;z+=L.rib.step){const m=new T.Mesh(g,ribM);m.position.z=z;m.userData.part='rib';m.receiveShadow=false;arena.add(m);overhead.push(m)}
  }
- // ---- far walls: gable with a deeply recessed scoreboard alcove, team frame, pilasters and a team dado ----
+ // ---- end arches: nested team light bands, recessed lit tympanum, scoreboard bay ----
+ const A=L.alcove,archMats=[[],[]],tympMats=[],flashMats=[],cyanC=new T.Color(colors[0]),crimC=new T.Color(colors[1]);
  for(const e of [-1,1]){
-  const ti=e>0?1:0,A=L.alcove,ow=A.w/2,yc=(A.y0+A.y1)/2,H=A.y1-A.y0,T_=A.frame,grp=new T.Group();
+  const ti=e>0?1:0,grp=new T.Group();
   grp.position.set(0,0,e*HZ);grp.rotation.y=e>0?PI:0;arena.add(grp);
   const sh=new T.Shape();sh.moveTo(-HX,0);sh.lineTo(HX,0);sh.lineTo(HX,SPR);
   for(let i=1;i<=48;i++){const a=i/48*PI;sh.lineTo(HX*Math.cos(a),SPR+RISE*Math.sin(a))}
   sh.lineTo(-HX,0);
-  const hp=new T.Path();hp.moveTo(-ow,A.y0);hp.lineTo(ow,A.y0);hp.lineTo(ow,A.y1);hp.lineTo(-ow,A.y1);hp.lineTo(-ow,A.y0);sh.holes.push(hp);
+  const pts=archPts(A.w/2,A.b,A.spring,A.y0),hp=new T.Path();hp.moveTo(pts[0][0],pts[0][1]);for(const q of pts.slice(1))hp.lineTo(q[0],q[1]);hp.lineTo(pts[0][0],pts[0][1]);sh.holes.push(hp);
   add(uv(new T.ShapeGeometry(sh,24),1/4,1/4),wallM,0,0,0,'wall',{parent:grp,receive:false});
-  const backM=std(0x0c1828,{roughness:.8,metalness:.1,emissive:0x102a44,emissiveIntensity:.8}),liningM=std(0x101b29,{roughness:.7,metalness:.2});
-  add(new T.PlaneGeometry(A.w,H),backM,0,yc,-A.rec,'alcove',{parent:grp,receive:false});
-  add(new T.PlaneGeometry(A.rec,H),liningM,-ow,yc,-A.rec/2,'alcove',{parent:grp,ry:PI/2});
-  add(new T.PlaneGeometry(A.rec,H),liningM,ow,yc,-A.rec/2,'alcove',{parent:grp,ry:-PI/2});
-  add(new T.PlaneGeometry(A.w,A.rec),liningM,0,A.y1,-A.rec/2,'alcove',{parent:grp,rx:PI/2});
-  add(new T.PlaneGeometry(A.w,A.rec),liningM,0,A.y0,-A.rec/2,'alcove',{parent:grp,rx:-PI/2});
-  const frameM=std(team(ti,.5),{roughness:.5,metalness:.15,emissive:team(ti,.5),emissiveIntensity:.1});
-  add(box(A.w+2*T_,T_,.7),frameM,0,A.y1+T_/2,.35,'frame',{parent:grp});
-  add(box(A.w+2*T_,T_,.7),frameM,0,A.y0-T_/2,.35,'frame',{parent:grp});
-  add(box(T_,H,.7),frameM,-(ow+T_/2),yc,.35,'frame',{parent:grp});
-  add(box(T_,H,.7),frameM,ow+T_/2,yc,.35,'frame',{parent:grp});
-  for(const s of [-1,1])add(box(2.2,11,.8),ribM,s*(ow+T_+2.3),5.5,.4,'pilaster',{parent:grp});
+  {
+   const pos=[],idx=[],n=pts.length;
+   for(let i=0;i<n;i++){pos.push(pts[i][0],pts[i][1],0,pts[i][0],pts[i][1],-A.rec)}
+   for(let i=0;i<n-1;i++){const a=i*2;idx.push(a,a+1,a+2,a+1,a+3,a+2)}
+   const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(pos,3));g.setIndex(idx);g.computeVertexNormals();
+   const m=std(0x0a1320,{roughness:.8,metalness:.1});m.side=T.DoubleSide;add(g,m,0,0,0,'alcove',{parent:grp,receive:false});
+  }
+  {
+   const sp=new T.Shape();sp.moveTo(pts[0][0],pts[0][1]);for(const q of pts.slice(1))sp.lineTo(q[0],q[1]);
+   const g=new T.ShapeGeometry(sp,24),pa=g.attributes.position,col=new Float32Array(pa.count*3),tc=new T.Color(colors[ti]),top=A.spring+A.b,c=new T.Color();
+   for(let i=0;i<pa.count;i++){const t=Math.max(0,Math.min(1,(pa.getY(i)-A.y0)/(top-A.y0)));c.copy(tc).multiplyScalar(.22+.95*Math.pow(t,1.5));col[i*3]=c.r;col[i*3+1]=c.g;col[i*3+2]=c.b}
+   g.setAttribute('color',new T.BufferAttribute(col,3));
+   const m=keep(new T.MeshBasicMaterial({vertexColors:true}));tympMats[ti]=m;add(g,m,0,0,-A.rec,'tympanum',{parent:grp,receive:false});
+   const fm=keep(new T.MeshBasicMaterial({color:colors[ti],transparent:true,opacity:0,blending:T.AdditiveBlending,depthWrite:false}));flashMats[ti]=fm;
+   const f=add(new T.ShapeGeometry(sp,24),fm,0,0,-A.rec+.03,'flash',{parent:grp,receive:false});f.renderOrder=3;
+  }
+  let inner=A.w/2,bInner=A.b;
+  A.bands.forEach(band=>{
+   const m=std(team(ti,.55),{roughness:.45,metalness:.1,emissive:colors[ti],emissiveIntensity:band.ei});archMats[ti].push({m,base:band.ei,color:new T.Color(colors[ti])});
+   const g=new T.ExtrudeGeometry(uShape(inner,bInner,band.t,A.spring,0,48),{depth:band.depth,bevelEnabled:false,curveSegments:8});
+   add(g,m,0,0,0,'arch-band',{parent:grp,receive:false});inner+=band.t;bInner+=band.t;
+  });
+  for(const s of [-1,1])add(box(2,11,.8),ribM,s*(inner+1.6),5.5,.4,'pilaster',{parent:grp});
   add(box(2*HX,3.4,.25),std(team(ti,.4),{roughness:.7,metalness:.05}),0,1.7,.125,'dado',{parent:grp});
  }
- // team banners on the side walls, between ribs
+ // team banners on the side walls
  {
   const neutral=std(0x22324a,{roughness:.8,metalness:0}),cyan=std(team(0,.36),{roughness:.8}),crim=std(team(1,.36),{roughness:.8}),stripeM=std(0x6f8296,{roughness:.8});
   for(const s of [-1,1])for(const z of [-20,-12,-4,4,12,20]){
@@ -131,7 +152,6 @@ export function buildLaunchCourt(T,{arena,map,colors,surface,ink=()=>{}}){
  // ---- continuous padded barrier (inner face exactly on the boundary plane) ----
  {
   const B=L.barrier,bt=.11,padH=B.h-B.plinth;
-  // plinth ring: rubber base under the pads
   for(const s of [-1,1]){
    add(box(B.t+.06,B.plinth,2*(D+B.t),1.5),plinthM,s*(W+(B.t+.06)/2),B.plinth/2,0,'barrier');
    add(box(2*W,B.plinth,B.t+.06,1.5),plinthM,0,B.plinth/2,s*(D+(B.t+.06)/2),'barrier');
@@ -143,39 +163,83 @@ export function buildLaunchCourt(T,{arena,map,colors,surface,ink=()=>{}}){
    const m=teamPadM[s>0?1:0];
    for(const q of [-1,1])seg(q*W/2,s*(D+B.t/2),W/2-.02,B.t/2-.01,m);
   }
-  // LED board housing above the sideline barrier (ad boards float on it) + continuous cap ledge
   const len=Math.min(D*1.35,24);
   for(const s of [-1,1]){
    add(box(.1,1.65,len+.4),housingM,s*(W+.6),B.h+.825,0,'housing');
    add(box(.5,.1,sideLen),housingM,s*(W+.31),B.h+.05,0,'housing');
   }
  }
- // ---- curved raked lower seating: nested rounded-rectangle tiers ----
+ // ---- curved raked lower seating with lit aisles and pooled crowd light ----
+ const aisle={z:[],mesh:null,base:new T.Color(0xd8ecff).multiplyScalar(1.5)};
  {
-  const Tn=L.tier,tiers=[];
+  const Tn=L.tier,tiers=[],mixC=(a,b,t)=>new T.Color(a).lerp(new T.Color(b),t).getHex();
   for(let k=0;k<Tn.count;k++){
    const ix=W+Tn.gap+k*Tn.dx,iz=D+Tn.gap+k*Tn.dz,ox=ix+Tn.dx,oz=iz+Tn.dz,ri=Tn.r0+k*Tn.dx,ro=ri+Tn.dx,top=(k+1)*Tn.riser;
    tiers.push({ix,iz,ox,oz,ri,ro,top});
-   add(slab(ox,oz,ro,top,{hole:{hx:ix,hz:iz,r:ri},period:2}),standM,0,0,0,'stand');
+   const tm=surface('concrete',mixC(0x152031,0x2c4058,k/(Tn.count-1)),1,1,{roughness:.92,metalness:.02,bump:.02});
+   add(slab(ox,oz,ro,top,{hole:{hx:ix,hz:iz,r:ri},period:2}),tm,0,0,0,'stand');
   }
   const last=tiers[tiers.length-1];
-  add(slab(HX,HZ,0,last.top,{hole:{hx:last.ox,hz:last.oz,r:last.ro},period:3}),standM,0,0,0,'concourse');
+  add(slab(HX,HZ,0,last.top,{hole:{hx:last.ox,hz:last.oz,r:last.ro},period:3}),surface('concrete',0x182433,1,1,{roughness:.92,metalness:.02,bump:.02}),0,0,0,'concourse');
   const seatG=keep(new T.BoxGeometry(.44,.30,.38)),backG=keep(new T.BoxGeometry(.44,.46,.07)),sm=std(0xffffff,{roughness:.78,metalness:0});
-  const pts=[];
-  tiers.forEach((t,k)=>{for(const p of ringPoints(t.ix+Tn.dx*.5,t.iz+Tn.dz*.5,t.ri+Tn.dx*.5,.62))pts.push({...p,y:t.top,k})});
+  // selective light pools: sideline blocks and behind each end
+  const pools=[[-(W+4.5),-9,6.5],[W+4.5,9,6.5],[0,-(D+4),15],[0,D+4,15]];
+  const lit=(x,z)=>{let m=0;for(const [px,pz,r] of pools){const d=Math.hypot(x-px,z-pz)/r;m=Math.max(m,Math.max(0,1-d*d))}return m};
+  const aislePts=t=>{
+   const mx=t.ix+Tn.dx*.5,mz=t.iz+Tn.dz*.5,out=[];
+   for(const s of [-1,1]){
+    for(const z of [-12.5,-4.2,4.2,12.5])out.push({x:s*mx,z,nx:s,nz:0});
+    for(const x of [-9,0,9])out.push({x,z:s*mz,nx:0,nz:s});
+   }
+   return out;
+  };
+  const pts=[],aisles=[];
+  tiers.forEach((t,k)=>{
+   const ap=aislePts(t);for(const a of ap)aisles.push({...a,y:t.top,k});
+   for(const p of ringPoints(t.ix+Tn.dx*.5,t.iz+Tn.dz*.5,t.ri+Tn.dx*.5,.62))if(!ap.some(a=>Math.hypot(a.x-p.x,a.z-p.z)<.55))pts.push({...p,y:t.top,k});
+  });
   const seats=new T.InstancedMesh(seatG,sm,pts.length),backs=new T.InstancedMesh(backG,sm,pts.length),dummy=new T.Object3D(),c=new T.Color();
   pts.forEach((p,i)=>{
-   const zone=p.z<-D*.55?0:p.z>D*.55?1:-1,yaw=Math.atan2(p.nx,p.nz);
+   const zone=p.z<-D*.55?0:p.z>D*.55?1:-1,yaw=Math.atan2(p.nx,p.nz),lv=lit(p.x,p.z);
    dummy.rotation.set(0,yaw,0);dummy.position.set(p.x,p.y+.15,p.z);dummy.updateMatrix();seats.setMatrixAt(i,dummy.matrix);
    dummy.position.set(p.x+p.nx*.19,p.y+.36,p.z+p.nz*.19);dummy.updateMatrix();backs.setMatrixAt(i,dummy.matrix);
-   c.setHex(zone<0?0x1f2f43:team(zone,.3));seats.setColorAt(i,c);backs.setColorAt(i,c);
-   if(hash(i,p.k)<.6){const base=zone<0?0x3f566f:team(zone,.46),v=.7+hash(i,9)*.3;crowd.push({x:p.x,y:p.y+.49,z:p.z,phase:crowd.length*2.39996,c:new T.Color(base).multiplyScalar(v).getHex()})}
+   c.setHex(zone<0?0x1f2f43:team(zone,.3)).multiplyScalar(.7+2.1*lv);seats.setColorAt(i,c);backs.setColorAt(i,c);
+   if(hash(i,p.k)<.6){const base=zone<0?0x3f566f:team(zone,.46),v=(.5+1.9*lv)*(.75+hash(i,9)*.3);crowd.push({x:p.x,y:p.y+.49,z:p.z,phase:crowd.length*2.39996,c:new T.Color(base).multiplyScalar(v).getHex()})}
   });
   for(const m of [seats,backs]){m.instanceMatrix.needsUpdate=true;if(m.instanceColor)m.instanceColor.needsUpdate=true;m.computeBoundingSphere();m.userData.part='seat';arena.add(m)}
   res.push(seats,backs);
+  const am=keep(new T.MeshBasicMaterial({color:0xffffff})),ag=keep(new T.BoxGeometry(.5,.045,1));
+  const al=new T.InstancedMesh(ag,am,aisles.length);
+  aisles.forEach((a,i)=>{dummy.rotation.set(0,Math.atan2(a.nx,a.nz),0);dummy.position.set(a.x,a.y+.02,a.z);dummy.updateMatrix();al.setMatrixAt(i,dummy.matrix);al.setColorAt(i,aisle.base);aisle.z.push(a.z)});
+  al.instanceMatrix.needsUpdate=true;al.instanceColor.needsUpdate=true;al.computeBoundingSphere();al.userData.part='aisle';arena.add(al);res.push(al);aisle.mesh=al;
  }
- // ---- padded dodgeball cover: rubber base, quilted pad body, round corner posts, team-facing stripes ----
- map.cover.forEach(([x,z,w,d,h],idx)=>{
+ // ---- centre-court emblem: split team ring with a "near miss" comet, flat decal ----
+ {
+  const y=.034;
+  if(typeof document!=='undefined'){
+   const N=1024,K=N/20,cv=document.createElement('canvas');cv.width=cv.height=N;const g=cv.getContext('2d'),css=n=>'#'+n.toString(16).padStart(6,'0'),cx=N/2;
+   if(g){
+    g.fillStyle='rgba(7,16,30,.46)';g.beginPath();g.arc(cx,cx,7.2*K,0,PI*2);g.fill();
+    g.lineCap='butt';g.lineWidth=.62*K;
+    g.strokeStyle=css(colors[0]);g.beginPath();g.arc(cx,cx,6.85*K,PI+.025,PI*2-.025);g.stroke();
+    g.strokeStyle=css(colors[1]);g.beginPath();g.arc(cx,cx,6.85*K,.025,PI-.025);g.stroke();
+    g.lineWidth=.16*K;g.strokeStyle='rgba(233,245,251,.85)';g.beginPath();g.arc(cx,cx,6.3*K,0,PI*2);g.stroke();
+    for(let i=0;i<24;i++){const a=i/24*PI*2;g.strokeStyle=Math.sin(a)<0?css(colors[0]):css(colors[1]);g.lineWidth=.2*K;g.beginPath();g.moveTo(cx+Math.cos(a)*5.5*K,cx+Math.sin(a)*5.5*K);g.lineTo(cx+Math.cos(a)*6*K,cx+Math.sin(a)*6*K);g.stroke()}
+    const a0=-.95,a1=-.5,R=8.35*K;
+    const grad=g.createLinearGradient(cx+Math.cos(a0)*R,cx+Math.sin(a0)*R,cx+Math.cos(a1)*R,cx+Math.sin(a1)*R);grad.addColorStop(0,'rgba(233,245,251,0)');grad.addColorStop(1,'rgba(233,245,251,.95)');
+    g.strokeStyle=grad;g.lineWidth=.42*K;g.lineCap='round';g.beginPath();g.arc(cx,cx,R,a0,a1);g.stroke();
+    g.fillStyle='#f4fbff';g.beginPath();g.arc(cx+Math.cos(a1)*R,cx+Math.sin(a1)*R,.5*K,0,PI*2);g.fill();
+    const tex=keep(new T.CanvasTexture(cv));tex.colorSpace=T.SRGBColorSpace;tex.anisotropy=8;
+    const mat=keep(new T.MeshBasicMaterial({map:tex,transparent:true,depthWrite:false,toneMapped:false}));
+    add(new T.PlaneGeometry(20,20),mat,0,y,0,'emblem',{rx:-PI/2,receive:false}).renderOrder=1;
+   }
+  }else{
+   add(new T.RingGeometry(6.5,7.2,64,1,PI,PI),keep(new T.MeshBasicMaterial({color:colors[0],side:T.DoubleSide})),0,y,0,'emblem',{rx:-PI/2,receive:false});
+   add(new T.RingGeometry(6.5,7.2,64,1,0,PI),keep(new T.MeshBasicMaterial({color:colors[1],side:T.DoubleSide})),0,y,0,'emblem',{rx:-PI/2,receive:false});
+  }
+ }
+ // ---- padded dodgeball cover ----
+ map.cover.forEach(([x,z,w,d,h])=>{
   const g=new T.Group();g.position.set(x,0,z);g.userData.part='cover';g.userData.footprint=[x,z,w,d,h];arena.add(g);
   const base=.26,bt=.12,H=h-base;
   add(slab(w/2,d/2,.12,base,{period:1.2}),coverBaseM,0,0,0,'cover-base',{parent:g,cast:true});
@@ -191,15 +255,54 @@ export function buildLaunchCourt(T,{arena,map,colors,surface,ink=()=>{}}){
    add(new T.BoxGeometry(w*.72,.17,.014),sM,0,base+H*.52,sz*((d-.12)/2+.006),'cover-stripe',{parent:g});
   }
  });
- // ---- lighting: a few hung spots light the court; stands and walls stay darker ----
- const lights=[];
+ // ---- lighting: hung spots light the court; end washes reveal the vault in team colour ----
+ const lights=[],endWash=[],sweep=[];
  for(const sx of [-1,1])for(const sz of [-1,1]){
-  const px=sx*6.5,pz=sz*10,py=16.3,yTop=SPR+RISE*Math.sqrt(1-(px/HX)**2);
-  const spot=new T.SpotLight(0xf3f7ff,150,0,.95,.95,2);spot.position.set(px,py,pz);spot.target.position.set(px*.35,0,pz*.8);arena.add(spot,spot.target);lights.push(spot);
-  const can=add(new T.CylinderGeometry(.4,.34,.9,16),housingM,px,py+.35,pz,'fixture',{receive:false,over:true});
-  const lens=add(new T.CylinderGeometry(.3,.3,.05,16),std(0xffffff,{emissive:0xffffff,emissiveIntensity:1.1}),px,py-.12,pz,'fixture',{receive:false,over:true});
-  const rod=add(new T.CylinderGeometry(.05,.05,yTop-py-.8,8),housingM,px,py+.8+(yTop-py-.8)/2,pz,'fixture',{receive:false,over:true});
-  void can;void lens;void rod;
+  const px=sx*6.5,pz=sz*10,py=16.3+(RISE-9.5)*.35,yTop=SPR+RISE*Math.sqrt(1-(px/HX)**2);
+  const spot=new T.SpotLight(0xf3f7ff,118,0,.95,.95,2);spot.position.set(px,py,pz);spot.target.position.set(px*.35,0,pz*.8);arena.add(spot,spot.target);lights.push(spot);
+  add(new T.CylinderGeometry(.4,.34,.9,16),housingM,px,py+.35,pz,'fixture',{receive:false,over:true});
+  add(new T.CylinderGeometry(.3,.3,.05,16),std(0xffffff,{emissive:0xffffff,emissiveIntensity:1.1}),px,py-.12,pz,'fixture',{receive:false,over:true});
+  add(new T.CylinderGeometry(.05,.05,yTop-py-.8,8),housingM,px,py+.8+(yTop-py-.8)/2,pz,'fixture',{receive:false,over:true});
  }
- return {layout:L,overhead,crowd,lights,dispose(){for(const o of res)o.dispose?.()}};
+ for(const e of [-1,1]){
+  const ti=e>0?1:0,sp=new T.SpotLight(colors[ti],260,0,1,1,2);sp.position.set(0,15.5,e*(HZ-3));sp.target.position.set(0,17.5,e*(HZ-18));arena.add(sp,sp.target);lights.push(sp);endWash[ti]={light:sp,base:260};
+ }
+ for(let i=0;i<2;i++){const sp=new T.SpotLight(0xffffff,0,0,.55,.8,2);sp.position.set(i?9:-9,16.5,0);sp.target.position.set(0,0,0);arena.add(sp,sp.target);lights.push(sp);sweep.push(sp)}
+
+ // ---- venue effects: read-only observers of match state ----
+ const fx=(()=>{
+  let last=null,startAt=null,scoreT=-99,scoreTeam=-1,wasActive=false;const tmp=new T.Color(),tmp2=new T.Color();
+  const api={energy:0,crowd:1,
+   roundStart(now=0){startAt=now},
+   reaction(team=0,now=0){scoreTeam=team;scoreT=now},
+   update(s,reduced=false,now=0){
+    const sc=s?.score||[0,0];
+    if(last){for(const i of [0,1])if(sc[i]>last[i]&&now-scoreT>.5){scoreTeam=i;scoreT=now}}
+    last=[sc[0],sc[1]];
+    const amp=reduced?.35:1,u=startAt===null?-1:(now-startAt)/L.sweepSeconds,sweepOn=u>=0&&u<=1;
+    const sw=sweepOn?Math.sin(PI*u)*amp:0,ts=now-scoreT,flare=ts>=0&&ts<L.scoreSeconds?Math.min(1,ts/.08)*Math.exp(-ts*2.1)*amp:0;
+    const env=[sweepOn?Math.exp(-(((u-.12)/.12)**2)):0,sweepOn?Math.exp(-(((u-.88)/.12)**2)):0];
+    const flareCol=scoreTeam===1?crimC:cyanC;
+    for(const ti of [0,1]){
+     const boost=1+1.8*env[ti]*amp+2.4*flare*(ti===scoreTeam?1.4:1);
+     for(const b of archMats[ti]){b.m.emissive.copy(b.color).lerp(flareCol,Math.min(1,flare*.9));b.m.emissiveIntensity=b.base*boost}
+     tympMats[ti].color.setScalar(1+.8*env[ti]*amp+.9*flare);
+     flashMats[ti].color.copy(flareCol);flashMats[ti].opacity=.5*flare;
+     endWash[ti].light.intensity=endWash[ti].base*(1+1.2*env[ti]*amp+1.5*flare);
+    }
+    const z1=-HZ+2*HZ*sstep(0,1,u),dir=scoreTeam===1?-1:1,z2=-dir*(HZ-4)+dir*2*(HZ-4)*(1-Math.exp(-ts*2.6)),useScore=flare>sw;
+    const zt=useScore?z2:z1,strength=Math.max(sw,flare);
+    tmp.copy(cyanC).lerp(crimC,Math.max(0,Math.min(1,u)));if(useScore)tmp.copy(flareCol);
+    sweep.forEach((sp,i)=>{sp.color.copy(tmp);sp.intensity=520*strength;if(!reduced)sp.target.position.set((i?-1:1)*(5+3*Math.sin((useScore?ts:u*4)*3)),0,zt);else sp.target.position.set(0,0,0)});
+    const active=sweepOn||flare>.01;
+    if(active||wasActive){
+     const a=aisle.mesh;for(let i=0;i<aisle.z.length;i++){const d=Math.abs(aisle.z[i]-zt)/6,bump=strength>0?Math.max(0,1-d*d):0;tmp2.copy(aisle.base).multiplyScalar(1+3.2*bump*strength+.8*flare);a.setColorAt(i,tmp2)}
+     a.instanceColor.needsUpdate=true;
+    }
+    wasActive=active;
+    api.crowd=1+.45*sw+.85*flare;api.energy=1.1*sw+1.3*flare;
+   }};
+  return api;
+ })();
+ return {layout:L,overhead,crowd,lights,fx,dispose(){for(const o of res)o.dispose?.()}};
 }

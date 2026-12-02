@@ -58,3 +58,24 @@ test('ring sampling follows a rounded rectangle with outward unit normals',()=>{
  const pts=ringPoints(10,15,3,.6);assert(pts.length>100);
  for(const p of pts){assert(Math.abs(Math.hypot(p.nx,p.nz)-1)<1e-6);assert(Math.abs(p.x)<=10+1e-6&&Math.abs(p.z)<=15+1e-6)}
 });
+test('scoreboard sits inside the end arch opening',()=>{
+ const L=launchLayout(map),A=L.alcove;
+ assert(L.board.w<=A.w&&L.board.y-L.board.h/2>=A.y0-1e-6,'board within arch width, above the sill');
+ assert(L.board.y+L.board.h/2<=A.spring+1e-6,'board stays in the rectangular part of the arch');
+ assert(A.bands.length>=3&&A.bands.every(b=>b.ei>0),'nested luminous bands');
+});
+test('venue effects are read-only visual envelopes that start and end at rest',()=>{
+ const {built}=build(),fx=built.fx,state={score:[0,0]};
+ fx.update(state,false,0);assert.equal(fx.energy,0);
+ fx.roundStart(1);fx.update(state,false,1+launchLayout(map).sweepSeconds/2);assert(fx.energy>.5,'sweep peaks mid-way');
+ fx.update(state,false,1+launchLayout(map).sweepSeconds+.5);assert.equal(fx.energy,0,'sweep ends');
+ state.score=[0,1];fx.update(state,false,20);fx.update(state,false,20.1);assert(fx.energy>.5,'score change triggers a reaction');
+ fx.update(state,false,20+launchLayout(map).scoreSeconds+1);assert(fx.energy<.05,'reaction decays');
+ assert.deepEqual(state,{score:[0,1]},'effects never write match state');
+ fx.update(state,true,40);fx.reaction(1,40);fx.update(state,true,40.1);assert(fx.energy<1.5,'reduced motion damps the reaction');
+});
+test('aisle strips and crowd light pools stay outside the court',()=>{
+ const {arena}=build();let aisles=0;
+ arena.traverse(o=>{if(o.userData.part==='aisle'){aisles=o.count;for(const {box} of boxes(o.parent).filter(b=>b.o===o))assert(box.min.x>=map.w||box.min.z>=map.d||box.max.x<=-map.w||box.max.z<=-map.d)}});
+ assert(aisles>20,'aisle treads exist');
+});

@@ -15,21 +15,20 @@ try{
  const errors=[];page.on('pageerror',e=>errors.push(e.message));
  await page.goto(url);await page.waitForFunction(()=>!!window.__nearMiss,null,{timeout:30000});
  await page.evaluate(v=>{const m=document.getElementById('map');m.value=String(v);m.dispatchEvent(new Event('input',{bubbles:true}));m.dispatchEvent(new Event('change',{bubbles:true}));const g=document.getElementById('gameMode');g.value='exhibition';g.dispatchEvent(new Event('change',{bubbles:true}));document.getElementById('start').click()},venue);
- await page.waitForFunction(()=>window.__nearMiss.mode==='play',null,{timeout:30000});await page.waitForTimeout(1500);
- // Empty hands, as in the HUD baseline; match is otherwise live.
- await page.evaluate(()=>{const s=window.__nearMiss.state;s.player.hold=false});
- await page.waitForTimeout(600);
+ await page.waitForFunction(()=>window.__nearMiss.mode==='play',null,{timeout:30000});
+ // Freeze the simulation at an exact step so before/after shots show identical athletes.
+ await page.evaluate(t=>{window.__nearMiss.freezeAt=t},Number(process.env.FREEZE_AT||2));
+ await page.waitForFunction(()=>window.__nearMiss.state.time>=window.__nearMiss.freezeAt,null,{timeout:90000});
+ await page.addStyleTag({content:'#hud,#tacticalRadar,#spectateReadout,#rivalInfo,#reticle,#matchIntro,#coach,#notice{display:none!important}'});
+ await page.evaluate(()=>window.__nearMiss.visuals.setFxClock(1e6));// settle venue effects so stills are deterministic
+ await page.waitForTimeout(1500);
+ const {w,d}=await page.evaluate(()=>({w:window.__nearMiss.state.map.w,d:window.__nearMiss.state.map.d}));
  await page.screenshot({path:resolve(out,`${tag}-spawn.png`)});
- const hide=await page.addStyleTag({content:'#hud,#tacticalRadar,#spectateReadout,#rivalInfo,.reticle,#crosshair,#aim{display:none!important}'});await page.waitForTimeout(200);
- await page.screenshot({path:resolve(out,`${tag}-spawn-clean.png`)});await hide.evaluate(n=>n.remove());
- const dims=await page.evaluate(()=>({w:window.__nearMiss.state.map.w,d:window.__nearMiss.state.map.d}));
- const {w,d}=dims;
  // Sideline: inside the touchline (within the gameplay camera's clamp), looking diagonally across the court.
- await page.evaluate(([w,d])=>{window.__nearMiss.captureView={pos:[-w+1.2,3.2,-d*.5],look:[w*.45,1.4,d*.45],fov:65}},[w,d]);await page.waitForTimeout(500);
+ await page.evaluate(([w,d])=>{window.__nearMiss.captureView={pos:[-w+1.2,3.2,-d*.5],look:[w*.45,1.4,d*.45],fov:65}},[w,d]);await page.waitForTimeout(600);
  await page.screenshot({path:resolve(out,`${tag}-sideline.png`)});
  // Empty court: no athletes, elevated end-line view showing the architecture.
- await page.evaluate(([w,d])=>{window.__nearMiss.captureView={pos:[0,5.2,-d-1.5],look:[0,3.2,d],fov:70,hideActors:true}},[w,d]);await page.waitForTimeout(500);
- await page.addStyleTag({content:'#hud,#tacticalRadar,#spectateReadout,#rivalInfo,.reticle,#crosshair,#aim{display:none!important}'});await page.waitForTimeout(200);
+ await page.evaluate(([w,d])=>{window.__nearMiss.captureView={pos:[0,5.2,-d-1.5],look:[0,3.2,d],fov:70,hideActors:true}},[w,d]);await page.waitForTimeout(600);
  await page.screenshot({path:resolve(out,`${tag}-empty.png`)});
  if(errors.length)console.error('PAGE ERRORS:',errors.join('; '));
 }finally{await browser?.close();server.kill('SIGTERM')}
