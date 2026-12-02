@@ -22,6 +22,13 @@ function instanced(T,k,geo,mat,items,part='venue'){
  items.forEach((q,i)=>{o.position.set(q.x,q.y,q.z);o.rotation.set(q.rx||0,q.ry||0,q.rz||0);o.scale.set(q.sx||1,q.sy||1,q.sz||1);o.updateMatrix();im.setMatrixAt(i,o.matrix);if(q.c!==undefined)im.setColorAt(i,c.setHex(q.c))});
  im.instanceMatrix.needsUpdate=true;if(im.instanceColor)im.instanceColor.needsUpdate=true;im.computeBoundingSphere();im.userData.part=part;im.castShadow=false;return im;
 }
+// flat floor wear/inlay decals (y<.02): soft ellipses for stains, hairlines for tile joints
+function stains(T,k,arena,items,{tex,color=0x000000,opacity=.3}){
+ const d=new Uint8Array(32*32*4);for(let y=0;y<32;y++)for(let x=0;x<32;x++){const r=Math.hypot((x+.5)/16-1,(y+.5)/16-1),i=(y*32+x)*4;d[i+3]=Math.max(0,Math.min(255,255*Math.pow(Math.max(0,1-r),1.4)))}
+ const t=new T.DataTexture(d,32,32,T.RGBAFormat);t.magFilter=t.minFilter=T.LinearFilter;t.generateMipmaps=false;t.needsUpdate=true;k.keep(t);
+ const m=k.keep(new T.MeshBasicMaterial({map:t,color,transparent:true,opacity,depthWrite:false,toneMapped:false,polygonOffset:true,polygonOffsetFactor:-1}));
+ const im=instanced(T,k,new T.PlaneGeometry(1,1),m,items.map(q=>({x:q.x,y:.009+(q.dy||0),z:q.z,rx:-PI/2,rz:q.rot||0,sx:q.w,sy:q.l,sz:1})),'floor-wear');im.renderOrder=1;arena.add(im);
+}
 const finish=(k,fx,lights=[],lightScale=1)=>({overhead:k.overhead,lights,fx,lightScale,dispose(){for(const o of k.res)o.dispose?.()}});
 
 // ---------------- PARKING DECK: low, compressed, concrete ----------------
@@ -57,6 +64,8 @@ function buildParkingDeck(T,{arena,map,colors,surface}){
  const exit=k.glow(0x4dffa0,1.6);for(const e of [-1,1])k.box(exit.m,1.6,.45,.12,0,SL-1.9,e*(D+3),{part:'exit',receive:false});
  // low-level pools of team colour at the corners (single cheap point lights)
  const lights=[];
+ {const items=[];for(let i=0;i<16;i++)items.push({x:(hash(i,21)-.5)*2*(W-1),z:(hash(i,22)-.5)*2*(D-1.5),w:.8+hash(i,23)*1.6,l:.6+hash(i,24)*1.2,rot:hash(i,25)*PI});stains(T,k,arena,items,{opacity:.34});
+  const marks=[];for(let i=0;i<7;i++)marks.push({x:(hash(i,31)-.5)*2*(W-2),z:(hash(i,32)-.5)*2*(D-4),w:.28,l:4+hash(i,33)*5,rot:(hash(i,34)-.5)*.5,dy:.001});stains(T,k,arena,marks,{opacity:.22})}
  const fx=createVenueFx(T,{colors,ends});
  return finish(k,fx,lights,.82);
 }
@@ -84,7 +93,7 @@ function buildApex(T,{arena,map,colors,surface}){
  const bm=new T.MeshBasicMaterial({color:0xffffff,toneMapped:false});k.keep(bm);
  const bi=instanced(T,k,new T.SphereGeometry(1,8,6),bm,bulbs,'string');arena.add(bi);k.overhead.push(bi);
  const fx=createVenueFx(T,{colors,ends});
- return finish(k,fx,[],1);
+ return finish(k,fx,[],.66);
 }
 
 // ---------------- HOTEL LOBBY: grand staircase, arched glazing, crystal chandeliers ----------------
@@ -111,6 +120,7 @@ function buildLobby(T,{arena,map,colors,surface}){
  // crystal drops on the existing chandelier rings (z at -.55d, 0, .55d, radius 2.6, y 9.5)
  const drops=[];let n=0;for(const z of [-D*.55,0,D*.55])for(let a=0;a<28;a++){const th=a/28*PI*2,r=a%2?2.6:1.7;drops.push({x:Math.cos(th)*r,y:8.4+(a%3)*.18,z:z+Math.sin(th)*r,sx:.1,sy:.34,sz:.1,c:0xfff3d6});n++}
  const dm=new T.MeshBasicMaterial({color:0xfff3d6,toneMapped:false});k.keep(dm);const di=instanced(T,k,new T.OctahedronGeometry(1,0),dm,drops,'crystal');arena.add(di);k.overhead.push(di);
+ {const j=[];for(let x=-W+2.4;x<W-.1;x+=2.4)j.push({x,z:0,w:.05,l:2*D,rot:0});for(let z=-D+3.5;z<D-.1;z+=3.5)j.push({x:0,z,w:2*W,l:.05,rot:0});stains(T,k,arena,j.map(q=>({...q,w:q.w,l:q.l})),{color:0x8a6a3a,opacity:.4})}
  const fx=createVenueFx(T,{colors,ends});
- return finish(k,fx,[],1);
+ return finish(k,fx,[],.7);
 }

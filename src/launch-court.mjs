@@ -204,7 +204,7 @@ export function buildLaunchCourt(T,{arena,map,colors,surface,ink=()=>{}}){
    dummy.rotation.set(0,yaw,0);dummy.position.set(p.x,p.y+.15,p.z);dummy.updateMatrix();seats.setMatrixAt(i,dummy.matrix);
    dummy.position.set(p.x+p.nx*.19,p.y+.36,p.z+p.nz*.19);dummy.updateMatrix();backs.setMatrixAt(i,dummy.matrix);
    c.setHex(zone<0?0x1f2f43:team(zone,.3)).multiplyScalar(.7+2.1*lv);seats.setColorAt(i,c);backs.setColorAt(i,c);
-   if(hash(i,p.k)<.6){const base=zone<0?0x3f566f:team(zone,.46),v=(.5+1.9*lv)*(.75+hash(i,9)*.3);crowd.push({x:p.x,y:p.y+.49,z:p.z,phase:crowd.length*2.39996,c:new T.Color(base).multiplyScalar(v).getHex()})}
+   if(hash(i,p.k)<.6){const nv=hash(i,11),base=nv<.22?[0xcfd6dd,0x2a303a,0x8a8f98,0x5a6270][Math.floor(hash(i,12)*4)]:zone<0?0x3f566f:team(zone,.46),v=(.5+1.9*lv)*(.75+hash(i,9)*.3);crowd.push({x:p.x,y:p.y+.49,z:p.z,phase:crowd.length*2.39996,c:new T.Color(base).multiplyScalar(v).getHex()})}
   });
   for(const m of [seats,backs]){m.instanceMatrix.needsUpdate=true;if(m.instanceColor)m.instanceColor.needsUpdate=true;m.computeBoundingSphere();m.userData.part='seat';arena.add(m)}
   res.push(seats,backs);
