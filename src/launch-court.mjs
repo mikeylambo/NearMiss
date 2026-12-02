@@ -103,10 +103,10 @@ export function buildLaunchCourt(T,{arena,map,colors,surface,ink=()=>{}}){
  // fewer, larger structural ribs
  {
   const t=L.rib.thick,g=uv(new T.ExtrudeGeometry(uShape(HX-t,RISE-t,t,SPR,0,40),{depth:L.rib.depth,bevelEnabled:false,curveSegments:8}),1/2,1/2);g.translate(0,0,-L.rib.depth/2);keep(g);
-  for(let z=-3*L.rib.step;z<=3*L.rib.step;z+=L.rib.step){const m=new T.Mesh(g,ribM);m.position.z=z;m.userData.part='rib';m.receiveShadow=false;arena.add(m);overhead.push(m)}
+  for(let z=-3*L.rib.step;z<=3*L.rib.step;z+=L.rib.step){const m=new T.Mesh(g,ribM);m.position.z=z;m.userData.part='rib';m.receiveShadow=false;m.castShadow=true;arena.add(m);overhead.push(m)}
  }
  // ---- end arches: nested team light bands, recessed lit tympanum, scoreboard bay ----
- const A=L.alcove,archMats=[[],[]],tympMats=[],flashMats=[],cyanC=new T.Color(colors[0]),crimC=new T.Color(colors[1]);
+ const spill=[[],[]],A=L.alcove,archMats=[[],[]],tympMats=[],flashMats=[],cyanC=new T.Color(colors[0]),crimC=new T.Color(colors[1]);
  for(const e of [-1,1]){
   const ti=e>0?1:0,grp=new T.Group();
   grp.position.set(0,0,e*HZ);grp.rotation.y=e>0?PI:0;arena.add(grp);
@@ -156,7 +156,7 @@ export function buildLaunchCourt(T,{arena,map,colors,surface,ink=()=>{}}){
    add(box(B.t+.06,B.plinth,2*(D+B.t),1.5),plinthM,s*(W+(B.t+.06)/2),B.plinth/2,0,'barrier');
    add(box(2*W,B.plinth,B.t+.06,1.5),plinthM,0,B.plinth/2,s*(D+(B.t+.06)/2),'barrier');
   }
-  const seg=(cx,cz,hx,hz,m)=>add(slab(hx,hz,.14,padH,{bevel:bt,period:1.2}),m,cx,B.plinth,cz,'barrier',{cast:false});
+  const seg=(cx,cz,hx,hz,m)=>add(slab(hx,hz,.14,padH,{bevel:bt,period:1.2}),m,cx,B.plinth,cz,'barrier',{cast:true});
   const sideLen=2*(D+B.t),n=3,L1=sideLen/n;
   for(const s of [-1,1]){
    for(let i=0;i<n;i++)seg(s*(W+B.t/2),-(D+B.t)+L1*(i+.5),B.t/2-.01,L1/2-.02,sidePadM);
@@ -250,11 +250,62 @@ export function buildLaunchCourt(T,{arena,map,colors,surface,ink=()=>{}}){
    add(new T.CylinderGeometry(r,r,ph,16),postM,sx*(w/2-r),base+ph/2,sz*(d/2-r),'cover-post',{parent:g,cast:true});
    add(new T.SphereGeometry(r,16,10),postM,sx*(w/2-r),h-r,sz*(d/2-r),'cover-post',{parent:g,cast:true});
   }
-  for(const sz of [-1,1]){
+  {
+  // stitched seams and corner straps (inside the footprint, so collision geometry is unchanged)
+  const seam=std(0x1b140d,{roughness:.9}),ex=(w-.12)/2+.007,ez=(d-.12)/2+.007;
+  for(const f of [-1,1]){
+   for(const yy of [.3,.75])add(new T.BoxGeometry(w-.5,.022,.012),seam,0,base+H*yy,f*ez,'cover-seam',{parent:g});
+   add(new T.BoxGeometry(.022,H-.3,.012),seam,0,base+H*.52,f*ez,'cover-seam',{parent:g});
+   for(const yy of [.3,.75])add(new T.BoxGeometry(.012,.022,d-.5),seam,f*ex,base+H*yy,0,'cover-seam',{parent:g});
+   for(const q of [-1,1]){add(new T.BoxGeometry(.13,H-.1,.014),postM,q*(w/2-.55),base+H/2,f*ez,'cover-strap',{parent:g});}
+  }
+ }
+ for(const sz of [-1,1]){
    const sM=std(team(sz>0?1:0,.85),{roughness:.6,metalness:0,emissive:team(sz>0?1:0,.85),emissiveIntensity:.08});
    add(new T.BoxGeometry(w*.72,.17,.014),sM,0,base+H*.52,sz*((d-.12)/2+.006),'cover-stripe',{parent:g});
   }
  });
+ // ---- grounding: contact shadows (stand-in for baked AO), floor seams, team light spill ----
+ {
+  const soft=(n,fn,rgb=0)=>{const d=new Uint8Array(n*n*4);for(let y=0;y<n;y++)for(let x=0;x<n;x++){const a=fn((x+.5)/n,(y+.5)/n);const i=(y*n+x)*4;d[i]=d[i+1]=d[i+2]=rgb;d[i+3]=Math.max(0,Math.min(255,a*255))}const t=keep(new T.DataTexture(d,n,n,T.RGBAFormat));t.magFilter=t.minFilter=T.LinearFilter;t.generateMipmaps=false;t.needsUpdate=true;return t};
+  // rectangular falloff: opaque under the object footprint, fading to nothing over `m` metres
+  const rectAO=(w,d,m,k)=>soft(64,(u,v)=>{const dx=Math.max(0,Math.abs(u-.5)*(w+2*m)-w/2),dz=Math.max(0,Math.abs(v-.5)*(d+2*m)-d/2),q=Math.hypot(dx,dz)/m;return k*Math.pow(Math.max(0,1-q),1.7)});
+  const aoMat=t=>keep(new T.MeshBasicMaterial({map:t,transparent:true,depthWrite:false,toneMapped:false,polygonOffset:true,polygonOffsetFactor:-2}));
+  for(const [x,z,w,d] of map.cover){const m=.7,mesh=add(new T.PlaneGeometry(w+2*m,d+2*m),aoMat(rectAO(w,d,m,.62)),x,.012,z,'contact-ao',{rx:-PI/2,receive:false});mesh.renderOrder=1}
+  // barrier contact: a soft band just inside every boundary
+  const edge=soft(32,(u,v)=>.5*Math.pow(1-v,2)),em=aoMat(edge);
+  for(const s of [-1,1]){
+   add(new T.PlaneGeometry(2*D,1.1),em,s*(W-.55),.011,0,'contact-ao',{rx:-PI/2,rz:s>0?PI/2:-PI/2,receive:false}).renderOrder=1;
+   add(new T.PlaneGeometry(2*W,1.1),em,0,.011,s*(D-.55),'contact-ao',{rx:-PI/2,rz:s>0?0:PI,receive:false}).renderOrder=1;
+  }
+  // faint panel seams on the sports floor (instanced hairlines)
+  const hair=[];for(let x=-W+2;x<W-.1;x+=2)hair.push({x,z:0,sx:.018,sz:2*D});for(let z=-D+3;z<D-.1;z+=3)hair.push({x:0,z,sx:2*W,sz:.018});
+  const hm=keep(new T.MeshBasicMaterial({color:0x04080d,transparent:true,opacity:.22,depthWrite:false})),hg=keep(new T.BoxGeometry(1,.002,1)),hi=new T.InstancedMesh(hg,hm,hair.length),hd=new T.Object3D();
+  hair.forEach((q,i)=>{hd.position.set(q.x,.004,q.z);hd.scale.set(q.sx,1,q.sz);hd.updateMatrix();hi.setMatrixAt(i,hd.matrix)});hi.instanceMatrix.needsUpdate=true;hi.computeBoundingSphere();hi.userData.part='seam';arena.add(hi);
+  // light spill: each arch throws a wide wash of its colour onto the floor and barrier end
+  for(const e of [-1,1]){
+   const ti=e>0?1:0,t=soft(64,(u,v)=>.85*Math.pow(v,2.2)*Math.pow(Math.max(0,1-Math.abs(u-.5)*2),.8),255),m=keep(new T.MeshBasicMaterial({map:t,color:colors[ti],transparent:true,opacity:.13,depthWrite:false,blending:T.AdditiveBlending,toneMapped:false}));
+   m.map.colorSpace=T.NoColorSpace;
+   const sp=add(new T.PlaneGeometry(2*W-1,11),m,0,.014,e*(D-5.4),'spill',{rx:-PI/2,rz:e>0?PI:0,receive:false});sp.renderOrder=2;spill[ti].push(m);
+  }
+ }
+ // ---- structure detail: purlins, a hung lighting truss, barrier LED line, stand guard rail ----
+ {
+  const g=keep(new T.CylinderGeometry(.11,.11,2*HZ-2,8));
+  for(let i=1;i<14;i++){const th=i/14*PI,x=HX*.985*Math.cos(th),y=SPR+RISE*.985*Math.sin(th),m=new T.Mesh(g,ribM);m.rotation.x=PI/2;m.position.set(x,y,0);m.userData.part='purlin';m.receiveShadow=false;arena.add(m);overhead.push(m)}
+  const trussM=std(0x3a4a5e,{roughness:.45,metalness:.75});
+  for(const sx of [-1,1]){add(new T.BoxGeometry(.24,.24,2*HZ-8),trussM,sx*6.5,18.2,0,'truss',{receive:false,over:true,cast:true})}
+  for(const z of [-10,10])add(new T.BoxGeometry(13,.18,.18),trussM,0,18.2,z,'truss',{receive:false,over:true});
+  for(const sz of [-1,1])for(const sx of [-1,1])add(new T.CylinderGeometry(.04,.04,1.4,6),trussM,sx*6.5,17.5,sz*10,'truss',{receive:false,over:true});
+  // barrier LED line: team-coloured at the ends, cool white on the sidelines (flares with the venue effects)
+  for(const e of [-1,1]){const ti=e>0?1:0,gm=std(team(ti,.6),{emissive:colors[ti],emissiveIntensity:.9,roughness:.5});archMats[ti].push({m:gm,base:.9,color:new T.Color(colors[ti])});add(new T.BoxGeometry(2*W,.035,.03),gm,0,L.barrier.plinth+.02,e*(D+.04),'barrier-led',{receive:false})}
+  const lm=std(0xcfe8ff,{emissive:0xcfe8ff,emissiveIntensity:.55,roughness:.5});for(const sx of [-1,1])add(new T.BoxGeometry(.03,.035,2*D),lm,sx*(W+.04),L.barrier.plinth+.02,0,'barrier-led',{receive:false});
+  // top-of-bowl guard rail: posts plus a rail
+  const T0=L.tier,top=T0.count*T0.riser,ro=ringPoints(W+T0.gap+T0.count*T0.dx-.3,D+T0.gap+T0.count*T0.dz-.3,T0.r0+T0.count*T0.dx-.3,2.2),rm=std(0x8fa4b8,{roughness:.35,metalness:.8});
+  const posts=new T.InstancedMesh(keep(new T.CylinderGeometry(.03,.03,1,6)),rm,ro.length),segs=new T.InstancedMesh(keep(new T.BoxGeometry(1,.04,.04)),rm,ro.length),dm=new T.Object3D();
+  ro.forEach((p,i)=>{dm.rotation.set(0,0,0);dm.scale.set(1,1,1);dm.position.set(p.x,top+.5,p.z);dm.scale.set(1,1,1);dm.updateMatrix();posts.setMatrixAt(i,dm.matrix);const q=ro[(i+1)%ro.length],len=Math.hypot(q.x-p.x,q.z-p.z);dm.position.set((p.x+q.x)/2,top+1,(p.z+q.z)/2);dm.rotation.set(0,-Math.atan2(q.z-p.z,q.x-p.x),0);dm.scale.set(len,1,1);dm.updateMatrix();segs.setMatrixAt(i,dm.matrix)});
+  posts.instanceMatrix.needsUpdate=segs.instanceMatrix.needsUpdate=true;posts.computeBoundingSphere();segs.computeBoundingSphere();posts.userData.part=segs.userData.part='guardrail';arena.add(posts,segs);
+ }
  // ---- lighting: hung spots light the court; end washes reveal the vault in team colour ----
  const lights=[],endWash=[],sweep=[];
  for(const sx of [-1,1])for(const sz of [-1,1]){
@@ -289,6 +340,7 @@ export function buildLaunchCourt(T,{arena,map,colors,surface,ink=()=>{}}){
      tympMats[ti].color.setScalar(1+.8*env[ti]*amp+.9*flare);
      flashMats[ti].color.copy(flareCol);flashMats[ti].opacity=.5*flare;
      endWash[ti].light.intensity=endWash[ti].base*(1+1.2*env[ti]*amp+1.5*flare);
+     for(const sm of spill[ti])sm.opacity=.13*(1+1.4*env[ti]*amp+1.8*flare*(ti===scoreTeam?1:.4));
     }
     const z1=-HZ+2*HZ*sstep(0,1,u),dir=scoreTeam===1?-1:1,z2=-dir*(HZ-4)+dir*2*(HZ-4)*(1-Math.exp(-ts*2.6)),useScore=flare>sw;
     const zt=useScore?z2:z1,strength=Math.max(sw,flare);

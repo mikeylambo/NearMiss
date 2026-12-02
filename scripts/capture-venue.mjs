@@ -20,6 +20,7 @@ try{
  await page.evaluate(t=>{window.__nearMiss.freezeAt=t},Number(process.env.FREEZE_AT||2));
  await page.waitForFunction(()=>window.__nearMiss.state.time>=window.__nearMiss.freezeAt,null,{timeout:90000});
  await page.addStyleTag({content:'#hud,#tacticalRadar,#spectateReadout,#rivalInfo,#reticle,#matchIntro,#coach,#notice{display:none!important}'});
+ if(process.env.POST==='0')await page.evaluate(()=>{window.__nearMiss.post.enabled=false});
  await page.evaluate(()=>window.__nearMiss.visuals.setFxClock(1e6));// settle venue effects so stills are deterministic
  await page.waitForTimeout(1500);
  const {w,d}=await page.evaluate(()=>({w:window.__nearMiss.state.map.w,d:window.__nearMiss.state.map.d}));
