@@ -19,7 +19,7 @@ const hueDist=(a,b)=>{const d=Math.abs(a-b)%1;return Math.min(d,1-d)};
 const smooth=(a,b,x)=>{const t=Math.max(0,Math.min(1,(x-a)/(b-a)));return t*t*(3-2*t)};
 
 // Mask 0..1: how strongly a pixel (linear or sRGB 0..1 triple) belongs to the key-colour accent zone. Mirrors the shader below.
-export function accentMask(rgb,{key=DEFAULT_KEY,hueTol=.07,minSat=.32}={}){
+export function accentMask(rgb,{key=DEFAULT_KEY,hueTol=.05,minSat=.45}={}){
  const [h,s,v]=hsv(rgb),[kh]=hsv(rgbOf(key));
  return (1-smooth(hueTol*.55,hueTol,hueDist(h,kh)))*smooth(minSat*.6,minSat,s)*smooth(.12,.3,v)
 }
@@ -33,7 +33,7 @@ export function recolorPixel(rgb,teamHex,opts={}){
 }
 
 // Patch a MeshStandard/Physical material in place. `material.map` must be the albedo (sRGB); the shader works on the sampled colour.
-export function applyTeamAccent(T,material,teamHex,{key=DEFAULT_KEY,hueTol=.07,minSat=.32}={}){
+export function applyTeamAccent(T,material,teamHex,{key=DEFAULT_KEY,hueTol=.05,minSat=.45}={}){
  if(!material?.map)return material;
  const [kh]=hsv(rgbOf(key)),t=new T.Color(teamHex),u={tmKey:{value:kh},tmTol:{value:hueTol},tmSat:{value:minSat},tmTeam:{value:new T.Vector3(t.r,t.g,t.b)}};
  material.userData.teamAccent=u;
