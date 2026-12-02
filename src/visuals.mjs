@@ -4,6 +4,7 @@ import {RenderPool,projectileKey} from './performance.mjs';
 import {createVenueDisplays} from './venue-media.mjs';
 import {SURFACES,courtSurface,upgradeSurface} from './court-materials.mjs';
 import {buildLaunchCourt} from './launch-court.mjs';
+import {venueSetFor} from './venue-sets.mjs';
 // NEAR MISS / kinetic athletics. All geometry and materials are original procedural assets.
 // Per-venue atmosphere: day, sunset and snow courts sit beside the night courts so every arena reads as its own world.
 export const SKIES=[
@@ -71,7 +72,7 @@ export function createVisuals(T,scene,arena,players,projectiles,colors,dark){
   const R=(c,x,y,z,r,em=0)=>items.push(['ring',c,x,y,z,r,r,r,em,-Math.PI/2,0,0]);
   B(l.ground,0,-.65,0,map.w*2+22,.6,map.d*2+24);
   B(l.floor,0,-.22,0,map.w*2,.4,map.d*2);
-  surfaceMesh(new T.PlaneGeometry(map.w*2,map.d*2),surface(spec.floor,new T.Color(l.floor).lerp(new T.Color(0xffffff),vault?.2:.28).getHex(),map.w*2/spec.tile,map.d*2/spec.tile,vault?{...spec,roughness:.62}:spec),0,-.018,0,-Math.PI/2);
+  surfaceMesh(new T.PlaneGeometry(map.w*2,map.d*2),surface(spec.floor,new T.Color(l.floor).lerp(new T.Color(0xffffff),vault?.04:.28).getHex(),map.w*2/spec.tile,map.d*2/spec.tile,vault?{...spec,roughness:.62}:spec),0,-.018,0,-Math.PI/2);
   if(matrix){const size=64,data=new Uint8Array(size*size*4);for(let y=0;y<size;y++)for(let x=0;x<size;x++){const line=x<2||y<2,i=(y*size+x)*4;data[i]=56;data[i+1]=255;data[i+2]=140;data[i+3]=line?255:0}const tex=new T.DataTexture(data,size,size,T.RGBAFormat);tex.wrapS=tex.wrapT=T.RepeatWrapping;tex.repeat.set(map.w*2/2,map.d*2/2);tex.magFilter=T.LinearFilter;tex.minFilter=T.LinearMipmapLinearFilter;tex.generateMipmaps=true;tex.colorSpace=T.SRGBColorSpace;tex.needsUpdate=true;const gm=new T.MeshBasicMaterial({map:tex,transparent:true,opacity:1,depthWrite:false,blending:T.AdditiveBlending}),gg=new T.PlaneGeometry(map.w*2,map.d*2);gridMesh=new T.Mesh(gg,gm);gridMesh.position.set(0,.03,0);gridMesh.rotation.x=-Math.PI/2;arena.add(gridMesh);gridStart=performance.now();courtResources.push({dispose(){tex.dispose();gm.dispose();gg.dispose()}})}
   const padMat=surface('mesh',0x283b4c,3,3,{roughness:.91,metalness:.05,bump:.018});
   // Court markings, broad dark lanes, and a clean central target graphic.
@@ -149,7 +150,7 @@ export function createVisuals(T,scene,arena,players,projectiles,colors,dark){
    for(const side of [-1,1]){B(0x2a1d14,0,.8,side*(map.d+4),9,1.6,1.6);B(0xd2a24a,0,1.65,side*(map.d+4),9.2,.12,1.8,.4);for(let i=0;i<7;i++)B(0xe9e2d6,side>0?-5+i*1.7:-5+i*1.7,.2+i*.25,side*(map.d+9+i*.7),9,.3,.9)}}
   if(l.architecture==='apex')for(const z of [-map.d-2,map.d+2]){B(l.steel,0,14,z,map.w*2+8,.8,1);B(l.accent,0,13.5,z,map.w*2+6,.13,.18,.8)}
   for(let z=-map.d+2;z<map.d;z+=2)for(const side of [-1,1])B(l.trim,side*(map.w-1.6),.023,z,.36,.018,.035,.12);
-  const roof=i=>i[0]==='box'&&i[3]>=8&&Math.abs(i[2])<.1&&i[5]>=map.w*2;batch(arena,items.filter(i=>!roof(i)));const before=arena.children.length;batch(arena,items.filter(roof));overhead=arena.children.slice(before);if(launch)overhead.push(...launch.overhead);
+  const roof=i=>i[0]==='box'&&i[3]>=8&&Math.abs(i[2])<.1&&i[5]>=map.w*2;batch(arena,items.filter(i=>!roof(i)));const before=arena.children.length;batch(arena,items.filter(roof));overhead=arena.children.slice(before);if(launch)overhead.push(...launch.overhead);const setBuilder=venueSetFor(l.architecture);if(setBuilder&&!matrix){const set=setBuilder(T,{arena,map,colors,surface});courtResources.push(set);venueFx=set.fx;overhead.push(...set.overhead);lightScale=set.lightScale}
   // Low-cost spectator silhouettes outside the collision boundaries. Two instanced meshes.
   const seats=vault?launch.crowd.map(q=>({...q})):[];if(!vault)for(const side of [-1,1]){for(let x=-map.w+1;x<map.w-1;x+=1.35)seats.push({x,y:.85,z:side*(map.d+2.2),phase:seats.length*2.39996})}
   const torsoCrowd=new T.InstancedMesh(geo.taper,mat(vault?0xffffff:l.trim,0,.05),seats.length),headCrowd=new T.InstancedMesh(geo.sphere,mat(vault?0x66707c:0xc2cad1,0,.02),seats.length);if(vault&&seats.length){const cc=new T.Color();seats.forEach((q,i)=>torsoCrowd.setColorAt(i,cc.set(q.c)));torsoCrowd.instanceColor.needsUpdate=true}torsoCrowd.frustumCulled=headCrowd.frustumCulled=false;arena.add(torsoCrowd,headCrowd);crowd={seats,torsoCrowd,headCrowd};updateVenue(0,0,true);
