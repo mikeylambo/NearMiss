@@ -34,12 +34,16 @@ let arena=new T.Group(),players=new T.Group(),projectiles=new T.Group();scene.ad
 const visuals=createVisuals(T,scene,arena,players,projectiles,colors,dark);visuals.attachRenderer(renderer);
 fetch('/textures/manifest.json').then(r=>r.ok?r.json():{}).then(x=>setExternalTextures(x)).catch(()=>{});
 let arenaMedia={};fetch('/arena-media/manifest.json').then(r=>r.ok?r.json():{}).then(x=>{if(x&&typeof x==='object')arenaMedia=x}).catch(()=>{});
-let rigTemplate=null,rigs=new Map(),rigGeneration=0;
+let rigTemplates=[],rigs=new Map(),rigGeneration=0;
+const ROSTER=['01-blond-curls-bruiser','02-lean-dark-hair','03-braids-bruiser','04-low-ponytail-vest','05-high-ponytail-shorts','06-curly-puff-jumpsuit'];
+function setTemplates(next){clearRigs();for(const t of rigTemplates)disposeAthleteTemplate(t);rigTemplates=next}
 function clearRigs(){for(const rig of rigs.values())rig.dispose();rigs.clear();for(const m of actorMeshes.values())m.body.visible=true}
-function mountRigs(){clearRigs();if(!rigTemplate)return;try{for(const a of state.actors){const mesh=actorMeshes.get(a.id);const rig=attachAthlete(rigTemplate,mesh.root,colors[a.team]);rigs.set(a.id,rig);mesh.body.visible=false}}catch(e){clearRigs();$('rigStatus').textContent='Rig fallback: '+e.message}}
+function mountRigs(){clearRigs();if(!rigTemplates.length)return;try{state.actors.forEach((a,i)=>{const mesh=actorMeshes.get(a.id);const rig=attachAthlete(rigTemplates[i%rigTemplates.length],mesh.root,colors[a.team]);rigs.set(a.id,rig);mesh.body.visible=false})}catch(e){clearRigs();$('rigStatus').textContent='Rig fallback: '+e.message}}
 function rigStatus(value){$('rigStatus').textContent=value}
-$('rigFile').onchange=async e=>{const file=e.target.files?.[0];if(!file)return;const generation=++rigGeneration;rigStatus('Loading '+file.name+'…');try{const next=await loadAthlete(await file.arrayBuffer());if(generation!==rigGeneration){disposeAthleteTemplate(next);return}clearRigs();disposeAthleteTemplate(rigTemplate);rigTemplate=next;rigStatus('Skinned athlete loaded · '+next.clips.size+' clips');mountRigs()}catch(err){if(generation===rigGeneration)rigStatus('Import failed: '+err.message)}};
-$('rigReset').onclick=()=>{rigGeneration++;clearRigs();disposeAthleteTemplate(rigTemplate);rigTemplate=null;$('rigFile').value='';rigStatus('Procedural athlete active')};
+$('rigFile').onchange=async e=>{const file=e.target.files?.[0];if(!file)return;const generation=++rigGeneration;rigStatus('Loading '+file.name+'…');try{const next=await loadAthlete(await file.arrayBuffer());if(generation!==rigGeneration){disposeAthleteTemplate(next);return}localStorage.removeItem('nm-roster');setTemplates([next]);rigStatus('Skinned athlete loaded · '+next.clips.size+' clips');mountRigs()}catch(err){if(generation===rigGeneration)rigStatus('Import failed: '+err.message)}};
+async function loadRoster(){const generation=++rigGeneration;rigStatus('Loading Season Zero roster…');try{const next=await Promise.all(ROSTER.map(async n=>{const r=await fetch('/athletes/'+n+'.glb');if(!r.ok)throw Error(n+' '+r.status);return loadAthlete(await r.arrayBuffer())}));if(generation!==rigGeneration){next.forEach(disposeAthleteTemplate);return}setTemplates(next);localStorage.setItem('nm-roster','1');rigStatus('Season Zero roster · '+next.length+' athletes');mountRigs()}catch(err){if(generation===rigGeneration)rigStatus('Roster failed: '+err.message)}}
+$('rigRoster').onclick=loadRoster;if(localStorage.getItem('nm-roster'))loadRoster();
+$('rigReset').onclick=()=>{rigGeneration++;setTemplates([]);localStorage.removeItem('nm-roster');$('rigFile').value='';rigStatus('Procedural athlete active')};
 const guideGeo=new T.BufferGeometry(),guidePositions=new Float32Array(256*3);
 guideGeo.setAttribute('position',new T.BufferAttribute(guidePositions,3).setUsage(T.DynamicDrawUsage));
 guideGeo.setDrawRange(0,0);
