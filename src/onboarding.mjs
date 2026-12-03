@@ -1,9 +1,9 @@
 // Onboarding: control sheet rows, first-run choices and the first-match coach. Pure data and logic; main.mjs wires the DOM.
 export const DEVICES=[
  {id:'kbm',name:'KEYBOARD + MOUSE',note:'Mouse aims, WASD moves'},
- {id:'pad',name:'CONTROLLER',note:'Xbox, PlayStation or Switch pad'},
- {id:'touch',name:'TOUCH',note:'On-screen stick and buttons'}
+ {id:'pad',name:'CONTROLLER',note:'Xbox, PlayStation or Switch pad'}
 ];
+// Touch is dormant: not offered in setup (desktop and controller are the target), but controlRows('touch') and the touch HUD remain in the code.
 export const CAMERAS=[
  {id:'wide',name:'WIDE',note:'See the whole court. Recommended.'},
  {id:'adaptive',name:'CLOSE SHOULDER',note:'Closer, more cinematic.'}

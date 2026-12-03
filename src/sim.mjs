@@ -8,6 +8,10 @@ import {bodyPose,updateBody,bodySpeed,bodySegments,releasePoint,pointSegmentDist
 export const STEP=1/120;
 // Competition ball: 26 cm diameter (slightly over a regulation dodgeball for readability). Collision and visuals share it.
 export const BALL_R=.13;
+// Dodgeball rule: each team stays in its own half. Body edge stops at the centre line (Survival is free-for-all).
+export const CENTRE_GAP=.45,NEUTRAL_BALL=.6;
+function halves(s){return s.gameMode!=='survival'}
+export function ownSide(s,a,z){return !halves(s)||(a.team===0?z<=NEUTRAL_BALL:z>=-NEUTRAL_BALL)}
 export const DRILL_PATTERNS=['mixed','high','body','low','pressure','off'];
 export const MAPS=[
  {name:'Launch Court',w:13,d:19,pads:[[-8,-8],[8,-8],[-8,8],[8,8],[0,0]],cover:[[-6,0,3,2,1.45],[6,0,3,2,1.45]],floor:0x233b4e},
@@ -49,11 +53,11 @@ function addStyle(s,a,points){if(human(s,a))statsFor(s,a).style+=points;if(s.gam
 function looseSpot(s,x,z){const m=s.map;x=clamp(x,-m.w+.7,m.w-.7);z=clamp(z,-m.d+.7,m.d-.7);for(const [cx,cz,w,d] of m.cover){const ox=w/2+.75-Math.abs(x-cx),oz=d/2+.75-Math.abs(z-cz);if(ox>0&&oz>0){if(ox<oz)x=cx+(x>=cx?1:-1)*(w/2+.75);else z=cz+(z>=cz?1:-1)*(d/2+.75)}}return [clamp(x,-m.w+.5,m.w-.5),clamp(z,-m.d+.5,m.d-.5)]}
 function dropLoose(s,x,z){const [px,pz]=looseSpot(s,x,z);s.loose.push({id:s.nextBall++,x:px,y:BALL_R,z:pz,vx:0,vy:0,vz:0,team:-1,owner:-1,kind:0,spin:0,life:1,loose:true})}
 function rackBalls(s){s.loose=[];if(!s.pool)return;for(let i=0;i<s.pool;i++){const x=-s.map.w+(i+.5)*(s.map.w*2/s.pool);s.loose.push({id:s.nextBall++,x,y:BALL_R,z:0,vx:0,vy:0,vz:0,team:-1,owner:-1,kind:0,spin:0,life:1,loose:true})}for(const a of s.actors)a.hold=false}
-function nearestLoose(s,a){let best=null,bd=1e9;for(const b of s.loose){const own=a.team===0?b.z<=3:b.z>=-3;if(!own)continue;const d=len(b.x-a.x,b.z-a.z)+(b.claim!==undefined&&b.claim!==a.id?4:0);if(d<bd){bd=d;best=b}}return best}
+function nearestLoose(s,a){let best=null,bd=1e9;for(const b of s.loose){const own=ownSide(s,a,b.z);if(!own)continue;const d=len(b.x-a.x,b.z-a.z)+(b.claim!==undefined&&b.claim!==a.id?4:0);if(d<bd){bd=d;best=b}}return best}
 function poolStep(s){
  for(const b of s.balls)if(b.life<=0&&!b.consumed&&b.owner>=0&&!b.dropped){b.dropped=true;dropLoose(s,b.x,b.z)}
  for(const a of s.actors)if(a.hold&&(a.dead>0||a.eliminated)){a.hold=false;a.reload=0;dropLoose(s,a.x,a.z)}
- for(const l of [...s.loose]){let who=null,wd=2.4;for(const a of s.actors){if(a.hold||a.eliminated||a.dead>0||a.spawn>0||a.y>1.1)continue;const d=len(a.x-l.x,a.z-l.z);if(d<wd){wd=d;who=a}}
+ for(const l of [...s.loose]){let who=null,wd=2.4;for(const a of s.actors){if(a.hold||a.eliminated||a.dead>0||a.spawn>0||a.y>1.1||!ownSide(s,a,l.z))continue;const d=len(a.x-l.x,a.z-l.z);if(d<wd){wd=d;who=a}}
   if(who){who.hold=true;who.reload=0;who.cd=Math.max(who.cd,.22);who.catch=0;who.requestTime=0;s.loose.splice(s.loose.indexOf(l),1);emit(s,'pickup',{actor:who.id,team:who.team,x:l.x,y:l.y,z:l.z})}}
 }
 function finish(s,winner){s.winner=winner;s.ended=true;emit(s,'end',{winner})}
@@ -201,6 +205,7 @@ function move(s,a,dt,dx,dz){
  const wantDir=Math.hypot(dx,dz)>.1,fwd=forwardShare(a.yaw,dx,dz),sprinting=human(s,a)&&a.pace==='sprint'&&wantDir&&fwd>.55&&(a.sprintE??1)>.04;a.sprintE=sprinting?Math.max(0,(a.sprintE??1)-dt*.3):Math.min(1,(a.sprintE??1)+dt*.2);a.sprinting=sprinting;
  const speed=(human(s,a)?7.8:5.2+s.difficulty*.55)*bodySpeed(a)*directionalScale(fwd)*(sprinting?1.3:human(s,a)&&a.pace==='walk'?.55:1),grounded=a.vy<=0&&Math.abs(a.y-groundHeight(s.map,a))<.03;Object.assign(a,movementVelocity(a,dx,dz,speed,dt,grounded))}
  for(const axis of ['x','z']){const old=a[axis];const proposed=old+a['v'+axis]*dt;a[axis]=clamp(proposed,-(axis==='x'?s.map.w:s.map.d)+.45,(axis==='x'?s.map.w:s.map.d)-.45);if(a[axis]!==proposed)a['v'+axis]=0;
+ if(axis==='z'&&halves(s)&&(a.team===0?old<=-CENTRE_GAP+1e-6:old>=CENTRE_GAP-1e-6)){const lim=a.team===0?Math.min(a.z,-CENTRE_GAP):Math.max(a.z,CENTRE_GAP);if(lim!==a.z){a.z=lim;a.vz=0}}
  if(s.map.cover.some(([x,z,w,d,h])=>a.y<h&&Math.abs(a.x-x)<w/2+.42&&Math.abs(a.z-z)<d/2+.42)){a[axis]=old;a['v'+axis]=0}}
  const support=groundHeight(s.map,a);a.groundY=support;if(a.vy===0&&Math.abs(a.y-support)<.025){a.y=support;return}
  if(a.y>0||a.vy>0){const oldY=a.y;a.vy-=18*dt;a.y+=a.vy*dt;const roof=s.map.cover.filter(([x,z,w,d,h])=>Math.abs(a.x-x)<w/2+.42&&Math.abs(a.z-z)<d/2+.42&&oldY>=h&&a.y<=h&&a.vy<0).reduce((h,c)=>Math.max(h,c[4]),0);if(roof){a.y=roof;a.groundY=roof;a.vy=0;a.airDodge=false;a.airDive=false;a.land=.2;if(human(s,a))personal(s,a,'land',{x:a.x,y:roof+.05,z:a.z})}if(a.y<=0){const boost=a.vy<-4?padBoost(s.map,a):0,bounce=boost>0;a.y=0;a.groundY=0;a.airDodge=false;a.airDive=false;a.land=a.motion==='dive'&&a.motionTime>0?0:.2;a.vy=boost*.875;if(!bounce&&human(s,a))personal(s,a,'land',{x:a.x,y:.05,z:a.z});if(bounce&&human(s,a))personal(s,a,'bounce',{x:a.x,y:.05,z:a.z})}}

@@ -1,0 +1,114 @@
+/* HUD v2: score strip first, one decision line under the reticle, compact vitals, quiet rosters, short green skill callouts.
+   Display face for numbers and headlines, system sans for small labels. Layered after every other stylesheet. */
+:root{--hud-ink:#e9f6ff;--hud-dim:#9db9ca}
+
+/* ---- Top centre: one score strip ---- */
+#topStrip{position:absolute;top:max(12px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);display:grid;justify-items:center;pointer-events:none}
+#topStrip .score{position:static;transform:none;display:grid;grid-template-columns:1fr auto 1fr;align-items:stretch;padding:0;gap:0;min-width:300px;height:50px;border-radius:7px 7px 0 0;background:#081420ee;border:1px solid #3d5b70;box-shadow:0 6px 22px #0006;overflow:hidden}
+#topStrip .score .side{display:flex;align-items:center;gap:9px;padding:0 16px;min-width:0;border-top:0;background:none}
+#topStrip .score .cyan{justify-content:flex-end;box-shadow:inset 0 -3px 0 #62e5ff;background:linear-gradient(270deg,#15485f99,#08142000 85%)}
+#topStrip .score .crimson{justify-content:flex-start;box-shadow:inset 0 -3px 0 #ff6b86;background:linear-gradient(90deg,#5d233a99,#08142000 85%)}
+#topStrip .score .side small{font:800 9px/1 system-ui,sans-serif;letter-spacing:.16em;opacity:.8}
+#topStrip .score b{font-family:var(--display,inherit);font-weight:400;font-size:36px;line-height:1;min-width:0;letter-spacing:.01em;font-variant-numeric:tabular-nums;display:block}
+#topStrip .score .mid{display:grid;align-content:center;justify-items:center;gap:2px;padding:0 16px;min-width:96px;border-left:1px solid #2c4658;border-right:1px solid #2c4658;background:#050d16}
+#topStrip .score #clock{font-family:var(--display,inherit);font-weight:400;font-size:27px;line-height:1;letter-spacing:.04em;color:var(--hud-ink);font-variant-numeric:tabular-nums}
+#topStrip .score #goal{font:700 8px/1 system-ui,sans-serif;letter-spacing:.14em;color:#7f9db0}
+#possession{position:static;transform:none;margin:0;padding:3px 14px 4px;font:700 9px/1.2 system-ui,sans-serif;letter-spacing:.1em;color:#bcd6e5;background:#081420e6;border:1px solid #3d5b70;border-top:0;border-radius:0 0 7px 7px}
+#matchPressure{position:static;transform:none;margin-top:7px;font:800 9px/1 system-ui,sans-serif;letter-spacing:.16em;padding:4px 11px;border-radius:20px;background:#081420cc}
+#matchPressure[hidden]{display:none}
+.broadcast{font:700 9px/1 system-ui,sans-serif;letter-spacing:.14em;opacity:.7;top:max(16px,env(safe-area-inset-top))}
+.broadcast strong{display:inline;margin:0 0 0 6px;font:700 9px/1 system-ui,sans-serif;font-style:normal;letter-spacing:.14em}
+.broadcast #courtCode{display:none}
+
+/* ---- Near the reticle: the immediate decision, with a clear gap around the aim point ---- */
+#decision{position:absolute;left:50%;top:calc(50% + 40px);transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:5px;pointer-events:none;text-shadow:0 2px 6px #000}
+#decision[hidden]{display:none}
+#decision .row{display:flex;align-items:center;gap:7px}
+#decision #throwIcon{width:20px;height:20px;display:block}
+#decision[data-state="empty"] #throwIcon,#decision[data-state="reload"] #throwIcon,#decision[data-catch="1"] #throwIcon{display:none}
+#decision #ball{font:800 12px/1 system-ui,sans-serif;letter-spacing:.14em;color:#fff}
+#decision[data-state="empty"] #ball,#decision[data-state="reload"] #ball{color:#b9d2e2}
+#decision[data-catch="1"] #ball{font-family:var(--display,inherit);font-weight:400;font-size:17px;letter-spacing:.06em;color:var(--nm-green);text-shadow:0 0 14px #38ff8c88,0 2px 6px #000}
+#decision #charge{width:104px;height:4px;margin:0;border-radius:2px;background:linear-gradient(90deg,#fff var(--charge,0%),#ffffff22 var(--charge,0%));opacity:0}
+#decision[data-charging="1"] #charge{opacity:1}
+#decision #charge.perfect{background:linear-gradient(90deg,var(--nm-green) var(--charge,0%),#38ff8c33 var(--charge,0%));box-shadow:0 0 10px #38ff8c99}
+#decision #releaseHint{height:auto;min-height:0;font:800 10px/1 system-ui,sans-serif;letter-spacing:.16em;color:#d9e8f2}
+#decision #releaseHint:empty{display:none}
+#decision[data-charging="1"] #releaseHint:not(:empty){color:var(--nm-green)}
+#rivalInfo{top:auto;bottom:calc(50% + 30px);font:700 9px/1 system-ui,sans-serif;letter-spacing:.12em;opacity:.7}
+#passHint{top:calc(50% + 70px);font:700 10px/1 system-ui,sans-serif}
+#threat{top:calc(50% + 92px)}
+#hud.observer #decision,#hud.replaying #decision,#hud.spectating #decision{display:none!important}
+
+/* ---- Bottom right: HP and Focus, no box ---- */
+@media (pointer:fine){
+ .bottom{isolation:isolate;width:190px;padding:0;background:none;border:0;border-radius:0;box-shadow:none;text-align:left;right:max(26px,env(safe-area-inset-right));bottom:max(26px,env(safe-area-inset-bottom))}
+ .bottom::before{content:"";position:absolute;inset:-34px -30px -20px -70px;background:radial-gradient(ellipse at 100% 100%,#030c16d9,#030c1600 72%);z-index:-1;pointer-events:none}
+ .bottom .vitals{display:flex;align-items:center;gap:10px}
+ .bottom #hpPips{display:flex;gap:4px}
+ .bottom #hpPips i{width:30px;height:9px;border-radius:2px;background:#0b1a28;border:1px solid #4f7388;transform:skewX(-18deg)}
+ .bottom #hpPips i.on{background:linear-gradient(180deg,#d9fbff,#62e5ff);border-color:#b8f4ff;box-shadow:0 0 8px #62e5ff66}
+ .bottom #hp{font:800 10px/1 system-ui,sans-serif;letter-spacing:.14em;color:var(--hud-dim);white-space:nowrap}
+ #hud.low-hp .bottom #hpPips i.on{background:#ff6b86;border-color:#ffc4cf;box-shadow:0 0 10px #ff6b8699}
+ .bottom .focus-row{display:flex;align-items:center;gap:8px;margin-top:9px}
+ .bottom #focuslabel{margin:0;font:800 9px/1 system-ui,sans-serif;letter-spacing:.18em;color:var(--nm-green)!important}
+ .bottom .meter{flex:1;height:6px;margin:0;border-radius:3px;background:#0a1a1a;border:1px solid #1d5a3a}
+ .bottom .focus-time{height:2px;margin:4px 0 0;opacity:0;transition:opacity .15s}
+ #hud.focused .bottom .focus-time{opacity:1}
+ .bottom .sub{display:flex;flex-wrap:wrap;gap:6px 10px;margin-top:6px;min-height:0}
+ .bottom .sub:not(:has(:not([hidden]))){display:none}
+ .bottom #postureReadout{margin:0;padding:1px 7px;font:800 9px/1.4 system-ui,sans-serif;letter-spacing:.12em;border:1px solid #7a6a42;border-radius:20px;color:#ffd89b;display:inline-block}
+ .bottom #shoulderReadout{font:800 9px/1.4 system-ui,sans-serif;letter-spacing:.12em;color:#9db9ca}
+ .bottom #style{margin:0;font:800 9px/1.4 system-ui,sans-serif;letter-spacing:.14em;color:var(--nm-green)}
+ .bottom .reload-track{height:2px;margin:6px 0 0}
+ .bottom [hidden],.bottom .reload-track[hidden]{display:none!important}
+}
+#hud.low-hp #hp{color:#ff9aab}
+
+/* ---- Rosters: names and HP pips only ---- */
+.team-roster{top:44px;width:92px;gap:3px}
+.athlete-tile{grid-template-columns:1fr auto;align-items:center;gap:0 4px;padding:3px 6px;background:#071420b3;box-shadow:none;position:relative;overflow:hidden}
+.athlete-tile b{grid-column:auto;font:700 9px/1.2 system-ui,sans-serif;letter-spacing:.06em;color:#c9dbe7}
+.athlete-tile.you b{color:#fff}
+.athlete-tile span{font-size:7px;letter-spacing:1.5px}
+.athlete-tile small{grid-column:span 2;font:800 7px/1 system-ui,sans-serif;letter-spacing:.12em;color:var(--hud-dim);text-align:left;opacity:1}
+.athlete-tile small:empty{display:none}
+.athlete-tile.calling small{color:var(--nm-green)}
+.athlete-tile.calling{outline:1px solid #38ff8c88}
+.athlete-tile::after{content:"";position:absolute;left:0;bottom:0;height:2px;width:calc(var(--rl,0)*100%);background:#ffd89b;opacity:0}
+.athlete-tile.reloading::after{opacity:.9}
+.athlete-tile.inactive{opacity:.4}
+.ally-roster .athlete-tile::after{display:none}
+#hud:has(#lessonCard:not([hidden])) .team-roster{display:none}
+
+/* ---- Radar ---- */
+@media (pointer:fine){
+ #tacticalRadar{width:172px;padding:3px;background:#071420bf;border:1px solid #3d5b70;border-radius:6px;left:max(22px,env(safe-area-inset-left));bottom:max(26px,env(safe-area-inset-bottom))}
+ #tacticalRadar small{display:none}
+ #tacticalRadar canvas{border-radius:4px}
+}
+
+/* ---- Skill callouts and event headlines: short, green, out of the aim line ---- */
+#notice{top:calc(50% - 172px);font-family:var(--display,inherit);font-style:normal;font-weight:400;font-size:20px;letter-spacing:.06em;color:#e4faff;text-shadow:0 2px 8px #000,0 0 12px #2eaac988}
+#notice[data-kind="near"]{display:flex;align-items:baseline;gap:9px;padding:5px 14px 6px;border-radius:20px;background:linear-gradient(90deg,#04160d00,#04160dcc 22%,#04160dcc 78%,#04160d00);font-size:13px;letter-spacing:.16em;color:var(--nm-green);text-shadow:0 0 14px #38ff8c88,0 2px 6px #000;animation:nmCall 1.05s cubic-bezier(.2,.9,.3,1) both}
+#notice[data-kind="near"] b{font-family:var(--display,inherit);font-weight:400;font-size:25px;letter-spacing:.03em;color:#fff;text-shadow:0 0 16px #38ff8caa,0 2px 6px #000}
+#notice[data-kind="near"]:not(:empty)::before{width:15px;height:15px;margin:0 2px 0 0;align-self:center}
+@keyframes nmCall{0%{opacity:0;transform:translate(-50%,8px) scale(.92)}14%{opacity:1;transform:translate(-50%,0) scale(1.04)}24%{transform:translate(-50%,0) scale(1)}78%{opacity:1}100%{opacity:0;transform:translate(-50%,-6px)}}
+@media (prefers-reduced-motion:reduce){#notice[data-kind="near"]{animation:none}}
+#focusBanner{font-size:12px;top:112px}
+
+/* legibility pass */
+.team-roster{width:106px}
+.athlete-tile b{letter-spacing:.03em}
+#decision .row{padding:4px 11px;border-radius:14px;background:#06121cb8}
+#decision[data-catch="1"] .row{background:#04160dcc;box-shadow:0 0 0 1px #38ff8c55}
+#decision[data-state="empty"] .row #throwIcon,#decision[data-state="reload"] .row #throwIcon{display:none}
+@media (pointer:fine){
+ .bottom #hpPips i{width:34px;height:10px}
+ .bottom #hp{font-size:11px}
+ .bottom #focuslabel{font-size:10px}
+}
+#rivalInfo{text-shadow:0 1px 4px #000,0 0 8px #000;opacity:.8}
+/* Focus banner: big and unmistakable, like the key art. */
+#focusBanner{top:16%!important;font-family:var(--display,inherit)!important;font-style:italic!important;font-size:clamp(34px,4.6vw,64px)!important;letter-spacing:.06em!important;color:#9ff4ff!important;text-shadow:0 0 24px #2ee6ff,0 0 60px #2ee6ff66,0 3px 8px #000!important;line-height:1;text-align:center}
+#focusBanner span{display:block;margin-top:6px;font-family:var(--font-ui,inherit)!important;font-style:normal;font-size:11px;letter-spacing:.32em;color:#e8fbff;text-shadow:0 2px 6px #000}

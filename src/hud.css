@@ -161,18 +161,19 @@ body.sprinting #fx{box-shadow:inset 0 0 110px rgba(80,200,255,.2)}
 /* Refused action (not enough Focus): the meter flashes so the reason is obvious. */
 #hud.denied .meter{animation:deny .45s ease}@keyframes deny{0%,60%{box-shadow:0 0 0 2px #ff5376,0 0 18px #ff537680}100%{box-shadow:none}}
 
-/* ===== Typography system: Saira (UI) + Anybody (display). Self-hosted via Fontsource, works offline. ===== */
-:root{--font-ui:'Saira Variable',system-ui,-apple-system,'Segoe UI',sans-serif;--font-display:'Anybody Variable','Saira Variable',system-ui,sans-serif}
+/* ===== Typography system: Near Miss Display (brand, from the UI art pack) for headlines and numbers, Saira for UI text,
+   Anybody as the display fallback for glyphs the brand face lacks. All self-hosted, works offline. ===== */
+:root{--font-ui:'Saira Variable',system-ui,-apple-system,'Segoe UI',sans-serif;--font-display:'Near Miss Display','Anybody Variable','Saira Variable',system-ui,sans-serif;--display:var(--font-display)}
 html,body,button,select,input,kbd,summary,label,small,p{font-family:var(--font-ui)!important}
 body{font-optical-sizing:auto;-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
 h1,#boot b,.modal-card h2,.result-head strong,#notice,#introName,#focusBanner,.score b,#clock,#tcTitle,#courtName,#homeMenu button b,#hp,#resultScore,#stageTitle{font-family:var(--font-display)!important}
 h1{font-style:italic;font-weight:900!important;font-stretch:100%!important;letter-spacing:-.05em!important;font-size:clamp(38px,4.3vw,62px)!important}
 #boot b{font-weight:900;font-stretch:125%}
-.modal-card h2,.result-head strong,#notice,#introName,#tcTitle{font-style:italic;font-weight:850;font-stretch:118%;letter-spacing:-.01em}
-#homeMenu button b{font-style:normal;font-weight:800;font-stretch:112%;letter-spacing:.06em!important}
-.score b,#clock,#blue,#red,#resultScore{font-variant-numeric:tabular-nums;font-weight:800;font-stretch:110%}
-#hp{font-weight:800;font-stretch:112%;letter-spacing:.01em!important}
-#courtName{font-weight:850;font-stretch:120%}
+.modal-card h2,.result-head strong,#notice,#introName,#tcTitle{font-style:normal;font-weight:700;letter-spacing:.02em}
+#homeMenu button b{font-style:normal;font-weight:700;letter-spacing:.06em!important}
+.score b,#clock,#blue,#red,#resultScore{font-variant-numeric:tabular-nums;font-weight:700}
+#hp{font-weight:700;letter-spacing:.02em!important}
+#courtName{font-weight:700}
 label,small,.kicker,.brandline,summary{font-stretch:105%}
 
 /* ===== Menu/HUD overlap fixes ===== */
@@ -220,3 +221,4 @@ body:not([data-mode="play"]) #rivalInfo,body:not([data-mode="play"]) #passHint,b
 #tagFeed li b{font-weight:800}#tagFeed li.out{opacity:0;transform:translateX(12px)}@keyframes feedIn{from{opacity:0;transform:translateX(16px)}}
 body.tutorial #tagFeed,body:not([data-mode="play"]) #tagFeed{display:none}
 @media(max-width:760px){#tagFeed{top:120px;right:10px}#tagFeed li{font-size:9px;padding:3px 7px}}
+/* Focus banner: big and unmistakable, like the key art (loaded last so it wins over hud-v2). */

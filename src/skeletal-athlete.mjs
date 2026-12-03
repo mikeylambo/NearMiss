@@ -4,6 +4,10 @@ import {clone} from 'three/addons/utils/SkeletonUtils.js';
 import {motionPlan,trackRole,clipTime,REQUIRED_CLIPS,inspectGLB} from './animation-plan.mjs';
 import {releasePoint} from './body.mjs';
 import {recolorForTeam} from './team-color.mjs';
+import {ballMaterial} from './ball-look.mjs';
+// Team rim light (fresnel) layered on every athlete material: separates athletes from busy arenas and carries team identity,
+// the way the key art does. Composes with any existing onBeforeCompile (team accent recolour).
+function addRim(T,m,hex,strength=.55){const prev=m.onBeforeCompile,u={rimColor:{value:new T.Color(hex)},rimStrength:{value:strength}};m.userData.rim=u;m.onBeforeCompile=(sh,r)=>{prev?.call(m,sh,r);Object.assign(sh.uniforms,u);sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nuniform vec3 rimColor;uniform float rimStrength;').replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\n{float rimF=pow(1.0-clamp(dot(normalize(normal),normalize(vViewPosition)),0.0,1.0),2.6);totalEmissiveRadiance+=rimColor*rimF*rimStrength;}')};m.customProgramCacheKey=()=>'rim:'+(prev?prev.toString().length:0);m.needsUpdate=true;return m}
 
 const spineNames=['mixamorigSpine','mixamorigSpine1','mixamorigSpine2'];
 const q=new T.Quaternion(),delta=new T.Quaternion(),parentQ=new T.Quaternion(),v=new T.Vector3(),e=new T.Euler();
@@ -24,11 +28,11 @@ export function attachAthlete(template,root,teamColor){
  model.traverse(o=>{
   if(o.isBone){bones.set(o.name,o);rest.set(o.name,{q:o.quaternion.clone(),p:o.position.clone()});smoothed.set(o.name,o.quaternion.clone())}
   if(o.isSkinnedMesh&&o.skeleton)skeletons.add(o.skeleton);
-  if(o.isMesh){o.frustumCulled=false;const recolor=m=>{const c=recolorForTeam(T,m,teamColor,template.accent);owned.add(c);return c};o.material=Array.isArray(o.material)?o.material.map(recolor):recolor(o.material)}
+  if(o.isMesh){o.frustumCulled=false;const recolor=m=>{const c=addRim(T,recolorForTeam(T,m,teamColor,template.accent),teamColor);owned.add(c);return c};o.material=Array.isArray(o.material)?o.material.map(recolor):recolor(o.material)}
  });
  const hips=bones.get('mixamorigHips'),hand=bones.get('mixamorigRightHand'),spines=spineNames.map(n=>bones.get(n));
  if(!hips||!hand||spines.some(x=>!x)){root.remove(holder);for(const m of owned)m.dispose();for(const s of skeletons)s.dispose();throw Error('Missing humanoid bones.')}
- const ball=new T.Mesh(new T.SphereGeometry(.13,20,12),new T.MeshStandardMaterial({color:teamColor,emissive:teamColor,emissiveIntensity:.35,roughness:.45}));holder.add(ball);
+ const ball=new T.Mesh(new T.SphereGeometry(.13,24,16),ballMaterial(T,teamColor));holder.add(ball);
  const releaseMarker=new T.Mesh(new T.SphereGeometry(.065,10,8),new T.MeshBasicMaterial({color:0xffd89b,depthTest:false}));root.add(releaseMarker);releaseMarker.visible=false;
  let phase=0,cycle=0,first=true,lastBase='',lastMirror=null,warpS=0,twistS=0,pitchS=0,ground=0;
  holder.rotation.order='YXZ';
@@ -70,5 +74,5 @@ export function attachAthlete(template,root,teamColor){
   const origin=releasePoint(authoritative);root.worldToLocal(v.set(origin.x,origin.y,origin.z));releaseMarker.position.copy(v);releaseMarker.visible=debug;
   first=false;lastBase=plan.base;lastMirror=plan.mirrored;return plan.base
  }
- return {update,holder,ball,releaseMarker,dispose(){root.remove(holder,releaseMarker);for(const m of owned)m.dispose();for(const s of skeletons)s.dispose();ball.geometry.dispose();ball.material.dispose();releaseMarker.geometry.dispose();releaseMarker.material.dispose()}}
+ return {update,holder,ball,releaseMarker,dispose(){root.remove(holder,releaseMarker);for(const m of owned)m.dispose();for(const s of skeletons)s.dispose();ball.geometry.dispose();releaseMarker.geometry.dispose();releaseMarker.material.dispose()}}
 }

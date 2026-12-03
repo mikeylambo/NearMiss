@@ -21,7 +21,7 @@ Gamepad: left/right sticks, RT throw, south jump, east dodge, west catch, north 
 4. Empty-hand frontal catch returns a ball; rear contact still damages.
 5. Pad jump is higher than ordinary jump, and landing on a pad rebounds.
 6. Pause freezes match time; backgrounding pauses; re-entering works.
-7. On iPhone landscape and portrait, verify independent simultaneous stick/aim/action touches, safe area layout, charge cancel, and orientation changes.
+7. Controller pass: see docs/CONTROLLER-PLAYTEST.md. (Touch is dormant: not a target platform.)
 8. Watch 5 full matches for bot cover stalls, camera clipping and FPS. Tune only after this test.
 
 ## Deliberate scope

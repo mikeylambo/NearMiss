@@ -55,13 +55,13 @@ Legend: **OK** already at baseline · **FIXED** brought to baseline in v0.20 · 
 
 | Baseline | Status | Notes |
 |---|---|---|
-| Halves / centre-line rule | **GAP 1 (design call)** | Real and Sky Zone dodgeball keep teams in their half; today athletes can cross. This is the single biggest "is it dodgeball?" question. Recommend: soft centre line (crossing allowed but a crossed athlete can't pick up balls or is "exposed": hits on them count double). Needs your call before it's built. |
+| Halves / centre-line rule | **FIXED** | Each team stays in its half (body edge stops at the line); balls can only be collected on your side or on the line. Survival stays free-for-all. |
 | Opening rush for centre balls | OK | Finite ball pool racked on the centre line. |
 | Catch = thrower out / teammate back in | **GAP 2** | Classic dodgeball rewards a catch by eliminating the thrower (Elimination mode) or returning a teammate. Elimination mode is the natural place. |
 | Ranked/online matchmaking | GAP 5 | Private rooms only; fine for now. |
 
 ## Recommended next order
-1. Decide the centre-line rule (GAP 1), then playtest a 2v2.
+1. Playtest a 2v2 with the centre line in.
 2. Catch rewards in Elimination (GAP 2).
 3. Catch timing grade and whiff tell (GAP 3).
 4. Colour-blind team cues (GAP 4).

@@ -1,4 +1,5 @@
 import {releasePoint} from './body.mjs';
+import {ballMaterial} from './ball-look.mjs';
 import {solveReach} from './kinematics.mjs';
 import {RenderPool,projectileKey} from './performance.mjs';
 import {createVenueDisplays} from './venue-media.mjs';
@@ -195,7 +196,7 @@ export function createVisuals(T,scene,arena,players,projectiles,colors,dark){
   const arms=[limb(body,-.34,1.35,0,c,base,.28,.19),limb(body,.34,1.35,0,c,base,.28,.19)];
   const elbows=arms.map(l=>limb(l,0,-.27,0,base,white,.23,.155));
   for(const e of elbows)part(e,'sphere',ink,0,-.24,0,.088,.10,.088);
-  const ball=group(elbows[1],0,-.29,.08);part(ball,'sphere',c,0,0,0,.13,.13,.13,.35);const seam=part(ball,'ring',white,0,0,0,.132,.132,.132,.1);seam.rotation.y=Math.PI/2;
+  const ball=group(elbows[1],0,-.29,.08);part(ball,'sphere',c,0,0,0,.13,.13,.13,.35).material=ballMaterial(T,c);const seam=part(ball,'ring',white,0,0,0,.132,.132,.132,.1);seam.rotation.y=Math.PI/2;
   const ring=part(root,'ring',c,0,.035,0,.48,.48,.48,.35);ring.rotation.x=-Math.PI/2;
   const shadow=part(root,'cylinder',0x101926,0,.016,0,.36,.009,.27);
   // Keep the leg rig independent of manual torso bend; move upper pieces to a hip pivot.
@@ -216,7 +217,7 @@ export function createVisuals(T,scene,arena,players,projectiles,colors,dark){
  function releaseProjectile(m){projectiles.remove(m.g);m.g.visible=false;projectilePool.release(m.key,m)}
  function makeProjectile(b){
   const g=new T.Group(),orb=group(g),c=colors[b.team]??0xffffff;
-  part(orb,'sphere',c,0,0,0,.13,.13,.13,.7);part(orb,'ring',0xe7f4ff,0,0,0,.131,.131,.131,.25);
+  part(orb,'sphere',c,0,0,0,.13,.13,.13,.7).material=ballMaterial(T,c);part(orb,'ring',0xe7f4ff,0,0,0,.131,.131,.131,.25);
   const stripe=part(orb,'ring',c,0,0,0,.134,.134,.134,.85);stripe.rotation.y=Math.PI/2;
   const accent=b.pass?0x9bffc9:[0xdff5ff,0xd9b2ff,0xffd28c,0xa1f4c6,0xffa9bb][b.kind]||0xffffff;const band=part(orb,'ring',accent,0,0,0,.137,.137,.137,.65);band.rotation.x=Math.PI/2;
   if(b.counter){const halo=part(orb,'ring',0xffe4a4,0,0,0,.19,.19,.19,.9);halo.rotation.z=Math.PI/4}
