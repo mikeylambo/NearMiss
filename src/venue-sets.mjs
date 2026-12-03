@@ -4,7 +4,7 @@
 import {createVenueFx} from './venue-fx.mjs';
 const PI=Math.PI;
 const hash=(i,k=0)=>{let n=Math.imul(i+1,374761393)^Math.imul(k+7,668265263);n=Math.imul(n^(n>>>13),1274126177);return ((n^(n>>>16))>>>0)/4294967295};
-export function venueSetFor(architecture){return {rebound:buildParkingDeck,apex:buildApex,crossline:buildLobby}[architecture]||null}
+export function venueSetFor(architecture){return {yard:buildSwitchyard,sky:buildSkyline,rebound:buildParkingDeck,apex:buildApex,crossline:buildLobby}[architecture]||null}
 
 function kit(T,arena,colors){
  const res=[],overhead=[];
@@ -123,4 +123,73 @@ function buildLobby(T,{arena,map,colors,surface}){
  {const j=[];for(let x=-W+2.4;x<W-.1;x+=2.4)j.push({x,z:0,w:.05,l:2*D,rot:0});for(let z=-D+3.5;z<D-.1;z+=3.5)j.push({x:0,z,w:2*W,l:.05,rot:0});stains(T,k,arena,j.map(q=>({...q,w:q.w,l:q.l})),{color:0x8a6a3a,opacity:.4})}
  const fx=createVenueFx(T,{colors,ends});
  return finish(k,fx,[],.7);
+}
+
+// Lit-window facade texture shared by city towers. Deterministic per seed so captures are repeatable.
+function facadeTex(k,seed,{cols=8,rows=28,warm=.42,cool=.18}={}){
+ return k.canvasTex(256,512,(g,w,h)=>{g.fillStyle='#0b1420';g.fillRect(0,0,w,h);const cw=w/cols,rh=h/rows;
+  for(let r=0;r<rows;r++)for(let c=0;c<cols;c++){const v=hash(seed*97+r,c);g.fillStyle=v<warm?(v<warm*.5?'#ffd9a0':'#f6b46a'):v<warm+cool?'#9fd8ff':'#16202d';g.fillRect(c*cw+cw*.16,r*rh+rh*.2,cw*.68,rh*.56)}
+  g.fillStyle='#0d1824';for(let c=0;c<=cols;c++)g.fillRect(c*cw-1,0,2,h)});
+}
+// ---------------- SWITCHYARD: dusk freight yard ----------------
+function buildSwitchyard(T,{arena,map,colors,surface}){
+ const k=kit(T,arena,colors),W=map.w,D=map.d,ends=[{glow:[],lights:[]},{glow:[],lights:[]}];
+ const steel=k.std(0x3a3d4a,{metalness:.55,roughness:.55}),rust=k.std(0x6b3a2a,{roughness:.9}),hazard=k.canvasTex(256,32,(g,w,h)=>{for(let i=-2;i<12;i++){g.fillStyle=i%2?'#161616':'#f0b52a';g.beginPath();g.moveTo(i*28,h);g.lineTo(i*28+28,h);g.lineTo(i*28+56,0);g.lineTo(i*28+28,0);g.fill()}});
+ const hazardM=hazard?k.std(0xffffff,{map:hazard,roughness:.7}):k.std(0xf0b52a);
+ // Corrugated shipping containers with doors, locking bars and stencilled owner codes.
+ const codes=['NMSX','SLUX','KNTX','VCTX'],hues=['#b5482f','#2f7f8c','#d9a23a','#3d5f9e','#8a8f98','#5d7f3a'];
+ const tex=hues.map((hue,i)=>k.canvasTex(512,256,(g,w,h)=>{g.fillStyle=hue;g.fillRect(0,0,w,h);for(let x=0;x<w;x+=12){g.fillStyle='rgba(0,0,0,.22)';g.fillRect(x,0,4,h);g.fillStyle='rgba(255,255,255,.09)';g.fillRect(x+6,0,3,h)}
+  g.fillStyle='rgba(0,0,0,.35)';g.fillRect(0,0,w,8);g.fillRect(0,h-8,w,8);g.fillStyle='rgba(20,12,8,.25)';for(let n=0;n<14;n++){const x=hash(i,n)*w,y=hash(i+9,n)*h;g.fillRect(x,y,2+hash(n,i)*30,1+hash(i,n+3)*4)}
+  g.fillStyle='#f3f1ea';g.font='700 34px Arial, sans-serif';g.fillText(codes[i%codes.length]+' '+String(204417+i*7311).slice(0,6)+' '+(i%9),24,58);g.font='600 20px Arial, sans-serif';g.fillText('45G1   MAX GROSS 32,500 KG',24,90)}));
+ const cmat=tex.map((t,i)=>t?k.std(0xffffff,{map:t,roughness:.82,metalness:.25}):k.std(parseInt(hues[i].slice(1),16),{roughness:.8}));
+ const container=(x,y,z,ry,i)=>{const m=cmat[i%cmat.length];k.box(m,6.06,2.59,2.44,x,y+1.3,z,{ry,part:'container',receive:false});k.box(steel,.08,2.4,2.3,x+Math.cos(ry)*3.04,y+1.3,z-Math.sin(ry)*3.04,{ry,part:'door',receive:false})};
+ let ci=0;for(const s of [-1,1])for(let z=-D+1;z<=D-1;z+=6.8){const h=1+((ci*5+3)%3);for(let l=0;l<h;l++)container(s*(W+13.5),l*2.6,z+(l%2)*.4,PI/2,ci+l);ci++}
+ // Rail spur along both end lines: sleepers, rails and a ballast bed.
+ for(const e of [-1,1]){const z=e*(D+9.6),len=2*W+30;k.box(k.std(0x3b3632,{roughness:1}),len,.18,3.4,0,.09,z,{part:'ballast'});
+  const sl=[];for(let x=-len/2+.4;x<len/2;x+=.75)sl.push({x,y:.24,z,sx:.24,sy:.12,sz:2.6});arena.add(instanced(T,k,new T.BoxGeometry(1,1,1),k.std(0x4a3a2c,{roughness:.95}),sl,'sleeper'));
+  for(const r of [-.72,.72])k.box(k.std(0x9aa0a8,{metalness:.8,roughness:.35}),len,.14,.1,0,.37,z+r,{part:'rail',receive:false})}
+ // Floodlight masts at the four corners: lattice legs, a hazard collar and a bank of lamps in each end's team colour.
+ for(const e of [-1,1])for(const s of [-1,1]){const ti=e>0?1:0,x=s*(W+9.5),z=e*(D+7.2),H=17;
+  for(const a of [-.35,.35])for(const b of [-.35,.35])k.box(steel,.14,H,.14,x+a,H/2,z+b,{part:'mast',receive:false});
+  for(let y=1.5;y<H;y+=1.6){k.box(steel,.06,.06,1,x,y,z+.35,{rx:.9,part:'brace',receive:false});k.box(steel,.06,.06,1,x+.35,y+.8,z,{rz:.9,ry:PI/2,part:'brace',receive:false})}
+  k.box(hazardM,1.1,.5,1.1,x,3,z,{part:'collar',receive:false});
+  const head=k.box(steel,3.2,1.5,.5,x,H+.6,z,{ry:Math.atan2(-x,-z),part:'lamphead',receive:false});const lamp=k.glow(0xfff1d6,2.2),band=k.glow(colors[ti],1.2);ends[ti].glow.push(band);
+  for(let i=0;i<6;i++){const u=(i%3-1)*.95,v=i<3?.32:-.32,ry=Math.atan2(-x,-z);k.box(lamp.m,.78,.55,.08,x+Math.cos(ry)*u-Math.sin(ry)*.27,H+.6+v,z-Math.sin(ry)*u-Math.cos(ry)*.27,{ry,part:'lamp',receive:false})}
+  k.box(band.m,3.3,.12,.55,x,H-.2,z,{ry:Math.atan2(-x,-z),part:'band',receive:false})}
+ // Sodium yard lamps and bollards along the long sides; hazard-striped kerbs.
+ for(const s of [-1,1])for(let z=-D+3;z<=D-3;z+=8){const x=s*(W+10.2);k.box(steel,.16,6.5,.16,x,3.25,z,{part:'pole',receive:false});k.box(steel,1.2,.1,.18,x-s*.55,6.5,z,{part:'arm',receive:false});const g=k.glow(0xffb45a,2.4);k.box(g.m,.5,.12,.32,x-s*1.05,6.42,z,{part:'sodium',receive:false})}
+ for(const s of [-1,1])k.box(hazardM,.3,.22,2*D+2,s*(W+.75),.11,0,{part:'kerb',receive:false});
+ // Oil and tyre wear on the yard floor (flat decals, no collision).
+ const wear=[];for(let i=0;i<22;i++)wear.push({x:(hash(i,1)*2-1)*(W-1.5),z:(hash(i,2)*2-1)*(D-1.5),w:.8+hash(i,3)*2.6,l:.5+hash(i,4)*1.6,rot:hash(i,5)*PI});stains(T,k,arena,wear,{color:0x050403,opacity:.22});
+ const fx=createVenueFx(T,{colors,ends});
+ return finish(k,fx,[],1);
+}
+// ---------------- SKYLINE: rooftop at night ----------------
+function buildSkyline(T,{arena,map,colors,surface}){
+ const k=kit(T,arena,colors),W=map.w,D=map.d,ends=[{glow:[],lights:[]},{glow:[],lights:[]}];
+ const metal=k.std(0x5d6773,{metalness:.6,roughness:.45}),dark=k.std(0x1c2631,{roughness:.8,metalness:.2});
+ // Outer city: lit-window towers in three depth rings, so the rooftop sits inside a living skyline.
+ const facades=[0,1,2,3,4,5].map(i=>facadeTex(k,i+1,{cols:6+i%3*2,rows:24+i*3,warm:.3+i*.04,cool:.14}));
+ const fm=facades.map(t=>t?k.std(0xffffff,{map:t,emissiveMap:t,emissive:0xffffff,emissiveIntensity:.85,roughness:.6,metalness:.3}):dark);
+ let n=0;for(const [ring,count,minH,maxH] of [[34,22,18,46],[52,26,26,70],[78,30,30,95]]){for(let i=0;i<count;i++){const a=(i+hash(n,7)*.5)/count*PI*2,r=ring+hash(n,1)*8,x=Math.sin(a)*r*1.05,z=Math.cos(a)*r,h=minH+hash(n,2)*(maxH-minH),w=5+hash(n,3)*6,d=5+hash(n,4)*6,y0=-14;
+  if(Math.abs(x)<W+16&&Math.abs(z)<D+16){n++;continue}
+  const m=fm[n%fm.length],b=k.box(m,w,h,d,x,y0+h/2,z,{ry:Math.round(hash(n,5)*4)*PI/2,part:'tower',receive:false});
+  if(m.map){const g=b.geometry,uv=g.attributes.uv;for(let j=0;j<uv.count;j++)uv.setXY(j,uv.getX(j)*Math.max(1,Math.round(w/6)),uv.getY(j)*Math.max(1,Math.round(h/26)));uv.needsUpdate=true}
+  if(hash(n,6)>.55){const blink=k.glow(0xff2a2a,2);k.box(blink.m,.35,.35,.35,x,y0+h+.6,z,{part:'aviation',receive:false});k.box(metal,.08,1.2,.08,x,y0+h+.6,z,{part:'antenna',receive:false})}
+  n++}}
+ // Rooftop dressing outside the court: HVAC units with fan grilles, vents and a glass balustrade with a lit handrail.
+ const fan=k.canvasTex(128,128,(g,w,h)=>{g.fillStyle='#2a333d';g.fillRect(0,0,w,h);g.strokeStyle='#8a96a3';g.lineWidth=3;g.beginPath();g.arc(w/2,h/2,w*.42,0,PI*2);g.stroke();for(let r=8;r<w*.42;r+=8){g.beginPath();g.arc(w/2,h/2,r,0,PI*2);g.stroke()}g.fillStyle='#11161c';g.beginPath();g.arc(w/2,h/2,10,0,PI*2);g.fill()});
+ const fanM=fan?k.std(0xffffff,{map:fan,roughness:.6,metalness:.4}):metal;
+ for(const s of [-1,1])for(let z=-D+2;z<=D-2;z+=7.5){const x=s*(W+4.2);k.box(metal,2.6,1.5,2.2,x,.75,z,{part:'hvac',receive:false});k.mesh(new T.CircleGeometry(.9,24),fanM,x,1.51,z,{rx:-PI/2,part:'fan',receive:false});k.box(dark,.5,2.6,.5,x+s*1.8,1.3,z+2.6,{part:'vent',receive:false})}
+ const glass=k.keep(new T.MeshStandardMaterial({color:0x9fd8ff,transparent:true,opacity:.14,roughness:.05,metalness:.1,depthWrite:false}));
+ for(const s of [-1,1]){k.box(glass,.05,1.1,2*D+2,s*(W+1.35),.95,0,{part:'balustrade',receive:false});const rail=k.glow(0x9fe8ff,.9);k.box(rail.m,.08,.06,2*D+2,s*(W+1.35),1.52,0,{part:'handrail',receive:false})}
+ // End-line light gates in team colours: tall pylons with a beam overhead, the Skyline's broadcast signature.
+ for(const e of [-1,1]){const ti=e>0?1:0,z=e*(D+3.2),g=k.glow(colors[ti],1.6);ends[ti].glow.push(g);
+  for(const s of [-1,1]){k.box(dark,.7,9,.7,s*(W+.6),4.5,z,{part:'pylon',receive:false});k.box(g.m,.12,8.4,.74,s*(W+.25),4.5,z,{part:'pylonglow',receive:false})}
+  k.box(dark,2*W+2,.6,.7,0,9.2,z,{part:'gate',over:true,receive:false});k.box(g.m,2*W+1.2,.1,.74,0,8.86,z,{part:'gateglow',over:true,receive:false})}
+ // Neon billboards on two nearby towers.
+ for(const [i,x,z,word] of [[0,-(W+22),D*.3,'NEAR MISS'],[1,W+22,-D*.3,'ABOVE THE COMPETITION']]){const t=k.canvasTex(1024,256,(g,w,h)=>{g.fillStyle='#07101a';g.fillRect(0,0,w,h);g.shadowColor=i?'#ff4fb0':'#59dfff';g.shadowBlur=26;g.strokeStyle=g.shadowColor;g.lineWidth=6;g.strokeRect(14,14,w-28,h-28);g.fillStyle=i?'#ffd1ec':'#d9f8ff';g.font='italic 900 '+(word.length>12?88:132)+'px Arial Black, Impact, sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText(word,w/2,h/2+4)});
+  if(t){const m=k.keep(new T.MeshBasicMaterial({map:t,toneMapped:false}));k.mesh(new T.PlaneGeometry(14,3.5),m,x,9,z,{ry:x<0?PI/2:-PI/2,part:'billboard',receive:false})}}
+ const fx=createVenueFx(T,{colors,ends});
+ return finish(k,fx,[],1);
 }

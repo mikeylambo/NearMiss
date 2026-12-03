@@ -31,7 +31,9 @@ export function spectatorTarget(s,previous=null,auto=true){
 }
 export function cycleSpectator(s,id){const live=s.actors.filter(a=>a.dead<=0&&!a.eliminated);if(!live.length)return s.player.id;return live[(live.findIndex(a=>a.id===id)+1)%live.length].id}
 
-export const ACTION_KEYS={jump:' ',catch:'f',feint:'c',back:'x',leftEvade:'q',rightEvade:'e',evade:'shift',throw:'r',spin:'v',slide:'g',dive:'b',shoulderSwitch:'t',pass:'p',targetCam:'z',sprint:'tab',walk:'alt'};
+// Modern sports/action layout: Shift sprints, C crouches (tap while running forward to slide), mouse throws (LMB) and catches (RMB).
+export const BINDINGS_VERSION=2;
+export const ACTION_KEYS={jump:' ',catch:'g',feint:'v',back:'b',leftEvade:'q',rightEvade:'e',evade:'f',throw:'r',spin:'y',slide:'c',dive:'x',shoulderSwitch:'t',pass:'tab',targetCam:'z',sprint:'shift',walk:'alt'};
 export const AVAILABLE_KEYS=[' ', 'shift','tab','alt', ...'bcefgmopqrtvxyz'.split('')];
 export function sanitizeBindings(raw){
  const result={...ACTION_KEYS};

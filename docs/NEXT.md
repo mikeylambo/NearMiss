@@ -1,4 +1,15 @@
-# NEAR MISS: handoff (branch `feat/ux-camera-pad`, v0.19 line; `main` is v0.9)
+# NEAR MISS: handoff
+
+## v0.20 playtest-response pass (Dec 2026)
+- Tutorial: 13-step calm onboarding (`src/tutorial.mjs`, preset `tutorial`), reached from first-run setup and the home menu.
+- Movement: strafe 80% / backpedal 60% speed, sprint forward-only, slide forward-only, dive rebuilt (leap, air dive, prone + get-up).
+- Rig: hover fixed (full hip height + sole grounding), orientation warping, speed-matched cadence, reversed run for backpedal, procedural dive pose.
+- Ball 26 cm (sim `BALL_R`), loose balls true to scale with floor ring. Lock-on chevron, hit-stop, tag feed, NEED FOCUS feedback.
+- Fonts: Saira + Anybody via Fontsource. Controls: Shift sprint, C crouch/slide, X dive, F evade, RMB/G catch, Tab pass (one-time migration).
+- Venues: Switchyard and Skyline signature sets; per-court light scale reset. Dev rig panel only with `?dev`.
+- See `docs/PARITY-AUDIT.md` for the remaining ranked gaps (centre-line rule is the open design call).
+
+## Previous handoff (branch `feat/ux-camera-pad`, v0.19 line; `main` is v0.9)
 
 ## State
 - 225 unit tests (`npm test`), build clean. `npm run test:browser` (Playwright) has NOT been run since the menu/venue work; run it locally.

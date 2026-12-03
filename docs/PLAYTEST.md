@@ -10,7 +10,7 @@
 - Placeholder graphics, no audio or networking. Not a finished release.
 
 ## Controls
-Desktop: WASD, mouse/arrow aim, hold/release left mouse or R to throw, Space jump, Q/E lateral dodge, Shift dodge, F catch, 1–3 select throw, Esc pause.
+Desktop (v0.20 defaults, remappable in Settings): WASD move, mouse aim, hold/release left click (or R) to throw, right click (or G) to catch, Shift sprint (forward only), Space jump, F evade toward the held direction, Q/E sidestep, C crouch (hold) / slide (tap while running forward), X dive, V feint, Tab pass, B bend, T switch shoulder, Y curve spin, Z target camera, 1–5 throw type, Esc pause. Saved v0.19 bindings are migrated to these defaults once.
 Touch: left virtual stick, drag uncovered world to aim, hold/release Throw, Dodge, Catch, Jump, cycle throw.
 Gamepad: left/right sticks, RT throw, south jump, east dodge, west catch, north cycle, Start pause/resume. Full gamepad menu navigation not implemented.
 

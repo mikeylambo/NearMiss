@@ -157,3 +157,66 @@ label.mode-wide:has(#gameMode){display:none}
 #fx.calm::before,#fx.calm::after{animation:fxflash .9s ease-out!important;transform:none!important}
 body.stun #world canvas{filter:saturate(.3) contrast(1.15) brightness(.92)}
 body.sprinting #fx{box-shadow:inset 0 0 110px rgba(80,200,255,.2)}
+
+/* Refused action (not enough Focus): the meter flashes so the reason is obvious. */
+#hud.denied .meter{animation:deny .45s ease}@keyframes deny{0%,60%{box-shadow:0 0 0 2px #ff5376,0 0 18px #ff537680}100%{box-shadow:none}}
+
+/* ===== Typography system: Saira (UI) + Anybody (display). Self-hosted via Fontsource, works offline. ===== */
+:root{--font-ui:'Saira Variable',system-ui,-apple-system,'Segoe UI',sans-serif;--font-display:'Anybody Variable','Saira Variable',system-ui,sans-serif}
+html,body,button,select,input,kbd,summary,label,small,p{font-family:var(--font-ui)!important}
+body{font-optical-sizing:auto;-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
+h1,#boot b,.modal-card h2,.result-head strong,#notice,#introName,#focusBanner,.score b,#clock,#tcTitle,#courtName,#homeMenu button b,#hp,#resultScore,#stageTitle{font-family:var(--font-display)!important}
+h1{font-style:italic;font-weight:900!important;font-stretch:100%!important;letter-spacing:-.05em!important;font-size:clamp(38px,4.3vw,62px)!important}
+#boot b{font-weight:900;font-stretch:125%}
+.modal-card h2,.result-head strong,#notice,#introName,#tcTitle{font-style:italic;font-weight:850;font-stretch:118%;letter-spacing:-.01em}
+#homeMenu button b{font-style:normal;font-weight:800;font-stretch:112%;letter-spacing:.06em!important}
+.score b,#clock,#blue,#red,#resultScore{font-variant-numeric:tabular-nums;font-weight:800;font-stretch:110%}
+#hp{font-weight:800;font-stretch:112%;letter-spacing:.01em!important}
+#courtName{font-weight:850;font-stretch:120%}
+label,small,.kicker,.brandline,summary{font-stretch:105%}
+
+/* ===== Menu/HUD overlap fixes ===== */
+#help{display:none!important}
+.panel[data-screen="lab"] #labStart{box-shadow:0 -22px 16px 4px #0b1725,0 10px 0 6px #0b1725}
+.panel[data-screen="lab"] #labCards{padding-bottom:4px}
+#rivalInfo{top:calc(50% - 52px)!important;padding:3px 10px;background:#08131fcc;border:1px solid #ffffff1c;border-radius:3px;text-shadow:none!important}
+#rivalInfo:empty{display:none}
+#passHint:not(:empty){padding:3px 10px;background:#08131fcc;border-radius:3px}
+
+/* ===== Tutorial ===== */
+body.tutorial #allyRoster,body.tutorial #enemyRoster,body.tutorial #possession,body.tutorial #matchPressure,body.tutorial #tacticalRadar,body.tutorial .score,body.tutorial #rivalInfo,body.tutorial #coach{display:none!important}
+#tutorialCard{position:absolute;top:max(18px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);width:min(600px,calc(100vw - 32px));padding:16px 20px 14px;pointer-events:auto;
+ background:linear-gradient(135deg,#0c1c2df2,#0a1522f2);border:1px solid #3fb7d655;border-left:3px solid #59dfff;border-radius:10px;box-shadow:0 18px 50px #0008,inset 0 1px 0 #ffffff12;backdrop-filter:blur(8px);transition:border-color .25s,box-shadow .25s}
+#tutorialCard[hidden]{display:none}
+#tutorialCard header{display:flex;justify-content:space-between;align-items:center;gap:10px}
+#tutorialCard header small{font-size:10px;letter-spacing:.24em;color:#7fd6ee;font-weight:700}
+#tutorialCard header button{padding:5px 10px;font-size:10px;letter-spacing:.14em;background:transparent;border:1px solid #ffffff2a;color:#a8c3d3;border-radius:6px}
+#tcTitle{display:block;margin:6px 0 4px;font-size:30px;line-height:1.05;color:#f1fbff}
+#tcText{margin:0 0 12px;font-size:15px;line-height:1.5;color:#cfe2ee;letter-spacing:.005em}
+#tcText kbd{display:inline-block;margin:0 2px;padding:1px 8px;border-radius:5px;background:#12324a;border:1px solid #59dfff88;border-bottom-width:2px;color:#e9fbff;font-size:12px;font-weight:700;letter-spacing:.06em;line-height:1.5;vertical-align:1px;white-space:nowrap}
+.tc-goal{display:grid;grid-template-columns:auto 1fr;align-items:center;gap:12px}
+.tc-goal span{font-size:11px;font-weight:800;letter-spacing:.16em;color:#ffd89b}
+.tc-goal i{display:block;height:6px;border-radius:6px;background:#ffffff14;overflow:hidden}.tc-goal b{display:block;height:100%;width:0;background:linear-gradient(90deg,#2eaac9,#7cf0ff);border-radius:6px;transition:width .12s linear}
+#tcDots{display:flex;gap:5px;margin:12px 0 0}#tcDots i{flex:1;height:3px;border-radius:3px;background:#ffffff1a}#tcDots i.past{background:#59dfff}#tcDots i.now{background:#ffd89b}
+.tc-actions{display:flex;gap:8px;justify-content:flex-end;margin-top:12px}.tc-actions:not(:has(button:not([hidden]))){display:none}
+.tc-actions button{padding:9px 16px;font-size:12px;letter-spacing:.14em;border-radius:7px;background:#ffffff0d;border:1px solid #ffffff2e;color:#e8f6ff;font-weight:800}
+.tc-actions button.primary{background:#59dfff;border-color:#59dfff;color:#06202c}
+#tutorialCard.done{border-color:#7cf0a988;border-left-color:#7cf0a9;box-shadow:0 18px 50px #0008,0 0 0 1px #7cf0a944,0 0 40px #7cf0a922}
+#tutorialCard.done #tcTitle{color:#a6ffcb}#tutorialCard.done .tc-goal b{background:linear-gradient(90deg,#3fd08a,#a6ffcb)}#tutorialCard.done .tc-goal span{color:#a6ffcb}
+#tutorialCard.finished{top:50%;transform:translate(-50%,-50%);border-left-color:#ffd89b}
+@media(max-height:500px){#tcTitle{font-size:22px}#tcText{font-size:13px;margin-bottom:8px}#tutorialCard{padding:10px 14px}}
+@media(pointer:coarse){#tutorialCard header button{padding:8px 12px}}
+#tutorialCard.finished .tc-goal{display:none}
+/* Centre-screen prompts only belong to live play. */
+body:not([data-mode="play"]) #rivalInfo,body:not([data-mode="play"]) #passHint,body:not([data-mode="play"]) #threat,body:not([data-mode="play"]) #threatArrow{display:none!important}
+/* Portrait phones: the broadcast tag collided with the player card. */
+@media(max-width:650px) and (orientation:portrait){.broadcast{display:none!important}}
+/* Short landscape screens: compact tutorial card top-left, smaller player card. */
+@media(max-height:500px){#tutorialCard{width:min(520px,58vw);left:max(10px,env(safe-area-inset-left));transform:none;top:max(8px,env(safe-area-inset-top));padding:9px 12px}#tutorialCard.finished{left:50%;top:50%;transform:translate(-50%,-50%);width:min(560px,92vw)}#tcDots{display:none}.tc-actions{margin-top:6px}.tc-actions button{padding:6px 10px;font-size:10px}#tcTitle{font-size:19px;margin:3px 0 2px}#tcText{font-size:12px;line-height:1.4;margin-bottom:6px}#tcText kbd{font-size:10px;padding:0 5px}body.tutorial .broadcast{display:none!important}.bottom{transform:scale(.8);transform-origin:100% 100%}}
+
+/* Tag feed */
+#tagFeed{position:absolute;right:max(16px,env(safe-area-inset-right));top:236px;margin:0;padding:0;list-style:none;display:grid;gap:4px;justify-items:end;pointer-events:none}
+#tagFeed li{padding:4px 10px;background:#08131fd9;border:1px solid #ffffff18;border-radius:4px;font-size:11px;font-weight:700;letter-spacing:.08em;color:#9fb8c8;white-space:nowrap;animation:feedIn .25s ease;transition:opacity .45s,transform .45s}
+#tagFeed li b{font-weight:800}#tagFeed li.out{opacity:0;transform:translateX(12px)}@keyframes feedIn{from{opacity:0;transform:translateX(16px)}}
+body.tutorial #tagFeed,body:not([data-mode="play"]) #tagFeed{display:none}
+@media(max-width:760px){#tagFeed{top:120px;right:10px}#tagFeed li{font-size:9px;padding:3px 7px}}

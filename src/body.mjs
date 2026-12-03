@@ -36,12 +36,16 @@ export function pointSegmentDistance(p,a,b){
  return Math.hypot(p.x-a.x-x*t,p.y-a.y-y*t,p.z-a.z-z*t)
 }
 
-export const MOTION={slide:{duration:.64,cost:.18,minSpeed:4.5,drag:2.1,lock:.96},dive:{duration:.48,cost:.32,minSpeed:0,drag:2.8,lock:1.25}};
+export const MOTION={slide:{duration:.64,cost:.18,minSpeed:4.5,drag:2.1,lock:.96},dive:{duration:.62,cost:.3,minSpeed:0,drag:2.4,lock:1.2,leap:3.6}};
+// Athletes are fastest moving the way they face. Strafing costs a little pace, backpedalling a lot, as in every field sport.
+export const STRAFE_SCALE=.8,BACK_SCALE=.6;
+export function forwardShare(yaw,dx,dz){const m=Math.hypot(dx,dz);return m>1e-6?(dx*Math.sin(yaw||0)+dz*Math.cos(yaw||0))/m:1}
+export function directionalScale(f){f=bodyClamp(finite(f),-1,1);return f>=0?STRAFE_SCALE+(1-STRAFE_SCALE)*f:STRAFE_SCALE+(BACK_SCALE-STRAFE_SCALE)*-f}
 export function motionVector(a,input={},type='slide'){
  const speed=Math.hypot(a.vx,a.vz),f=bodyClamp(finite(input.forward),-1,1),r=bodyClamp(finite(input.right),-1,1),c=Math.cos(a.yaw),s=Math.sin(a.yaw);
  let x=s*f+c*r,z=c*f-s*r;
  if(type==='slide'&&speed>0){x=a.vx;z=a.vz}else if(Math.hypot(x,z)<.1){x=s;z=c}
- const n=Math.hypot(x,z)||1,mag=type==='slide'?Math.min(10.5,speed*1.24):11.5;
+ const n=Math.hypot(x,z)||1,mag=type==='slide'?Math.min(10.5,speed*1.24):10.5;
  return {vx:x/n*mag,vz:z/n*mag}
 }
 

@@ -67,7 +67,7 @@ export function createVisuals(T,scene,arena,players,projectiles,colors,dark){
   for(const entries of groups.values()){const [kind,c,,,,,,,em]=entries[0],inst=new T.InstancedMesh(geo[kind],(!em&&structural?.color===c&&kind==='box'?structural.material:mat(c,em||0)),entries.length);
    entries.forEach(([, ,x,y,z,w,h,d, ,rx=0,ry=0,rz=0],i)=>{temp.position.set(x,y,z);temp.scale.set(w,h,d);temp.rotation.set(rx,ry,rz);temp.updateMatrix();inst.setMatrixAt(i,temp.matrix)});inst.instanceMatrix.needsUpdate=true;inst.computeBoundingSphere();parent.add(inst)}
  }
- function clearCourt(){displays?.dispose();displays=null;venueFx=null;fillLights=[];overhead=[];venueFog=null;for(const o of arena.children){if(o.isInstancedMesh)o.dispose();if(o.userData?.courtNet||o.userData?.surfaceGeometry)o.geometry.dispose();if(o.userData?.sign){o.geometry.dispose();o.material.map.dispose();o.material.dispose()}}arena.clear();crowd=null;crowdAt=-Infinity;for(const r of courtResources.splice(0))r.dispose();structural=null}
+ function clearCourt(){displays?.dispose();displays=null;venueFx=null;lightScale=1;fillScale=1;fillLights=[];overhead=[];venueFog=null;for(const o of arena.children){if(o.isInstancedMesh)o.dispose();if(o.userData?.courtNet||o.userData?.surfaceGeometry)o.geometry.dispose();if(o.userData?.sign){o.geometry.dispose();o.material.map.dispose();o.material.dispose()}}arena.clear();crowd=null;crowdAt=-Infinity;for(const r of courtResources.splice(0))r.dispose();structural=null}
  function makeCourt(map,index,mediaConfig={}){
   clearCourt();gridMesh=null;const l=matrix?{...(COURT_LOOKS[index]||COURT_LOOKS[0]),accent:0x38ff9a}:(COURT_LOOKS[index]||COURT_LOOKS[0]),spec=SURFACES[index]||SURFACES[0];structural={color:l.steel,material:surface(spec.structure,l.steel,2,2,{roughness:spec.structure==='glass'?.34:.72,metalness:spec.structure==='glass'?.35:.22,bump:.014})};scene.background=new T.Color((SKIES[index]||SKIES[0]).horizon);buildSky(index);bloom=l.architecture==='rebound'?.16:.32;lightScale=l.architecture==='vault'?.8:1;fillScale=l.architecture==='vault'?.38:1;scene.fog=venueFog=new T.Fog(l.architecture==='vault'?0x22385a:(SKIES[index]||SKIES[0]).fog,l.architecture==='vault'?18:40,l.architecture==='vault'?150:125);
   let launch=null;const vault=l.architecture==='vault',items=[],B=(c,x,y,z,w,h,d,em=0,rx=0,ry=0,rz=0)=>items.push(['box',c,x,y,z,w,h,d,em,rx,ry,rz]);
@@ -167,7 +167,8 @@ export function createVisuals(T,scene,arena,players,projectiles,colors,dark){
   for(const side of [-1,1]){const light=new T.PointLight(vault?colors[side>0?1:0]:l.accent,12,Math.max(map.w,map.d)*1.35,2);if(vault)light.position.set(0,7,side*(map.d-2));else light.position.set(side*(map.w-.5),6,side*map.d*.55);arena.add(light);fillLights.push(light)}
   return l
  }
- function setOverview(active){for(const o of overhead)o.visible=!active;scene.fog=active?null:venueFog}
+ // Thin the fog instead of removing it: toggling scene.fog recompiles every material program (a visible hitch / blank frame).
+ function setOverview(active){for(const o of overhead)o.visible=!active;scene.fog=venueFog;if(venueFog){venueFog.userData??={};const u=venueFog.userData;if(u.near===undefined){u.near=venueFog.near;u.far=venueFog.far;u.density=venueFog.density}if(venueFog.isFogExp2)venueFog.density=active?0:u.density;else{venueFog.near=active?1e4:u.near;venueFog.far=active?2e4:u.far}}}
  function updateBroadcast(s,reduced=false){venueFx?.update(s,reduced,fxClock());displays?.update(s,reduced,matrix,performance.now()/1000);if(gridMesh){const t=(performance.now()-gridStart)/1000;gridMesh.material.opacity=matrix?(t<3?1-t/3*.78:.22+.05*Math.sin(t*2)):0;gridMesh.visible=matrix}for(const light of fillLights)light.intensity=12+(reduced?0:(s.slow>0?6:s.clock<=15?8:0))}
  function updateVenue(time,energy=0,reduced=false){if(venueFx)energy+=venueFx.energy;if(!crowd||time-crowdAt<.083&&time>=crowdAt)return;crowdAt=time;const {seats,torsoCrowd,headCrowd}=crowd;for(let i=0;i<seats.length;i++){const s=seats[i],bob=reduced?0:Math.sin(time*(2+energy*3)+s.phase)*(.015+energy*.065),tilt=reduced?0:Math.sin(time*2+s.phase)*energy*.10;temp.position.set(s.x,s.y+bob,s.z);temp.rotation.set(0,0,tilt);temp.scale.set(.20,.38,.15);temp.updateMatrix();torsoCrowd.setMatrixAt(i,temp.matrix);temp.position.y=s.y+.28+bob;temp.scale.set(.12,.13,.12);temp.updateMatrix();headCrowd.setMatrixAt(i,temp.matrix)}torsoCrowd.instanceMatrix.needsUpdate=headCrowd.instanceMatrix.needsUpdate=true}
  function limb(parent,x,y,z,c,base,length,width){
@@ -194,7 +195,7 @@ export function createVisuals(T,scene,arena,players,projectiles,colors,dark){
   const arms=[limb(body,-.34,1.35,0,c,base,.28,.19),limb(body,.34,1.35,0,c,base,.28,.19)];
   const elbows=arms.map(l=>limb(l,0,-.27,0,base,white,.23,.155));
   for(const e of elbows)part(e,'sphere',ink,0,-.24,0,.088,.10,.088);
-  const ball=group(elbows[1],0,-.29,.08);part(ball,'sphere',c,0,0,0,.23,.23,.23,.35);const seam=part(ball,'ring',white,0,0,0,.232,.232,.232,.1);seam.rotation.y=Math.PI/2;
+  const ball=group(elbows[1],0,-.29,.08);part(ball,'sphere',c,0,0,0,.13,.13,.13,.35);const seam=part(ball,'ring',white,0,0,0,.132,.132,.132,.1);seam.rotation.y=Math.PI/2;
   const ring=part(root,'ring',c,0,.035,0,.48,.48,.48,.35);ring.rotation.x=-Math.PI/2;
   const shadow=part(root,'cylinder',0x101926,0,.016,0,.36,.009,.27);
   // Keep the leg rig independent of manual torso bend; move upper pieces to a hip pivot.
@@ -215,20 +216,21 @@ export function createVisuals(T,scene,arena,players,projectiles,colors,dark){
  function releaseProjectile(m){projectiles.remove(m.g);m.g.visible=false;projectilePool.release(m.key,m)}
  function makeProjectile(b){
   const g=new T.Group(),orb=group(g),c=colors[b.team]??0xffffff;
-  part(orb,'sphere',c,0,0,0,.22,.22,.22,.7);part(orb,'ring',0xe7f4ff,0,0,0,.222,.222,.222,.25);
-  const stripe=part(orb,'ring',c,0,0,0,.226,.226,.226,.85);stripe.rotation.y=Math.PI/2;
-  const accent=b.pass?0x9bffc9:[0xdff5ff,0xd9b2ff,0xffd28c,0xa1f4c6,0xffa9bb][b.kind]||0xffffff;const band=part(orb,'ring',accent,0,0,0,.232,.232,.232,.65);band.rotation.x=Math.PI/2;
-  if(b.counter){const halo=part(orb,'ring',0xffe4a4,0,0,0,.30,.30,.30,.9);halo.rotation.z=Math.PI/4}
-  const trail=part(g,'cylinder',b.pass?0x9bffc9:c,0,0,0,.035,1,.035,.65);
+  part(orb,'sphere',c,0,0,0,.13,.13,.13,.7);part(orb,'ring',0xe7f4ff,0,0,0,.131,.131,.131,.25);
+  const stripe=part(orb,'ring',c,0,0,0,.134,.134,.134,.85);stripe.rotation.y=Math.PI/2;
+  const accent=b.pass?0x9bffc9:[0xdff5ff,0xd9b2ff,0xffd28c,0xa1f4c6,0xffa9bb][b.kind]||0xffffff;const band=part(orb,'ring',accent,0,0,0,.137,.137,.137,.65);band.rotation.x=Math.PI/2;
+  if(b.counter){const halo=part(orb,'ring',0xffe4a4,0,0,0,.19,.19,.19,.9);halo.rotation.z=Math.PI/4}
+  const trail=part(g,'cylinder',b.pass?0x9bffc9:c,0,0,0,.03,1,.03,.65);const marker=part(g,'ring',c,0,0,0,.34,.34,.34,.55);marker.rotation.x=-Math.PI/2;marker.visible=false;
   const core=part(g,'cylinder',0xe7f4ff,0,0,0,.014,1,.014,.8);
-  return {g,orb,trail,core}
+  return {g,orb,trail,core,marker}
  }
  const v=new T.Vector3(),up=new T.Vector3(0,1,0);
  function updateProjectile(m,b,time){
-  if(b.loose){m.g.position.set(b.x,.26,b.z);m.trail.visible=false;m.core.visible=false;m.g.scale.setScalar(1.7+.25*Math.sin(time*4+b.id));m.orb.rotation.set(0,time*.6,0);return}
-  m.trail.visible=true;m.core.visible=true;m.g.scale.setScalar(1);
+  // Loose balls stay true to scale; a floor ring pulses under them so they read from the far end of the court.
+  if(b.loose){m.g.position.set(b.x,.13,b.z);m.trail.visible=false;m.core.visible=false;m.g.scale.setScalar(1);m.orb.rotation.set(0,time*.6,0);m.marker.visible=true;m.marker.position.y=-.115;m.marker.scale.setScalar(1+.12*Math.sin(time*4+b.id));return}
+  m.trail.visible=true;m.core.visible=true;m.marker.visible=false;m.g.scale.setScalar(1);
   m.g.position.set(b.x,b.y,b.z);v.set(b.vx,b.vy,b.vz);const length=trailLength(b.kind,v.length(),b.counter)*(b.pass?.78:1);if(v.lengthSq()<1e-8)v.set(0,1,0);else v.normalize();
-  for(const [o,f] of [[m.trail,1],[m.core,.65]]){o.position.copy(v).multiplyScalar(-length*f/2-.19);o.scale.y=length*f;o.quaternion.setFromUnitVectors(up,v)}
+  for(const [o,f] of [[m.trail,1],[m.core,.65]]){o.position.copy(v).multiplyScalar(-length*f/2-.12);o.scale.y=length*f;o.quaternion.setFromUnitVectors(up,v)}
   m.orb.rotation.set(time*(THROW_LOOKS[b.kind]?.spin||10),time*(b.spin||0)*8,b.spin||0);
  }
  // One pooled point cloud and bounded ring pool; no new meshes during effect frames.

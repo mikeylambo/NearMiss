@@ -1,6 +1,6 @@
 {
   "name": "near-miss",
-  "version": "0.19.0",
+  "version": "0.20.0",
   "private": true,
   "type": "module",
   "scripts": {
@@ -15,11 +15,13 @@
     "audit:competition": "node scripts/audit-competition.mjs"
   },
   "dependencies": {
+    "@fontsource-variable/anybody": "^5.3.0",
+    "@fontsource-variable/saira": "^5.3.0",
     "three": "0.180.0",
     "ws": "^8.18.0"
   },
   "devDependencies": {
-    "vite": "7.3.7",
-    "@playwright/test": "1.56.1"
+    "@playwright/test": "1.56.1",
+    "vite": "7.3.7"
   }
 }
