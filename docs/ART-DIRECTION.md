@@ -24,5 +24,7 @@ The Nm1–Nm6 sheets are early concept/marketing art, not the in-game target.
 - Snowballz-style impact debris (lit tumbling shards that bounce) and dust puffs on hits, catches and landings.
 
 ## Next visual steps
-1. Day-appropriate treatment for floor pad rings (less glow, painted rings) and the dark pad squares.
-2. Stadium crowd density/colour pass and banner flags (Swish/RL).
+- Trampolines: padded safety frames coloured by boost class (blue standard, orange high, violet low), charcoal mat,
+  painted rings with only a faint glow.
+- Crowds: raked bleachers behind both end lines on open venues, ~300 fans, home/away sections leaning to team colours,
+  waving team flags that ripple harder when the crowd is excited.
