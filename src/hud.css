@@ -244,3 +244,11 @@ body.tutorial #actionBar{bottom:max(18px,env(safe-area-inset-bottom))}
 /* Name tags carry who's who now; the old centre rival chip is redundant. */
 #rivalInfo{display:none!important}
 .ntag{transform-origin:50% 100%}
+/* Broadcast fly-in: letterbox, hide gameplay HUD, skip hint */
+body[data-fly] #hud>*:not(#matchIntro):not(#courtName):not(#courtCode){opacity:0;transition:opacity .4s}
+body[data-fly]::before,body[data-fly]::after{content:'';position:fixed;left:0;right:0;height:9vh;background:#05060c;z-index:40;pointer-events:none;animation:flybar .6s cubic-bezier(.2,.8,.2,1) both}
+body[data-fly]::before{top:0}body[data-fly]::after{bottom:0;height:9vh}
+body[data-fly] #matchIntro{top:auto;bottom:13vh}
+body[data-fly] #matchIntro::after{content:'PRESS ANY BUTTON TO SKIP';display:block;margin-top:6px;font:800 9px/1 var(--font-ui,inherit);letter-spacing:.24em;color:#cfe9f8aa}
+@keyframes flybar{from{transform:scaleY(0)}to{transform:scaleY(1)}}
+body[data-fly]::before{transform-origin:top}body[data-fly]::after{transform-origin:bottom}

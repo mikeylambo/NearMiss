@@ -13,6 +13,17 @@ import {addContactAO} from './grounding.mjs';
 // Per-venue atmosphere: day, sunset and snow courts sit beside the night courts so every arena reads as its own world.
 // Art direction (Swish / Snowballz / Rocket League / Speedball Legends): sunlit stadium sport. Clear blue tops, warm
 // peach-gold horizons, low golden sun for long readable shadows, soft white-peach cumulus.
+// Time of day: a venue's signature sky, or a global preset. Light values feed the sun/hemisphere/floodlights in main.mjs.
+const LIGHT={day:{sun:4.2,sunColor:0xffe0b4,hemi:1.9,hemiSky:0xdcecff,hemiGround:0x9a78c4,elev:30,flood:0},
+ noon:{sun:4.6,sunColor:0xfff4e4,hemi:2,hemiSky:0xe4f0ff,hemiGround:0x9a8cc4,elev:40,flood:0},
+ golden:{sun:3.7,sunColor:0xffc890,hemi:1.75,hemiSky:0xffe2c8,hemiGround:0x8c6aa8,elev:12,flood:.25},
+ dusk:{sun:1.5,sunColor:0xff9a6a,hemi:1.15,hemiSky:0x8a8ccf,hemiGround:0x4a3a6a,elev:6,flood:1}};
+const TOD_SKY={noon:{top:0x2f7fe0,mid:0x7fbef4,horizon:0xd8ecff,sun:0xfff6e6,sunY:.75,glow:.85,cloud:0xffffff,fog:0xc6def2},
+ golden:{top:0x4b6cbc,mid:0xf2a676,horizon:0xffd38e,sun:0xffd59a,sunY:.1,glow:1.4,cloud:0xffd0b0,fog:0xeab894},
+ dusk:{top:0x18204a,mid:0x5a427e,horizon:0xff8a5c,sun:0xff9a6a,sunY:.035,glow:1.15,cloud:0xb07a96,fog:0x5a4a6a}};
+const SIGNATURE=['day','golden','day','dusk','day','golden'];
+export function resolveTimeOfDay(setting,index,rand=Math.random){if(setting==='random')return ['noon','golden','dusk',SIGNATURE[index]||'day'][Math.floor(rand()*4)];return setting==='noon'||setting==='golden'||setting==='dusk'?setting:SIGNATURE[index]||'day'}
+export function skyFor(index,tod){const base=SKIES[index]||SKIES[0],t=TOD_SKY[tod];if(!t||(tod===SIGNATURE[index]&&tod!=='dusk'))return base;return {...base,...t,sunDir:[base.sunDir[0],t.sunY,base.sunDir[2]]}}
 export const SKIES=[
  {top:0x3a7fd8,mid:0x8cc4f2,horizon:0xffd9b4,sun:0xfff0d4,sunDir:[.5,.3,-1],glow:1.1,clouds:16,cloud:0xfff4ea,fog:0xd6e4f0},
  {top:0x4b6cbc,mid:0xf2a676,horizon:0xffd38e,sun:0xffe2a4,sunDir:[-.5,.12,-1],glow:1.35,clouds:14,cloud:0xffd8b8,fog:0xeab894},
@@ -40,12 +51,12 @@ export function createVisuals(T,scene,arena,players,projectiles,colors,dark){
   cylinder:new T.CylinderGeometry(1,1,1,20),taper:new T.CylinderGeometry(.76,1,1,12),
   ring:new T.TorusGeometry(1,.035,6,32),capsule:new T.CapsuleGeometry(.5,1,4,10)
  };
- const materials=new Map(),temp=new T.Object3D();const courtResources=[];let crowdToken=0,lightScale=1,fillScale=1,bloom=.32,matrix=false,gridMesh=null,gridStart=0,structural=null,crowd=null,crowdAt=-Infinity,displays=null,venueFx=null,pmrem=null,envTex=null,fillLights=[],overhead=[],venueFog=null;
+ const materials=new Map(),temp=new T.Object3D();const courtResources=[];let todSetting='signature',todNow='day',todIndoor=false,crowdToken=0,lightScale=1,fillScale=1,bloom=.32,matrix=false,gridMesh=null,gridStart=0,structural=null,crowd=null,crowdAt=-Infinity,displays=null,venueFx=null,pmrem=null,envTex=null,fillLights=[],overhead=[],venueFog=null;
  // Sky: layered atmosphere (zenith/horizon gradient, Mie forward glow, HDR sun disc that blooms) plus a perspective-correct
  // cloud deck from domain-warped fbm, lit from the sun with violet undersides and silver linings. Replaces the old blob clouds.
  let skyUniforms=null;
  function buildSky(k){
-  const sp=SKIES[k]||SKIES[0],c=v=>new T.Color(v),dir=new T.Vector3(...sp.sunDir).normalize();
+  const sp=skyFor(k,todNow),c=v=>new T.Color(v),dir=new T.Vector3(...sp.sunDir).normalize();
   const cover=sp.clouds?Math.max(.34,.6-sp.clouds*.011):2;
   skyUniforms={top:{value:c(sp.top)},mid:{value:c(sp.mid)},hor:{value:c(sp.horizon)},sun:{value:c(sp.sun)},dir:{value:dir},glow:{value:sp.glow},cloud:{value:c(sp.cloud||0xffffff)},cover:{value:cover},time:{value:0},haze:{value:c(sp.fog)}};
   const mt=new T.ShaderMaterial({side:T.BackSide,depthWrite:false,fog:false,uniforms:skyUniforms,
@@ -89,8 +100,8 @@ void main(){vec3 n=normalize(v);float h=n.y,hz=clamp(h,0.,1.),d=max(dot(n,dir),0
    entries.forEach(([, ,x,y,z,w,h,d, ,rx=0,ry=0,rz=0],i)=>{temp.position.set(x,y,z);temp.scale.set(w,h,d);temp.rotation.set(rx,ry,rz);temp.updateMatrix();inst.setMatrixAt(i,temp.matrix)});inst.instanceMatrix.needsUpdate=true;inst.computeBoundingSphere();parent.add(inst)}
  }
  function clearCourt(){displays?.dispose();displays=null;venueFx=null;lightScale=1;fillScale=1;fillLights=[];overhead=[];venueFog=null;for(const o of arena.children){if(o.isInstancedMesh)o.dispose();if(o.userData?.courtNet||o.userData?.surfaceGeometry)o.geometry.dispose();if(o.userData?.sign){o.geometry.dispose();o.material.map.dispose();o.material.dispose()}}arena.clear();crowd=null;crowdAt=-Infinity;for(const r of courtResources.splice(0))r.dispose();structural=null}
- function makeCourt(map,index,mediaConfig={}){
-  clearCourt();gridMesh=null;const l=matrix?{...(COURT_LOOKS[index]||COURT_LOOKS[0]),accent:0x38ff9a}:(COURT_LOOKS[index]||COURT_LOOKS[0]),spec=SURFACES[index]||SURFACES[0];structural={color:l.steel,material:surface(spec.structure,l.steel,2,2,{roughness:spec.structure==='glass'?.34:.72,metalness:spec.structure==='glass'?.35:.22,bump:.014})};scene.background=new T.Color((SKIES[index]||SKIES[0]).horizon);buildSky(index);bloom=l.architecture==='rebound'?.16:.2;lightScale=1;fillScale=1;scene.fog=venueFog=new T.Fog((SKIES[index]||SKIES[0]).fog,l.architecture==='vault'?60:55,l.architecture==='vault'?190:150);
+ function makeCourt(map,index,mediaConfig={}){todNow=resolveTimeOfDay(todSetting,index);todIndoor=index===3||index===5;
+  clearCourt();gridMesh=null;const l=matrix?{...(COURT_LOOKS[index]||COURT_LOOKS[0]),accent:0x38ff9a}:(COURT_LOOKS[index]||COURT_LOOKS[0]),spec=SURFACES[index]||SURFACES[0];structural={color:l.steel,material:surface(spec.structure,l.steel,2,2,{roughness:spec.structure==='glass'?.34:.72,metalness:spec.structure==='glass'?.35:.22,bump:.014})};scene.background=new T.Color((SKIES[index]||SKIES[0]).horizon);buildSky(index);bloom=l.architecture==='rebound'?.16:.2;lightScale=1;fillScale=1;scene.fog=venueFog=new T.Fog(skyFor(index,todNow).fog,l.architecture==='vault'?60:55,l.architecture==='vault'?190:150);
   let launch=null;const vault=l.architecture==='vault',items=[],B=(c,x,y,z,w,h,d,em=0,rx=0,ry=0,rz=0)=>items.push(['box',c,x,y,z,w,h,d,em,rx,ry,rz]);
   const R=(c,x,y,z,r,em=0)=>items.push(['ring',c,x,y,z,r,r,r,em,-Math.PI/2,0,0]);
   B(l.ground,0,-.65,0,map.w*2+22,.6,map.d*2+24);
@@ -294,5 +305,5 @@ void main(){vec3 n=normalize(v);float h=n.y,hz=clamp(h,0.,1.),d=max(dot(n,dir),0
  // Shadows: only athletes and cover cast; every solid surface receives. Ink hulls and glow cards never take part.
  function shadowable(root,cast,receive=true){root.traverse(o=>{if(!o.isMesh)return;const m=o.material;if(!m||m.side===T.BackSide||m.transparent)return;o.castShadow=cast||!!o.userData.cover;o.receiveShadow=receive})}
  let fxOverride=null;const fxClock=()=>fxOverride??performance.now()/1000;
- return {attachRenderer(r){try{pmrem=new T.PMREMGenerator(r)}catch{}},get lightScale(){return lightScale},get fillScale(){return fillScale},get bloomStrength(){return bloom},roundStart(){venueFx?.roundStart(fxClock())},scoreReaction(team){venueFx?.reaction(team,fxClock())},setFxClock(v){fxOverride=v},shadowable,setMatrix(v){matrix=!!v},makeCourt,model,updateAthlete,projectile,updateProjectile,burst,updateEffects,resetEffects,updateVenue,updateBroadcast,releaseProjectile,setOverview}
+ return {setTimeOfDay(v){todSetting=v||'signature'},get tod(){const t=LIGHT[todNow]||LIGHT.day;return todIndoor&&t.flood?{...t,flood:0}:t},get timeOfDay(){return todNow},attachRenderer(r){try{pmrem=new T.PMREMGenerator(r)}catch{}},get lightScale(){return lightScale},get fillScale(){return fillScale},get bloomStrength(){return bloom},roundStart(){venueFx?.roundStart(fxClock())},scoreReaction(team){venueFx?.reaction(team,fxClock())},setFxClock(v){fxOverride=v},shadowable,setMatrix(v){matrix=!!v},makeCourt,model,updateAthlete,projectile,updateProjectile,burst,updateEffects,resetEffects,updateVenue,updateBroadcast,releaseProjectile,setOverview}
 }
