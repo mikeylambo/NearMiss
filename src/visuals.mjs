@@ -8,6 +8,7 @@ import {SURFACES,courtSurface,upgradeSurface,addMacro,MACRO} from './court-mater
 import {buildLaunchCourt} from './launch-court.mjs';
 import {venueSetFor} from './venue-sets.mjs';
 import {roundedBox} from './bevel.mjs';
+import {loadPropAtlas,buildProps,propLayout} from './props.mjs';
 import {buildEnvScene} from './venue-env.mjs';
 import {addContactAO} from './grounding.mjs';
 // NEAR MISS / kinetic athletics. All geometry and materials are original procedural assets.
@@ -52,7 +53,7 @@ export function createVisuals(T,scene,arena,players,projectiles,colors,dark){
   cylinder:new T.CylinderGeometry(1,1,1,20),taper:new T.CylinderGeometry(.76,1,1,12),
   ring:new T.TorusGeometry(1,.035,6,32),capsule:new T.CapsuleGeometry(.5,1,4,10)
  };
- const materials=new Map(),temp=new T.Object3D();const courtResources=[];let todSetting='signature',todNow='day',todIndoor=false,crowdToken=0,lightScale=1,fillScale=1,bloom=.32,matrix=false,gridMesh=null,gridStart=0,structural=null,crowd=null,crowdAt=-Infinity,displays=null,venueFx=null,pmrem=null,envTex=null,fillLights=[],overhead=[],venueFog=null;
+ const materials=new Map(),temp=new T.Object3D();const courtResources=[];let propToken=0,todSetting='signature',todNow='day',todIndoor=false,crowdToken=0,lightScale=1,fillScale=1,bloom=.32,matrix=false,gridMesh=null,gridStart=0,structural=null,crowd=null,crowdAt=-Infinity,displays=null,venueFx=null,pmrem=null,envTex=null,fillLights=[],overhead=[],venueFog=null;
  // Sky: layered atmosphere (zenith/horizon gradient, Mie forward glow, HDR sun disc that blooms) plus a perspective-correct
  // cloud deck from domain-warped fbm, lit from the sun with violet undersides and silver linings. Replaces the old blob clouds.
  let skyUniforms=null;
@@ -188,6 +189,7 @@ void main(){vec3 n=normalize(v);float h=n.y,hz=clamp(h,0.,1.),d=max(dot(n,dir),0
   for(let z=-map.d+2;z<map.d;z+=2)for(const side of [-1,1])B(l.trim,side*(map.w-1.6),.023,z,.36,.018,.035,.12);
   const roof=i=>i[0]==='box'&&i[3]>=8&&Math.abs(i[2])<.1&&i[5]>=map.w*2;batch(arena,items.filter(i=>!roof(i)));const before=arena.children.length;batch(arena,items.filter(roof));overhead=arena.children.slice(before);// Open-air stadium: Launch Court's vault shell, ribs, truss and louvre are removed so the sun and sky light the bowl.
   if(launch)for(const o of launch.overhead)o.visible=false;if(pmrem&&!matrix){try{const env=buildEnvScene(T,l.architecture,colors);envTex?.dispose();envTex=pmrem.fromScene(env.scene,.04).texture;scene.environment=envTex;scene.environmentIntensity=env.intensity;env.dispose()}catch{}}
+  {const token=++propToken,layout=matrix?[]:propLayout(l.architecture,map);if(layout.length)loadPropAtlas().then(atlas=>{if(!atlas||token!==propToken)return;try{const pr=buildProps(T,atlas,layout,{toonRamp});arena.add(pr.group);courtResources.push(pr)}catch(e){console.warn('props',e)}})}
   const setBuilder=venueSetFor(l.architecture);if(setBuilder&&!matrix){const set=setBuilder(T,{arena,map,colors,surface});courtResources.push(set,addContactAO(T,arena,map,{strength:.55}));venueFx=set.fx;overhead.push(...set.overhead);lightScale=set.lightScale;fillScale=set.lightScale}
   // Low-cost spectator silhouettes outside the collision boundaries. Two instanced meshes.
   const seats=vault?launch.crowd.map(q=>({...q})):[];const flags=[];

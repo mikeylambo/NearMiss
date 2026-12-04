@@ -11,3 +11,11 @@ import {TUTORIAL_STEPS,tutorialContext,trackTutorial,stepProgress,stepDone} from
 test('tutorial steps wait for real actions and track movement goals',()=>{const ctx=tutorialContext(),move=TUTORIAL_STEPS[0];assert.equal(move.id,'move');let p={x:0,z:0,y:0,vx:0,vz:0,dead:0};for(let i=0;i<20;i++){p={...p,z:p.z+.5};trackTutorial(ctx,p,0,1/60)}assert(stepDone(move,ctx,{},{}));const thr=TUTORIAL_STEPS.find(s=>s.id==='throw');assert(!stepDone(thr,ctx,{throws:3},{throws:3}));assert(stepDone(thr,ctx,{throws:4},{throws:3}));assert.equal(stepProgress(TUTORIAL_STEPS.find(s=>s.manual),ctx,{},{}),0);assert(TUTORIAL_STEPS.every(s=>typeof s.text({})==='string'))});
 import {resolveTimeOfDay,skyFor} from '../src/visuals.mjs';
 test('time of day: signature per venue, presets override, random picks a valid preset',()=>{assert.equal(resolveTimeOfDay('signature',1),'golden');assert.equal(resolveTimeOfDay('signature',3),'dusk');assert.equal(resolveTimeOfDay('noon',3),'noon');for(let i=0;i<20;i++)assert(['noon','golden','dusk','day'].includes(resolveTimeOfDay('random',0)));assert(skyFor(0,'dusk').top!==skyFor(0,'day').top)});
+
+test('venue prop layouts stay off the court and only use baked prop ids', async()=>{
+ const {propLayout}=await import('../src/props.mjs');const {MAPS}=await import('../src/sim.mjs');
+ const ids=new Set(['palm1','palm3','palm4','tree','bush1','bush2','plant','flowers','ac','acSide','acStack','antenna','dish','pole','pipe']);
+ const arch=['vault','yard','sky','rebound','apex','crossline'];
+ MAPS.forEach((m,i)=>{for(const p of propLayout(arch[i],m)){assert.ok(ids.has(p.id),p.id);assert.ok(Math.abs(p.x)>m.w+1.4||Math.abs(p.z)>m.d+1.4,`${arch[i]} ${p.id} on court`)}});
+ assert.ok(propLayout('apex',MAPS[4]).length>20);
+});

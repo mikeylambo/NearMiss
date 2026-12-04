@@ -23,7 +23,16 @@ The Nm1–Nm6 sheets are early concept/marketing art, not the in-game target.
 - Swish-style white name tags (team square, ball indicator, distance fade, declutter) and a context action bar with keys.
 - Snowballz-style impact debris (lit tumbling shards that bounce) and dust puffs on hits, catches and landings.
 
+## Done in the upgrade pass
+- Real crowds: Quaternius CC0 people baked to `public/crowd/crowd.bin` (12 bodies x idle/cheer/clap), jerseys in team colours.
+- Time of Day (Settings > Display): Signature per venue, Noon, Golden Hour, Dusk (floodlights on open venues), Random.
+- Broadcast fly-in on round one: drone orbit with roof cutaway, letterbox, any input skips; off with reduced motion/online.
+- Rounded bevels on cover, crates, benches, seats and venue-set boxes (`src/bevel.mjs`).
+- Hybrid set dressing: CC0 props baked to `public/props/props.bin` — Apex palm groves, Lobby potted palms,
+  Skyline AC plant/antennas/dish, Switchyard light poles, Parking Deck AC units. Meshy hero landmarks slot in later.
+
 ## Next visual steps
+- Meshy landmarks per venue (one hero piece each) once credits are back.
 - Trampolines: padded safety frames coloured by boost class (blue standard, orange high, violet low), charcoal mat,
   painted rings with only a faint glow.
 - Crowds: raked bleachers behind both end lines on open venues, ~300 fans, home/away sections leaning to team colours,
