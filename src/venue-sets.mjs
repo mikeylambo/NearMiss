@@ -126,7 +126,10 @@ function buildLobby(T,{arena,map,colors,surface}){
 }
 
 // Lit-window facade texture shared by city towers. Deterministic per seed so captures are repeatable.
-function facadeTex(k,seed,{cols=8,rows=28,warm=.42,cool=.18}={}){
+function facadeTex(k,seed,{cols=8,rows=28,warm=.42,cool=.18,day=false}={}){
+ if(day)return k.canvasTex(256,512,(g,w,h)=>{const gr=g.createLinearGradient(0,0,0,h);gr.addColorStop(0,'#b8d4ea');gr.addColorStop(.55,'#7f9fbc');gr.addColorStop(1,'#5c7894');g.fillStyle=gr;g.fillRect(0,0,w,h);const cw=w/cols,rh=h/rows;
+  for(let r=0;r<rows;r++)for(let c=0;c<cols;c++){const v=hash(seed*97+r,c);g.fillStyle=v<.12?'rgba(255,240,215,.55)':v<.5?'rgba(40,62,88,.55)':'rgba(70,98,126,.45)';g.fillRect(c*cw+cw*.08,r*rh+rh*.12,cw*.84,rh*.7)}
+  g.fillStyle='rgba(230,240,248,.8)';for(let r=0;r<=rows;r++)g.fillRect(0,r*rh-1,w,2);for(let c=0;c<=cols;c++)g.fillRect(c*cw-1,0,2,h)});
  return k.canvasTex(256,512,(g,w,h)=>{g.fillStyle='#0b1420';g.fillRect(0,0,w,h);const cw=w/cols,rh=h/rows;
   for(let r=0;r<rows;r++)for(let c=0;c<cols;c++){const v=hash(seed*97+r,c);g.fillStyle=v<warm?(v<warm*.5?'#ffd9a0':'#f6b46a'):v<warm+cool?'#9fd8ff':'#16202d';g.fillRect(c*cw+cw*.16,r*rh+rh*.2,cw*.68,rh*.56)}
   g.fillStyle='#0d1824';for(let c=0;c<=cols;c++)g.fillRect(c*cw-1,0,2,h)});
@@ -169,8 +172,9 @@ function buildSkyline(T,{arena,map,colors,surface}){
  const k=kit(T,arena,colors),W=map.w,D=map.d,ends=[{glow:[],lights:[]},{glow:[],lights:[]}];
  const metal=k.std(0x5d6773,{metalness:.6,roughness:.45}),dark=k.std(0x1c2631,{roughness:.8,metalness:.2});
  // Outer city: lit-window towers in three depth rings, so the rooftop sits inside a living skyline.
- const facades=[0,1,2,3,4,5].map(i=>facadeTex(k,i+1,{cols:6+i%3*2,rows:24+i*3,warm:.3+i*.04,cool:.14}));
- const fm=facades.map(t=>t?k.std(0xffffff,{map:t,emissiveMap:t,emissive:0xffffff,emissiveIntensity:.85,roughness:.6,metalness:.3}):dark);
+ // Daylight glass towers: sky-tinted curtain walls with mullions; a few warm interiors catch the eye.
+ const facades=[0,1,2,3,4,5].map(i=>facadeTex(k,i+1,{cols:6+i%3*2,rows:24+i*3,day:true}));
+ const fm=facades.map(t=>t?k.std(0xffffff,{map:t,roughness:.25,metalness:.55,envMapIntensity:1.2}):dark);
  let n=0;for(const [ring,count,minH,maxH] of [[34,22,18,46],[52,26,26,70],[78,30,30,95]]){for(let i=0;i<count;i++){const a=(i+hash(n,7)*.5)/count*PI*2,r=ring+hash(n,1)*8,x=Math.sin(a)*r*1.05,z=Math.cos(a)*r,h=minH+hash(n,2)*(maxH-minH),w=5+hash(n,3)*6,d=5+hash(n,4)*6,y0=-14;
   if(Math.abs(x)<W+16&&Math.abs(z)<D+16){n++;continue}
   const m=fm[n%fm.length],b=k.box(m,w,h,d,x,y0+h/2,z,{ry:Math.round(hash(n,5)*4)*PI/2,part:'tower',receive:false});

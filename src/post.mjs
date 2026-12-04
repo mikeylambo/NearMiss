@@ -13,7 +13,7 @@ const CelInkShader={uniforms:{tDiffuse:{value:null},tDepth:{value:null},res:{val
  vertexShader:'varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}',
  fragmentShader:`uniform sampler2D tDiffuse;uniform sampler2D tDepth;uniform vec2 res;uniform float near,far,ink,cel;varying vec2 vUv;
 float lin(vec2 uv){float d=texture2D(tDepth,uv).x;float z=d*2.0-1.0;return 2.0*near*far/(far+near-z*(far-near));}
-void main(){vec4 c=texture2D(tDiffuse,vUv);vec2 px=vec2(1.0)/res*max(1.0,res.y/820.0);
+void main(){vec4 c=texture2D(tDiffuse,vUv);if(texture2D(tDepth,vUv).x>=.99999){gl_FragColor=c;return;}vec2 px=vec2(1.0)/res*max(1.0,res.y/820.0);
  float dc=lin(vUv),dl=lin(vUv-vec2(px.x,0.)),dr=lin(vUv+vec2(px.x,0.)),du=lin(vUv+vec2(0.,px.y)),dd=lin(vUv-vec2(0.,px.y));
  float sil=max(max(abs(dl-dc),abs(dr-dc)),max(abs(du-dc),abs(dd-dc)))/dc;
  float crease=(abs(dl+dr-2.0*dc)+abs(du+dd-2.0*dc))/dc;

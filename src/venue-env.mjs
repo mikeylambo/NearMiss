@@ -1,7 +1,10 @@
 // Per-venue reflection environment: a tiny stand-in room whose emissive panels match each venue's real light sources,
 // prefiltered once per court build so glossy floors, metals and pads reflect the right colours instead of one generic studio.
 const ROOMS={
- vault:{bg:0x070d18,intensity:.42,panels:[[0,0,-1,14,9,'team0',2.4],[0,0,1,14,9,'team1',2.4],[-6.5,1,-1,3,1,0xffffff,3,'top'],[6.5,1,1,3,1,0xffffff,3,'top'],[-6.5,1,1,3,1,0xffffff,3,'top'],[6.5,1,-1,3,1,0xffffff,3,'top']]},
+// Daylight venues reflect an open sky: blue dome, bright zenith, a warm low sun and team-coloured end stands.
+ vault:{bg:0x8fb8e0,intensity:.55,panels:[[0,1,0,30,30,0xeaf4ff,1.6,'top'],[0,0,-1,14,5,'team0',1.1],[0,0,1,14,5,'team1',1.1],[-14,0,-1,10,6,0xffe2b8,2.6]]},
+ yard:{bg:0xe9b48e,intensity:.55,panels:[[0,1,0,30,30,0xffe8d0,1.5,'top'],[-14,0,-1,12,6,0xffd08a,2.8],[0,0,1,14,5,'team1',.9]]},
+ sky:{bg:0x9cc4ea,intensity:.6,panels:[[0,1,0,30,30,0xeef6ff,1.7,'top'],[12,0,-1,10,6,0xffe6bc,2.6],[0,0,1,14,5,'team1',.9]]},
  rebound:{bg:0x0b0f0e,intensity:.5,panels:[[-3,1,-1,2,1,0xdfffe8,3,'top'],[3,1,-1,2,1,0xdfffe8,3,'top'],[-3,1,1,2,1,0xdfffe8,3,'top'],[3,1,1,2,1,0xdfffe8,3,'top'],[0,0,-1,12,4,'team0',1.4],[0,0,1,12,4,'team1',1.4]]},
  apex:{bg:0x4aa0ee,intensity:.8,panels:[[0,1,0,16,16,0xcfe8ff,1.8,'top'],[0,0,-1,12,5,0xff4fa3,1.2],[0,0,1,12,5,0xffd23a,1.2]]},
  crossline:{bg:0x2a1a0e,intensity:.6,panels:[[0,0,-1,10,9,0xffd9a0,2.6],[0,0,1,10,9,0xffd9a0,2.6],[0,1,0,3,3,0xfff0c8,3,'top']]}

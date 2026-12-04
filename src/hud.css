@@ -222,3 +222,25 @@ body:not([data-mode="play"]) #rivalInfo,body:not([data-mode="play"]) #passHint,b
 body.tutorial #tagFeed,body:not([data-mode="play"]) #tagFeed{display:none}
 @media(max-width:760px){#tagFeed{top:120px;right:10px}#tagFeed li{font-size:9px;padding:3px 7px}}
 /* Focus banner: big and unmistakable, like the key art (loaded last so it wins over hud-v2). */
+
+/* ===== Swish-style name tags ===== */
+#nameTags{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+.ntag{position:absolute;left:0;top:0;display:flex;align-items:center;gap:5px;padding:3px 8px 3px 5px;background:#f6f8fb;color:#0c1420;border-radius:2px;font-size:10px;font-weight:800;letter-spacing:.08em;white-space:nowrap;box-shadow:0 2px 6px #0004;will-change:transform}
+.ntag i{width:7px;height:7px;border-radius:1px;display:block}
+.ntag.ball::after{content:'';width:7px;height:7px;border-radius:50%;background:#ff3fa4;box-shadow:0 0 0 1.5px #fff,0 0 0 2.5px #0c1420;margin-left:2px}
+body.tutorial .ntag{background:#fff3d6}
+/* ===== Context action bar (bottom centre) ===== */
+#actionBar{position:absolute;left:50%;bottom:max(18px,env(safe-area-inset-bottom));transform:translateX(-50%);display:flex;gap:10px;pointer-events:none}
+#actionBar .act{position:relative;display:grid;justify-items:center;gap:4px;width:66px}
+#actionBar .act kbd{padding:1px 6px;background:#ff5a2e;color:#fff;font-size:9px;font-weight:800;letter-spacing:.06em;border-radius:2px;min-width:18px;text-align:center}
+#actionBar .act .ic{position:relative;display:grid;place-items:center;width:54px;height:54px;background:#121a26e6;border:1px solid #ffffff2a;border-radius:3px}
+#actionBar .act svg{width:24px;height:24px;fill:none;stroke:#f2f7ff;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+#actionBar .act b{font-size:9px;font-weight:800;letter-spacing:.12em;color:#f2f7ff;text-shadow:0 1px 3px #000}
+#actionBar .act.off .ic{border-color:#ff4d5e;background:#1a1218e6}#actionBar .act.off .ic::after{content:'';position:absolute;left:-4px;top:26px;width:62px;height:2px;background:#ff4d5e;transform:rotate(-45deg)}
+#actionBar .act.off svg{stroke:#7d8796}#actionBar .act.off b{color:#ff8a95}
+body.tutorial #actionBar{bottom:max(18px,env(safe-area-inset-bottom))}
+@media(max-height:500px){#actionBar{transform:translateX(-50%) scale(.8);transform-origin:50% 100%}}
+
+/* Name tags carry who's who now; the old centre rival chip is redundant. */
+#rivalInfo{display:none!important}
+.ntag{transform-origin:50% 100%}

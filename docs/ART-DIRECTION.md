@@ -15,8 +15,14 @@ The Nm1–Nm6 sheets are early concept/marketing art, not the in-game target.
 - **Readability first.** Team colour (cyan/crimson) lives on athletes (rim light), rings and the ball; floors stay mid-value so
   athletes and balls pop.
 
+## Done in the follow-up pass
+- Sky: domain-warped fbm cloud deck (perspective-correct, sun-lit tops, violet undersides, silver linings, slow drift),
+  Mie forward glow and an HDR sun disc; sky is excluded from the cel pass so it never bands.
+- Daylight reflection environments (open sky, warm sun) for Launch Court, Switchyard and Skyline; brighter pitch per venue.
+- Skyline: daylight glass curtain-wall towers; neon accent strips toned down.
+- Swish-style white name tags (team square, ball indicator, distance fade, declutter) and a context action bar with keys.
+- Snowballz-style impact debris (lit tumbling shards that bounce) and dust puffs on hits, catches and landings.
+
 ## Next visual steps
-1. Brighter, more saturated pitch surfaces per venue (Rocket League pitch read).
-2. Swish-style white name tags over athletes and an action-prompt bar.
-3. Debris/impact bursts on hits and catches (Snowballz).
-4. Re-tint Skyline towers for daylight glass; daylight treatment for neon signage.
+1. Day-appropriate treatment for floor pad rings (less glow, painted rings) and the dark pad squares.
+2. Stadium crowd density/colour pass and banner flags (Swish/RL).

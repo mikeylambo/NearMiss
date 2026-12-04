@@ -21,12 +21,12 @@ export const SKIES=[
  {top:0x4a78c0,mid:0xe6b47e,horizon:0xffe2b2,sun:0xffe6b0,sunDir:[0,.4,-1],glow:.8,clouds:10,cloud:0xfff0dc,fog:0xe8cfa6}
 ];
 export const COURT_LOOKS=[
- {name:'LAUNCH COURT',code:'01 / INDOOR',sky:0x131e34,fog:0x131e34,floor:0x26394c,steel:0x223447,trim:0x869bad,accent:0x80d9f0,light:0xffe4c4,ground:0x101a2b,architecture:'vault'},
- {name:'SWITCHYARD',code:'02 / INDUSTRIAL',sky:0x302d3e,fog:0x302d3e,floor:0x343a48,steel:0x34364a,trim:0x908c9c,accent:0xf5ad68,light:0xffd9bc,ground:0x181c28,architecture:'yard'},
- {name:'SKYLINE',code:'03 / ROOFTOP',sky:0x182e42,fog:0x182e42,floor:0x243e46,steel:0x243849,trim:0x91aab4,accent:0x87f2d4,light:0xb8edff,ground:0x10242d,architecture:'sky'},
- {name:'PARKING DECK',code:'04 / RICOCHET',sky:0x0d221a,fog:0x0f2a20,floor:0x3a3f42,steel:0x2c3236,trim:0xc4cdc7,accent:0x4dffa0,light:0xd8ffe8,ground:0x0e1411,architecture:'rebound'},
+ {name:'LAUNCH COURT',code:'01 / INDOOR',sky:0x131e34,fog:0x131e34,floor:0x2f9fd0,steel:0x223447,trim:0x869bad,accent:0x80d9f0,light:0xffe4c4,ground:0x101a2b,architecture:'vault'},
+ {name:'SWITCHYARD',code:'02 / INDUSTRIAL',sky:0x302d3e,fog:0x302d3e,floor:0xa8927c,steel:0x4a4a5c,trim:0x908c9c,accent:0xf5ad68,light:0xffd9bc,ground:0x181c28,architecture:'yard'},
+ {name:'SKYLINE',code:'03 / ROOFTOP',sky:0x9cc4e8,fog:0xc4daee,floor:0x7fb0c0,steel:0x8fadc4,trim:0xe6eef4,accent:0x3fd6c0,light:0xfff0d8,ground:0x5b6f7c,architecture:'sky'},
+ {name:'PARKING DECK',code:'04 / RICOCHET',sky:0x0d221a,fog:0x0f2a20,floor:0x8e9799,steel:0x2c3236,trim:0xc4cdc7,accent:0x4dffa0,light:0xd8ffe8,ground:0x0e1411,architecture:'rebound'},
  {name:'APEX',code:'05 / AIR PARK',sky:0x2f7be0,fog:0xa9d4f4,floor:0x2f66cc,steel:0x2b3a78,trim:0xfff4fa,accent:0xff4fa3,light:0xffffff,ground:0x1a2a5c,architecture:'apex'},
- {name:'HOTEL LOBBY',code:'06 / TACTICAL',sky:0x7a5632,fog:0x9a7446,floor:0x8a7860,steel:0x4a3828,trim:0xe0c58a,accent:0xe8c27a,light:0xffe9c4,ground:0x241a12,architecture:'crossline'}
+ {name:'HOTEL LOBBY',code:'06 / TACTICAL',sky:0x7a5632,fog:0x9a7446,floor:0xc4935e,steel:0x4a3828,trim:0xe0c58a,accent:0xe8c27a,light:0xffe9c4,ground:0x241a12,architecture:'crossline'}
 ];
 export const THROW_LOOKS=[
  {name:'DRIVE',length:1.75,spin:10},{name:'CURVE',length:1.35,spin:22},{name:'SKIP',length:1.15,spin:16},{name:'LOB',length:.85,spin:6},{name:'BANK',length:1.8,spin:13}
@@ -40,16 +40,33 @@ export function createVisuals(T,scene,arena,players,projectiles,colors,dark){
   ring:new T.TorusGeometry(1,.035,6,32),capsule:new T.CapsuleGeometry(.5,1,4,10)
  };
  const materials=new Map(),temp=new T.Object3D();const courtResources=[];let lightScale=1,fillScale=1,bloom=.32,matrix=false,gridMesh=null,gridStart=0,structural=null,crowd=null,crowdAt=-Infinity,displays=null,venueFx=null,pmrem=null,envTex=null,fillLights=[],overhead=[],venueFog=null;
+ // Sky: layered atmosphere (zenith/horizon gradient, Mie forward glow, HDR sun disc that blooms) plus a perspective-correct
+ // cloud deck from domain-warped fbm, lit from the sun with violet undersides and silver linings. Replaces the old blob clouds.
+ let skyUniforms=null;
  function buildSky(k){
   const sp=SKIES[k]||SKIES[0],c=v=>new T.Color(v),dir=new T.Vector3(...sp.sunDir).normalize();
-  const mt=new T.ShaderMaterial({side:T.BackSide,depthWrite:false,fog:false,uniforms:{top:{value:c(sp.top)},mid:{value:c(sp.mid)},hor:{value:c(sp.horizon)},sun:{value:c(sp.sun)},dir:{value:dir},glow:{value:sp.glow}},
+  const cover=sp.clouds?Math.max(.34,.6-sp.clouds*.011):2;
+  skyUniforms={top:{value:c(sp.top)},mid:{value:c(sp.mid)},hor:{value:c(sp.horizon)},sun:{value:c(sp.sun)},dir:{value:dir},glow:{value:sp.glow},cloud:{value:c(sp.cloud||0xffffff)},cover:{value:cover},time:{value:0},haze:{value:c(sp.fog)}};
+  const mt=new T.ShaderMaterial({side:T.BackSide,depthWrite:false,fog:false,uniforms:skyUniforms,
    vertexShader:'varying vec3 v;void main(){v=normalize(position);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
-   fragmentShader:'varying vec3 v;uniform vec3 top,mid,hor,sun,dir;uniform float glow;void main(){float h=clamp(v.y,0.,1.);vec3 col=mix(hor,mid,smoothstep(0.,.28,h));col=mix(col,top,smoothstep(.22,.9,h));float d=max(dot(normalize(v),dir),0.);col+=sun*(pow(d,600.)*1.4+pow(d,28.)*.16*glow);gl_FragColor=vec4(col,1.);}'});
-  const geometry=new T.SphereGeometry(125,32,16),dome=new T.Mesh(geometry,mt);dome.userData.sky=true;dome.renderOrder=-10;dome.frustumCulled=false;arena.add(dome);courtResources.push({dispose(){geometry.dispose();mt.dispose()}});
-  if(sp.clouds){const cm=new T.MeshBasicMaterial({color:sp.cloud,transparent:true,opacity:.92,fog:false,depthWrite:false}),cg=new T.SphereGeometry(1,10,6);courtResources.push({dispose(){cm.dispose();cg.dispose()}});
-   let seed=k*977+13;const rnd=()=>{seed=(seed*16807)%2147483647;return seed/2147483647};
-   for(let i=0;i<sp.clouds;i++){const a=rnd()*Math.PI*2,e=.04+rnd()*.2,r=112,g=new T.Group();g.position.set(Math.cos(a)*Math.cos(e)*r,Math.sin(e)*r,Math.sin(a)*Math.cos(e)*r);g.lookAt(0,0,0);
-    const n=3+Math.floor(rnd()*3);for(let j=0;j<n;j++){const m=new T.Mesh(cg,cm);m.scale.set(9+rnd()*8,3.4+rnd()*2.4,3+rnd()*2);m.position.set((j-n/2)*8*rnd()+j*3,rnd()*2,0);g.add(m)}arena.add(g)}}
+   fragmentShader:`varying vec3 v;uniform vec3 top,mid,hor,sun,dir,cloud,haze;uniform float glow,cover,time;
+float h2(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
+float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h2(i),h2(i+vec2(1,0)),f.x),mix(h2(i+vec2(0,1)),h2(i+vec2(1,1)),f.x),f.y);}
+float fbm(vec2 p){float a=.5,s=0.;mat2 m=mat2(1.6,1.2,-1.2,1.6);for(int i=0;i<5;i++){s+=a*vn(p);p=m*p;a*=.5;}return s;}
+float dens(vec2 p){vec2 w=vec2(fbm(p+vec2(0.,time*.004)),fbm(p+vec2(5.2,1.3)));return smoothstep(cover,cover+.32,fbm(p+1.6*w));}
+void main(){vec3 n=normalize(v);float h=n.y,hz=clamp(h,0.,1.),d=max(dot(n,dir),0.);
+ vec3 col=mix(hor,mid,smoothstep(0.,.22,hz));col=mix(col,top,pow(smoothstep(.12,.95,hz),.8));
+ col=mix(col,hor*1.06,exp(-hz*18.)*.55);
+ col+=sun*(pow(d,8.)*.18+pow(d,90.)*.45)*glow;
+ if(h<0.){col=mix(hor,haze,smoothstep(0.,-.12,h));}
+ if(h>.015&&cover<1.5){vec2 p=n.xz/(h+.06)*.9+vec2(time*.006,0.);float c0=dens(p);
+  if(c0>.001){vec2 sd=normalize(dir.xz+1e-4)*.09;float c1=dens(p+sd);float lit=clamp(1.-(c1-c0)*2.4,0.,1.);
+   vec3 under=mix(hor,vec3(.58,.55,.72),.55)*.82,top2=cloud*1.12+sun*.12;vec3 cc=mix(under,top2,lit*.85+.15);
+   cc+=sun*pow(d,6.)*(1.-c0)*1.6*glow;
+   float fade=smoothstep(.015,.2,h);col=mix(col,cc,c0*fade*.96);}}
+ col+=sun*smoothstep(.99955,.99985,d)*14.;
+ gl_FragColor=vec4(col,1.);}`});
+  const geometry=new T.SphereGeometry(125,48,24),dome=new T.Mesh(geometry,mt);dome.userData.sky=true;dome.renderOrder=-10;dome.frustumCulled=false;arena.add(dome);courtResources.push({dispose(){geometry.dispose();mt.dispose()}});
  }
  function surface(type,color,rx,ry,params){const r=courtSurface(T,type,color,rx,ry,params);courtResources.push(r);try{upgradeSurface(T,r.material,type,rx,ry)}catch{}return r.material}
  function surfaceMesh(geometry,material,x,y,z,rx=0){const o=new T.Mesh(geometry,material);o.position.set(x,y,z);o.rotation.x=rx;o.userData.surfaceGeometry=true;arena.add(o);return o}
@@ -72,12 +89,12 @@ export function createVisuals(T,scene,arena,players,projectiles,colors,dark){
  }
  function clearCourt(){displays?.dispose();displays=null;venueFx=null;lightScale=1;fillScale=1;fillLights=[];overhead=[];venueFog=null;for(const o of arena.children){if(o.isInstancedMesh)o.dispose();if(o.userData?.courtNet||o.userData?.surfaceGeometry)o.geometry.dispose();if(o.userData?.sign){o.geometry.dispose();o.material.map.dispose();o.material.dispose()}}arena.clear();crowd=null;crowdAt=-Infinity;for(const r of courtResources.splice(0))r.dispose();structural=null}
  function makeCourt(map,index,mediaConfig={}){
-  clearCourt();gridMesh=null;const l=matrix?{...(COURT_LOOKS[index]||COURT_LOOKS[0]),accent:0x38ff9a}:(COURT_LOOKS[index]||COURT_LOOKS[0]),spec=SURFACES[index]||SURFACES[0];structural={color:l.steel,material:surface(spec.structure,l.steel,2,2,{roughness:spec.structure==='glass'?.34:.72,metalness:spec.structure==='glass'?.35:.22,bump:.014})};scene.background=new T.Color((SKIES[index]||SKIES[0]).horizon);buildSky(index);bloom=l.architecture==='rebound'?.16:.32;lightScale=1;fillScale=1;scene.fog=venueFog=new T.Fog((SKIES[index]||SKIES[0]).fog,l.architecture==='vault'?60:55,l.architecture==='vault'?190:150);
+  clearCourt();gridMesh=null;const l=matrix?{...(COURT_LOOKS[index]||COURT_LOOKS[0]),accent:0x38ff9a}:(COURT_LOOKS[index]||COURT_LOOKS[0]),spec=SURFACES[index]||SURFACES[0];structural={color:l.steel,material:surface(spec.structure,l.steel,2,2,{roughness:spec.structure==='glass'?.34:.72,metalness:spec.structure==='glass'?.35:.22,bump:.014})};scene.background=new T.Color((SKIES[index]||SKIES[0]).horizon);buildSky(index);bloom=l.architecture==='rebound'?.16:.2;lightScale=1;fillScale=1;scene.fog=venueFog=new T.Fog((SKIES[index]||SKIES[0]).fog,l.architecture==='vault'?60:55,l.architecture==='vault'?190:150);
   let launch=null;const vault=l.architecture==='vault',items=[],B=(c,x,y,z,w,h,d,em=0,rx=0,ry=0,rz=0)=>items.push(['box',c,x,y,z,w,h,d,em,rx,ry,rz]);
   const R=(c,x,y,z,r,em=0)=>items.push(['ring',c,x,y,z,r,r,r,em,-Math.PI/2,0,0]);
   B(l.ground,0,-.65,0,map.w*2+22,.6,map.d*2+24);
   B(l.floor,0,-.22,0,map.w*2,.4,map.d*2);
-  const floorMat=surface(spec.floor,new T.Color(vault?0x3f86a0:l.floor).lerp(new T.Color(l.architecture==='apex'?0x1a2a5c:0xffffff),vault?.12:l.architecture==='apex'?.74:.32).getHex(),map.w*2/spec.tile,map.d*2/spec.tile,vault?{...spec,roughness:.42}:spec);addMacro(T,floorMat,MACRO[spec.floor]||MACRO.default);const floorMesh=surfaceMesh(new T.PlaneGeometry(map.w*2,map.d*2),floorMat,0,-.018,0,-Math.PI/2);floorMesh.receiveShadow=true;
+  const floorMat=surface(spec.floor,new T.Color(l.floor).lerp(new T.Color(0xffffff),l.architecture==='apex'?.12:.06).multiplyScalar(l.architecture==='vault'?1.45:1).getHex(),map.w*2/spec.tile,map.d*2/spec.tile,vault?{...spec,roughness:.42}:spec);addMacro(T,floorMat,MACRO[spec.floor]||MACRO.default);const floorMesh=surfaceMesh(new T.PlaneGeometry(map.w*2,map.d*2),floorMat,0,-.018,0,-Math.PI/2);floorMesh.receiveShadow=true;
   if(matrix){const size=64,data=new Uint8Array(size*size*4);for(let y=0;y<size;y++)for(let x=0;x<size;x++){const line=x<2||y<2,i=(y*size+x)*4;data[i]=56;data[i+1]=255;data[i+2]=140;data[i+3]=line?255:0}const tex=new T.DataTexture(data,size,size,T.RGBAFormat);tex.wrapS=tex.wrapT=T.RepeatWrapping;tex.repeat.set(map.w*2/2,map.d*2/2);tex.magFilter=T.LinearFilter;tex.minFilter=T.LinearMipmapLinearFilter;tex.generateMipmaps=true;tex.colorSpace=T.SRGBColorSpace;tex.needsUpdate=true;const gm=new T.MeshBasicMaterial({map:tex,transparent:true,opacity:1,depthWrite:false,blending:T.AdditiveBlending}),gg=new T.PlaneGeometry(map.w*2,map.d*2);gridMesh=new T.Mesh(gg,gm);gridMesh.position.set(0,.03,0);gridMesh.rotation.x=-Math.PI/2;arena.add(gridMesh);gridStart=performance.now();courtResources.push({dispose(){tex.dispose();gm.dispose();gg.dispose()}})}
   const padMat=surface('mesh',0x283b4c,3,3,{roughness:.91,metalness:.05,bump:.018});
   // Court markings, broad dark lanes, and a clean central target graphic.
@@ -106,7 +123,7 @@ export function createVisuals(T,scene,arena,players,projectiles,colors,dark){
    }else if(l.architecture==='yard'){
     for(let i=0;i<6;i++){let z=-map.d+2+i*(map.d*2-4)/5;B(l.steel,side*(map.w+5),2.1,z,5,4.2,3.3);B(l.trim,side*(map.w+2.46),2.1,z,.1,3.6,2.8);B(l.accent,side*(map.w+2.4),3.8,z,.06,.09,2.4,.35);B(l.steel,side*(map.w+8),6.5,z,.5,13,.5)}
    }else{
-    if(l.architecture==='sky')for(let i=0;i<9;i++){let z=-map.d-8+i*7,h=8+(i*7+(side+1)*3)%19;B(l.steel,side*(map.w+9),h/2-8,z,5,h,5);for(let j=0;j<4;j++)B(l.accent,side*(map.w+6.47),h-9-j*1.8,z,.035,.09,3.3,.3)}
+    if(l.architecture==='sky')for(let i=0;i<9;i++){let z=-map.d-8+i*7,h=8+(i*7+(side+1)*3)%19;B(l.steel,side*(map.w+9),h/2-8,z,5,h,5);for(let j=0;j<4;j++)B(l.trim,side*(map.w+6.47),h-9-j*1.8,z,.035,.09,3.3,.05)}
     if(l.architecture==='sky')B(l.steel,side*(map.w+3),-2,0,2,4,map.d*2+4);
    }
   }
@@ -114,7 +131,7 @@ export function createVisuals(T,scene,arena,players,projectiles,colors,dark){
   if(l.architecture==='yard'){const box=[0xb5482f,0x2f7f8c,0xd9a23a,0x3d5f9e,0x8a8f98,0x6b3a2a];for(const side of [-1,1]){for(let i=0;i<7;i++){const x=-map.w+4+i*((map.w*2-8)/6),stack=1+((i+(side>0?3:0))%3);for(let k=0;k<stack;k++)B(box[(i*2+k+(side>0?1:0))%box.length],x,2.2+k*2.5,side*(map.d+14),5.6,2.4,2.4,0)}
     B(l.steel,-map.w-3,10,side*(map.d+22),1.1,20,1.1);B(l.steel,map.w+3,10,side*(map.d+22),1.1,20,1.1);B(l.steel,0,20,side*(map.d+22),map.w*2+8,1.2,1.6);B(l.accent,0,19.2,side*(map.d+22),map.w*2+6,.14,.3,.7);B(l.steel,map.w*.25,15,side*(map.d+22),.18,9,.18);B(box[(side+3)%box.length],map.w*.25,10,side*(map.d+22),5,2.2,2.2)}}
   if(l.architecture==='yard')for(const side of [-1,1]){B(l.trim,0,9,side*(map.d+6),map.w*2+14,.5,.6);B(l.accent,0,8.65,side*(map.d+6),map.w*2+10,.08,.2,.6)}
-  if(l.architecture==='sky')for(const side of [-1,1])for(let x=-map.w-10;x<=map.w+10;x+=7){const height=8+Math.abs(x*3%17);B(l.steel,x,height/2-6,side*(map.d+12),4,height,5);B(l.accent,x,height-6,side*(map.d+12),4,.07,.1,.3)}
+  if(l.architecture==='sky')for(const side of [-1,1])for(let x=-map.w-10;x<=map.w+10;x+=7){const height=8+Math.abs(x*3%17);B(l.steel,x,height/2-6,side*(map.d+12),4,height,5);B(l.trim,x,height-6,side*(map.d+12),4,.07,.1,.05)}
   // Signature venue architecture, outside the playable bounds: no collision changes.
   for(const side of [-1,1]){
    if(vault){
@@ -174,7 +191,7 @@ export function createVisuals(T,scene,arena,players,projectiles,colors,dark){
  // Thin the fog instead of removing it: toggling scene.fog recompiles every material program (a visible hitch / blank frame).
  function setOverview(active){for(const o of overhead)o.visible=!active;scene.fog=venueFog;if(venueFog){venueFog.userData??={};const u=venueFog.userData;if(u.near===undefined){u.near=venueFog.near;u.far=venueFog.far;u.density=venueFog.density}if(venueFog.isFogExp2)venueFog.density=active?0:u.density;else{venueFog.near=active?1e4:u.near;venueFog.far=active?2e4:u.far}}}
  function updateBroadcast(s,reduced=false){venueFx?.update(s,reduced,fxClock());displays?.update(s,reduced,matrix,performance.now()/1000);if(gridMesh){const t=(performance.now()-gridStart)/1000;gridMesh.material.opacity=matrix?(t<3?1-t/3*.78:.22+.05*Math.sin(t*2)):0;gridMesh.visible=matrix}for(const light of fillLights)light.intensity=12+(reduced?0:(s.slow>0?6:s.clock<=15?8:0))}
- function updateVenue(time,energy=0,reduced=false){if(venueFx)energy+=venueFx.energy;if(!crowd||time-crowdAt<.083&&time>=crowdAt)return;crowdAt=time;const {seats,torsoCrowd,headCrowd}=crowd;for(let i=0;i<seats.length;i++){const s=seats[i],bob=reduced?0:Math.sin(time*(2+energy*3)+s.phase)*(.015+energy*.065),tilt=reduced?0:Math.sin(time*2+s.phase)*energy*.10;temp.position.set(s.x,s.y+bob,s.z);temp.rotation.set(0,0,tilt);temp.scale.set(.20,.38,.15);temp.updateMatrix();torsoCrowd.setMatrixAt(i,temp.matrix);temp.position.y=s.y+.28+bob;temp.scale.set(.12,.13,.12);temp.updateMatrix();headCrowd.setMatrixAt(i,temp.matrix)}torsoCrowd.instanceMatrix.needsUpdate=headCrowd.instanceMatrix.needsUpdate=true}
+ function updateVenue(time,energy=0,reduced=false){if(skyUniforms&&!reduced)skyUniforms.time.value=performance.now()/1000;if(venueFx)energy+=venueFx.energy;if(!crowd||time-crowdAt<.083&&time>=crowdAt)return;crowdAt=time;const {seats,torsoCrowd,headCrowd}=crowd;for(let i=0;i<seats.length;i++){const s=seats[i],bob=reduced?0:Math.sin(time*(2+energy*3)+s.phase)*(.015+energy*.065),tilt=reduced?0:Math.sin(time*2+s.phase)*energy*.10;temp.position.set(s.x,s.y+bob,s.z);temp.rotation.set(0,0,tilt);temp.scale.set(.20,.38,.15);temp.updateMatrix();torsoCrowd.setMatrixAt(i,temp.matrix);temp.position.y=s.y+.28+bob;temp.scale.set(.12,.13,.12);temp.updateMatrix();headCrowd.setMatrixAt(i,temp.matrix)}torsoCrowd.instanceMatrix.needsUpdate=headCrowd.instanceMatrix.needsUpdate=true}
  function limb(parent,x,y,z,c,base,length,width){
   const g=group(parent,x,y,z);part(g,'sphere',base,0,0,0,width*.56,width*.56,width*.56);
   part(g,'taper',c,0,-length*.47,0,width*.51,length*.88,width*.50);
@@ -243,14 +260,24 @@ export function createVisuals(T,scene,arena,players,projectiles,colors,dark){
  const points=new T.Points(particleGeo,new T.PointsMaterial({size:.11,vertexColors:true,transparent:true,opacity:.9,depthWrite:false,blending:T.AdditiveBlending}));points.frustumCulled=false;scene.add(points);
  const rings=Array.from({length:12},()=>{const o=new T.Mesh(geo.ring,new T.MeshBasicMaterial({color:0xffffff,transparent:true,depthWrite:false,opacity:0,blending:T.AdditiveBlending}));o.visible=false;scene.add(o);return {o,age:0,life:0}});
  let cursor=0,ringCursor=0;
- function resetEffects(){for(const p of particles)p.life=0;for(const r of rings){r.life=0;r.o.visible=false}particleGeo.setDrawRange(0,0)}
+ // Snowballz-style impact debris: lit chunky shards that tumble and bounce on the floor, plus soft dust puffs. Pooled instances.
+ const DEB=180,PUF=36,debGeo=new T.IcosahedronGeometry(1,0),pufGeo=new T.IcosahedronGeometry(1,1),debMat=new T.MeshToonMaterial({color:0xffffff,gradientMap:toonRamp}),pufMat=new T.MeshToonMaterial({color:0xffffff,gradientMap:toonRamp,transparent:true,opacity:.85,depthWrite:false});
+ const debris=new T.InstancedMesh(debGeo,debMat,DEB),puffs=new T.InstancedMesh(pufGeo,pufMat,PUF);debris.frustumCulled=puffs.frustumCulled=false;debris.castShadow=true;scene.add(debris,puffs);
+ const deb=Array.from({length:DEB},()=>({life:0,x:0,y:0,z:0,vx:0,vy:0,vz:0,rx:0,ry:0,sp:0,s:0})),puf=Array.from({length:PUF},()=>({life:0,total:1,x:0,y:0,z:0,vx:0,vy:0,vz:0,s:0}));let debCursor=0,pufCursor=0;const dm=new T.Matrix4(),dq=new T.Quaternion(),de=new T.Euler(),dv=new T.Vector3(),ds=new T.Vector3(),dc=new T.Color();
+ for(let i=0;i<DEB;i++){debris.setColorAt(i,dc.set(0xffffff));debris.setMatrixAt(i,dm.makeScale(0,0,0))}for(let i=0;i<PUF;i++)puffs.setMatrixAt(i,dm.makeScale(0,0,0));
+ function spray(type,e){const strong=type==='hit'||type==='damage',n=strong?16:type==='catch'?10:type==='land'?6:0;if(!n)return;const base=new T.Color(type==='damage'?0xff5376:type==='catch'?0x7cf0a9:type==='land'?0xc9d3dc:0xffd27a);
+  for(let i=0;i<n;i++){const d=deb[debCursor%DEB],idx=debCursor++%DEB,a=Math.random()*Math.PI*2,sp=(strong?3.2:2)+Math.random()*3;Object.assign(d,{life:.9+Math.random()*.6,x:e.x,y:Math.max(.1,e.y),z:e.z,vx:Math.cos(a)*sp,vy:1.8+Math.random()*(strong?4.2:2.5),vz:Math.sin(a)*sp,rx:Math.random()*6,ry:Math.random()*6,sp:4+Math.random()*10,s:.035+Math.random()*(strong?.06:.04)});debris.setColorAt(idx,dc.copy(i%3?base:new T.Color(0xffffff)))}
+  debris.instanceColor.needsUpdate=true;const np=strong?5:3;for(let i=0;i<np;i++){const p=puf[pufCursor%PUF];pufCursor++;const a=Math.random()*Math.PI*2;Object.assign(p,{life:.55+Math.random()*.25,total:.7,x:e.x,y:Math.max(.2,e.y),z:e.z,vx:Math.cos(a)*1.2,vy:.6+Math.random(),vz:Math.sin(a)*1.2,s:.18+Math.random()*.14})}}
+ function updateDebris(dt){for(let i=0;i<DEB;i++){const d=deb[i];if(d.life<=0)continue;d.life-=dt;d.vy-=12*dt;d.x+=d.vx*dt;d.y+=d.vy*dt;d.z+=d.vz*dt;if(d.y<d.s){d.y=d.s;d.vy=Math.abs(d.vy)*.35;d.vx*=.7;d.vz*=.7;d.sp*=.7}d.rx+=d.sp*dt;d.ry+=d.sp*.7*dt;const k=d.life>.2?1:Math.max(0,d.life/.2);debris.setMatrixAt(i,dm.compose(dv.set(d.x,d.y,d.z),dq.setFromEuler(de.set(d.rx,d.ry,0)),ds.setScalar(d.life>0?d.s*k:0)))}debris.instanceMatrix.needsUpdate=true;
+  for(let i=0;i<PUF;i++){const p=puf[i];if(p.life<=0){puffs.setMatrixAt(i,dm.makeScale(0,0,0));continue}p.life-=dt;p.x+=p.vx*dt;p.y+=p.vy*dt;p.z+=p.vz*dt;p.vx*=.94;p.vz*=.94;const t=1-Math.max(0,p.life)/p.total,sc=p.life>0?p.s*(1+t*2.2)*(1-t*t):0;puffs.setMatrixAt(i,dm.compose(dv.set(p.x,p.y,p.z),dq.identity(),ds.setScalar(sc)))}puffs.instanceMatrix.needsUpdate=true}
+ function resetEffects(){for(const d of deb)d.life=0;for(const p of puf)p.life=0;for(const p of particles)p.life=0;for(const r of rings){r.life=0;r.o.visible=false}particleGeo.setDrawRange(0,0)}
  function burst(type,e,reduced=false){
-  if(!Number.isFinite(e.x)||!Number.isFinite(e.y)||!Number.isFinite(e.z))return;
+  if(!Number.isFinite(e.x)||!Number.isFinite(e.y)||!Number.isFinite(e.z))return;if(!reduced)spray(type,e);
   const c=new T.Color(type==='damage'?0xff657c:type==='near'?0x85edff:type==='catch'?0x8ef8bf:type==='bounce'||type==='land'?0xa4bbd4:0xffe5a0),n=reduced?5:type==='hit'?22:type==='near'?15:10;
   for(let i=0;i<n;i++){const p=particles[cursor++%count],a=i*2.39996+cursor*.23,vy=.8+(i%4)*.65,speed=1.8+(i%5)*.7;Object.assign(p,{x:e.x,y:e.y,z:e.z,vx:Math.cos(a)*speed,vy,vz:Math.sin(a)*speed,life:.32+(i%4)*.06,total:.32+(i%4)*.06,r:c.r,g:c.g,b:c.b})}
   if(!reduced){const r=rings[ringCursor++%rings.length];r.age=0;r.life=.42;r.o.position.set(e.x,e.y,e.z);r.o.rotation.set(type==='bounce'||type==='land'?-Math.PI/2:0,0,0);r.o.material.color.copy(c);r.o.visible=true}
  }
- function updateEffects(dt){let n=0;for(const p of particles){if(p.life<=0)continue;p.life-=dt;if(p.life<=0)continue;p.x+=p.vx*dt;p.y+=p.vy*dt;p.z+=p.vz*dt;p.vy-=5*dt;const alpha=p.life/p.total;const i=n*3;positions[i]=p.x;positions[i+1]=p.y;positions[i+2]=p.z;rgb[i]=p.r*alpha;rgb[i+1]=p.g*alpha;rgb[i+2]=p.b*alpha;n++}particleGeo.setDrawRange(0,n);particleGeo.attributes.position.needsUpdate=true;particleGeo.attributes.color.needsUpdate=true;
+ function updateEffects(dt){updateDebris(dt);let n=0;for(const p of particles){if(p.life<=0)continue;p.life-=dt;if(p.life<=0)continue;p.x+=p.vx*dt;p.y+=p.vy*dt;p.z+=p.vz*dt;p.vy-=5*dt;const alpha=p.life/p.total;const i=n*3;positions[i]=p.x;positions[i+1]=p.y;positions[i+2]=p.z;rgb[i]=p.r*alpha;rgb[i+1]=p.g*alpha;rgb[i+2]=p.b*alpha;n++}particleGeo.setDrawRange(0,n);particleGeo.attributes.position.needsUpdate=true;particleGeo.attributes.color.needsUpdate=true;
   for(const r of rings){if(!r.o.visible)continue;r.age+=dt;if(r.age>=r.life){r.o.visible=false;continue}const f=effectEnvelope(r.age,r.life);r.o.material.opacity=f.alpha*.8;r.o.scale.setScalar(f.scale)}
  }
  // Shadows: only athletes and cover cast; every solid surface receives. Ink hulls and glow cards never take part.
