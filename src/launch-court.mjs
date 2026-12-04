@@ -1,3 +1,4 @@
+import {roundedBox} from './bevel.mjs';
 // LAUNCH COURT environment art: an enclosed ribbed vault, nested luminous team arches with the scoreboard set into them,
 // curved raked seating with lit aisles and pooled crowd light, a continuous padded barrier, padded dodgeball cover,
 // a centre-court emblem and two venue effects (round-start sweep, score reaction).
@@ -59,9 +60,9 @@ export function buildLaunchCourt(T,{arena,map,colors,surface,ink=()=>{}}){
  const uv=(g,su,sv)=>{const a=g.attributes.uv;if(a){for(let i=0;i<a.count;i++)a.setXY(i,a.getX(i)*su,a.getY(i)*sv);a.needsUpdate=true}return g};
  const plane=(w,h,period=4)=>uv(new T.PlaneGeometry(w,h),w/period,h/period);
  function box(w,h,d,period=1.5){
-  const g=new T.BoxGeometry(w,h,d),a=g.attributes.uv,dims=[[d,h],[d,h],[w,d],[w,d],[w,h],[w,h]];
-  for(let f=0;f<6;f++)for(let v=0;v<4;v++){const i=f*4+v;a.setXY(i,a.getX(i)*dims[f][0]/period,a.getY(i)*dims[f][1]/period)}
-  return g;
+  const g=roundedBox(T,w,h,d,.06,2),a=g.attributes.uv,n=g.attributes.normal;
+  for(let i=0;i<a.count;i++){const ax=Math.abs(n.getX(i)),ay=Math.abs(n.getY(i)),az=Math.abs(n.getZ(i)),dm=ax>=ay&&ax>=az?[d,h]:ay>=az?[w,d]:[w,h];a.setXY(i,a.getX(i)*dm[0]/period,a.getY(i)*dm[1]/period)}
+  a.needsUpdate=true;return g;
  }
  // Plan-view slab (x,z) rising from y=0 to h. Optional hole and rounded pad bevel (bevel never grows the footprint).
  function slab(hx,hz,r,h,{hole,bevel=0,period=2}={}){
@@ -181,7 +182,7 @@ export function buildLaunchCourt(T,{arena,map,colors,surface,ink=()=>{}}){
   }
   const last=tiers[tiers.length-1];
   add(slab(HX,HZ,0,last.top,{hole:{hx:last.ox,hz:last.oz,r:last.ro},period:3}),surface('concrete',0x182433,1,1,{roughness:.92,metalness:.02,bump:.02}),0,0,0,'concourse');
-  const seatG=keep(new T.BoxGeometry(.44,.30,.38)),backG=keep(new T.BoxGeometry(.44,.46,.07)),sm=std(0xffffff,{roughness:.78,metalness:0});
+  const seatG=keep(roundedBox(T,.44,.30,.38,.06,1)),backG=keep(roundedBox(T,.44,.46,.07,.03,1)),sm=std(0xffffff,{roughness:.78,metalness:0});
   // selective light pools: sideline blocks and behind each end
   const pools=[[-(W+4.5),-9,6.5],[W+4.5,9,6.5],[0,-(D+4),15],[0,D+4,15]];
   const lit=(x,z)=>{let m=0;for(const [px,pz,r] of pools){const d=Math.hypot(x-px,z-pz)/r;m=Math.max(m,Math.max(0,1-d*d))}return m};

@@ -2,6 +2,7 @@
 // (x beyond +-w, z beyond +-d) or above the 7.1 net ceiling (Apex: 10.5), so collision and gameplay are untouched.
 // Each builder returns {overhead, lights, fx, lightScale, dispose}; overhead items hide in the spectator overview.
 import {createVenueFx} from './venue-fx.mjs';
+import {roundedBox} from './bevel.mjs';
 const PI=Math.PI;
 const hash=(i,k=0)=>{let n=Math.imul(i+1,374761393)^Math.imul(k+7,668265263);n=Math.imul(n^(n>>>13),1274126177);return ((n^(n>>>16))>>>0)/4294967295};
 export function venueSetFor(architecture){return {yard:buildSwitchyard,sky:buildSkyline,rebound:buildParkingDeck,apex:buildApex,crossline:buildLobby}[architecture]||null}
@@ -12,7 +13,7 @@ function kit(T,arena,colors){
  const std=(color,o={})=>keep(new T.MeshStandardMaterial({color,roughness:.75,metalness:.05,...o}));
  const glow=(color,ei=1)=>{const m=std(color,{emissive:color,emissiveIntensity:ei,roughness:.5});return {m,base:ei,color:new T.Color(color)}};
  const mesh=(g,m,x,y,z,o={})=>{const q=new T.Mesh(keep(g),m);q.position.set(x,y,z);if(o.rx)q.rotation.x=o.rx;if(o.ry)q.rotation.y=o.ry;if(o.rz)q.rotation.z=o.rz;q.castShadow=false;q.receiveShadow=o.receive!==false;q.userData.part=o.part||'venue';arena.add(q);if(o.over)overhead.push(q);return q};
- const box=(m,w,h,d,x,y,z,o)=>mesh(new T.BoxGeometry(w,h,d),m,x,y,z,o);
+ const box=(m,w,h,d,x,y,z,o)=>mesh(o?.sharp?new T.BoxGeometry(w,h,d):roundedBox(T,w,h,d,.06,1),m,x,y,z,o);
  const canvasTex=(w,h,draw)=>{if(typeof document==='undefined')return null;const cv=document.createElement('canvas');cv.width=w;cv.height=h;const g=cv.getContext('2d');if(!g)return null;draw(g,w,h);const t=keep(new T.CanvasTexture(cv));t.colorSpace=T.SRGBColorSpace;t.anisotropy=8;return t};
  const css=n=>'#'+n.toString(16).padStart(6,'0');
  return {res,overhead,keep,std,glow,mesh,box,canvasTex,css};
