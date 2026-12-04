@@ -19,3 +19,11 @@ test('venue prop layouts stay off the court and only use baked prop ids', async(
  MAPS.forEach((m,i)=>{for(const p of propLayout(arch[i],m)){assert.ok(ids.has(p.id),p.id);assert.ok(Math.abs(p.x)>m.w+1.4||Math.abs(p.z)>m.d+1.4,`${arch[i]} ${p.id} on court`)}});
  assert.ok(propLayout('apex',MAPS[4]).length>20);
 });
+
+test('detail tier only drops after resolution is floored and recovers after a sustained good stretch', async()=>{
+ const {detailFor,detailSample}=await import('../src/performance.mjs');
+ assert.equal(detailFor('performance'),'low');assert.equal(detailFor('quality',{detail:'low'}),'high');
+ let d={detail:'high'};d=detailSample(d,30,1.2);d=detailSample(d,30,1.2);assert.equal(d.detail,'high');
+ d=detailSample(d,30,.75);d=detailSample(d,30,.75);assert.equal(detailFor('auto',d),'low');
+ for(let i=0;i<7;i++)d=detailSample(d,60,.75);assert.equal(d.detail,'low');d=detailSample(d,60,.75);assert.equal(d.detail,'high');
+});

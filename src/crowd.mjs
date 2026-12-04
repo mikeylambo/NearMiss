@@ -17,7 +17,7 @@ export function buildCrowd(T,atlas,seats,{toonRamp,feetOffset=.56,height=1.72}={
  mat.onBeforeCompile=sh=>{sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nattribute float jersey;').replace('#include <color_vertex>','vColor.rgb=color.rgb;\n#ifdef USE_INSTANCING_COLOR\nvColor.rgb=mix(vColor.rgb,instanceColor.rgb,jersey);\n#endif')};
  mat.customProgramCacheKey=()=>'crowd-jersey';resources.push(mat);
  const V=header.variants.length,byVariant=Array.from({length:V},()=>[]);
- seats.forEach((s,i)=>{const v=Math.floor(hash(i,3)*V)%V;s.variant=v;s.slot=byVariant[v].length;byVariant[v].push(i);s.pose=0;s.next=hash(i,5)*3})
+ seats.forEach((s,i)=>{const v=Math.floor(hash(i,3)*V)%V;s.variant=v;s.slot=byVariant[v].length;byVariant[v].push(i);s.pose=0;s.next=hash(i,5)*3;s.col=new T.Color(s.c??0xffffff)})
  const meshes=[];// meshes[v][p]
  for(let v=0;v<V;v++){meshes[v]=[];const count=byVariant[v].length;for(let p=0;p<POSES.length;p++){const e=header.variants[v].poses[POSES[p]],g=new T.BufferGeometry();
    g.setAttribute('position',new T.BufferAttribute(new Float32Array(buf,data+e.pos,e.count*3),3));g.setAttribute('color',new T.BufferAttribute(new Uint8Array(buf,data+e.col,e.count*3),3,true));
@@ -28,14 +28,17 @@ export function buildCrowd(T,atlas,seats,{toonRamp,feetOffset=.56,height=1.72}={
    group.add(m);meshes[v][p]=m}}
  // Normalise height from the baked bounds (models are ~1.87 m).
  const bb=meshes[0][0].geometry.boundingBox,scale=height/Math.max(.1,bb.max.y-bb.min.y),foot=bb.min.y;
- const o=new T.Object3D(),zero=new T.Matrix4().makeScale(0,0,0);
+ const o=new T.Object3D();
  function place(s,time,energy,reduced){const bob=reduced?0:Math.abs(Math.sin(time*(3+energy*4)+s.phase))*(.02+energy*.12)*(s.pose?1:.4);
   o.position.set(s.x,s.y-feetOffset-foot*scale+bob,s.z);o.rotation.set(0,Math.atan2(-s.x*.55,-s.z)+(hash(s.phase,9)-.5)*.5,0);o.scale.setScalar(scale*(.94+hash(s.phase,7)*.1));o.updateMatrix();return o.matrix}
  function update(time,energy=0,reduced=false){
-  for(let i=0;i<seats.length;i++){const s=seats[i];
-   if(!reduced&&time>=s.next){const hype=Math.min(1,energy);s.pose=hash(i+time*.37,1)<.2+hype*.65?(hash(i+time,2)<.55?1:2):0;s.next=time+.6+hash(i,time)*1.8*(1.2-hype)}
-   const ms=meshes[s.variant],mtx=place(s,time,energy,reduced);for(let p=0;p<ms.length;p++)ms[p].setMatrixAt(s.slot,p===s.pose?mtx:zero)}
-  for(const row of meshes)for(const m of row)m.instanceMatrix.needsUpdate=true}
+  // Each fan is written once, into the mesh of its current pose; meshes draw only their live instances (no zero-scale
+  // instances), so the crowd costs one body per fan on the GPU rather than one per pose.
+  for(let v=0;v<meshes.length;v++){const row=meshes[v],n=row.map(()=>0);
+   for(const i of byVariant[v]){const s=seats[i];if(s.thin)continue;
+    if(!reduced&&time>=s.next){const hype=Math.min(1,energy);s.pose=hash(i+time*.37,1)<.2+hype*.65?(hash(i+time,2)<.55?1:2):0;s.next=time+.6+hash(i,time)*1.8*(1.2-hype)}
+    const m=row[s.pose],k=n[s.pose]++;m.setMatrixAt(k,place(s,time,energy,reduced));m.setColorAt(k,s.col)}
+   row.forEach((m,p)=>{m.count=n[p];m.instanceMatrix.needsUpdate=true;if(m.instanceColor)m.instanceColor.needsUpdate=true})}}
  update(0,0,true);
- return {group,update,dispose(){for(const r of resources)r.dispose();for(const row of meshes)for(const m of row)m.dispose?.()}}
+ return {group,update,setDensity(d){seats.forEach((s,i)=>{s.thin=hash(i,11)>d});update(0,0,true)},dispose(){for(const r of resources)r.dispose();for(const row of meshes)for(const m of row)m.dispose?.()}}
 }

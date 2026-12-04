@@ -12,7 +12,13 @@
 ## UI branch handoff (merged in v0.20)
 
 ## State
-- 225 unit tests (`npm test`), build clean. `npm run test:browser` (Playwright) has NOT been run since the menu/venue work; run it locally.
+- 264 unit tests (`npm test`), build clean. `npm run test:browser`: 20/20 (Dec 2026). Browser tests run in lite mode
+  (`window.__NM_LITE`: no post/shadows/crowd/props, half resolution) because software-rendered Chromium runs ~1 fps on the full
+  scene; smoke tests also set `__NM_NO_INTRO`/`__NM_NO_FINALE`, and `cinematics.spec.mjs` covers those flows with them on.
+  Set `CHROME_PATH` if Playwright's bundled browser is missing.
+- Quality: Auto drops to the LOW detail tier only when resolution is already floored and frames still miss; Performance =
+  LOW (no props, half crowd, no bloom/MSAA, 1024 PCF shadows; cel ink kept). FPS DISPLAY shows fps, scale, calls, tris, tier.
+- Next playtest checklist: `docs/PLAYTEST-2.md`.
 - Not yet playtested on a real controller. Simulated pad (Playwright) covers menu nav, A/B, Reflex Lab picker and match start only.
 
 ## UI release-polish pass (ui/release-polish, art/ui-assets, ui/assets-wired)

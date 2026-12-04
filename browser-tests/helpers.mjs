@@ -1,7 +1,7 @@
 import {test as base,expect} from '@playwright/test';
 export {expect};
 // Skip the first-run setup modal so tests start on the real main menu.
-export const seedOnboarding=()=>{try{localStorage.setItem('near-miss-onboard',JSON.stringify({setup:true,coached:true,device:'kbm'}))}catch{}};
+export const seedOnboarding=()=>{window.__NM_LITE=true;window.__NM_NO_INTRO=true;window.__NM_NO_FINALE=true;try{localStorage.setItem('near-miss-onboard',JSON.stringify({setup:true,coached:true,device:'kbm'}))}catch{}};
 export const test=base.extend({page:async({page},use)=>{await page.addInitScript(seedOnboarding);await use(page)}});
 // Navigation that follows the real menu flow (home -> setup / lab / settings).
 export const home=async(page,url='/')=>{await page.goto(url);await expect(page.locator('#homeMenu')).toBeVisible()};

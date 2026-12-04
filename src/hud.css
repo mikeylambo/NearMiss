@@ -271,3 +271,5 @@ body[data-finale] #hud>*:not(#replayBug):not(#replayHud){opacity:0;transition:op
 @keyframes recBlink{50%{opacity:.15}}
 body[data-finale] #replayHud.auto~#replayBug,body[data-finale] #replayBug.on{display:block}
 #replayHud.auto{display:none!important}
+/* Playtest readout: centred under the score strip so it never collides with the rosters */
+#fps{position:fixed!important;top:62px!important;left:50%!important;right:auto!important;transform:translateX(-50%);z-index:30;padding:3px 10px;border-radius:4px;background:#07101ccc;color:#bfe9ff;font:700 11px/1.2 ui-monospace,monospace;letter-spacing:.04em;white-space:nowrap;pointer-events:none}
