@@ -40,6 +40,11 @@ export function attachAthlete(template,root,teamColor){
  // Bind-pose clearance of each foot bone above the sole (toe ~4 cm, ankle ~10 cm) so grounding plants soles, not joints.
  const soleRest=new Map();holder.updateWorldMatrix(true,true);for(const b of feet){b.getWorldPosition(v);holder.worldToLocal(v);soleRest.set(b,v.y)}
  const aimLean=new T.Quaternion(),warpQ=new T.Quaternion(),warpInv=new T.Quaternion(),twistQ=new T.Quaternion(),upAxis=new T.Vector3(0,1,0);
+ const arms=[['mixamorigLeftArm','mixamorigLeftForeArm',1],['mixamorigRightArm','mixamorigRightForeArm',-1]].map(([u,f,s])=>[bones.get(u),bones.get(f),s]).filter(([u,f])=>u&&f);
+ const cw=new T.Quaternion(),cp=new T.Quaternion(),cd=new T.Quaternion(),hq=new T.Quaternion(),yAxis=new T.Vector3(0,1,0),cur=new T.Vector3(),want=new T.Vector3();
+ function aimBone(b,dir,w){b.getWorldQuaternion(cw);cur.copy(yAxis).applyQuaternion(cw);want.copy(dir).applyQuaternion(hq).normalize();cd.setFromUnitVectors(cur,want);cw.premultiply(cd);b.parent.getWorldQuaternion(cp);cp.invert().multiply(cw);b.quaternion.slerp(cp,w);b.updateWorldMatrix(false,true)}
+ function celebrate(w,t){holder.updateWorldMatrix(true,true);holder.getWorldQuaternion(hq);const mirror=holder.scale.x<0?-1:1;
+  for(const [up,fore,side] of arms){const pump=Math.max(0,Math.sin(t*7.5+(side>0?0:.9)));aimBone(up,want.set(side*mirror*(.42-pump*.12),1,.12),w);aimBone(fore,v.set(side*mirror*(.1+.25*(1-pump)),1,.35*(1-pump)),w)}}
  function parentRotation(b){parentQ.identity();const chain=[];let p=b.parent;while(p&&p!==holder){chain.push(p);p=p.parent}for(let i=chain.length-1;i>=0;i--)parentQ.multiply(chain[i].quaternion);return parentQ}
  function update(a,dt,debug=false,authoritative=a){
   dt=Math.max(0,dt);const plan=motionPlan(a,phase);phase+=dt;
@@ -64,6 +69,8 @@ export function attachAthlete(template,root,teamColor){
   const mirror=plan.mirrored?-1:1,wm=warpS*mirror,manual=a.evade>0||pitchS>.2?0:1,arch=(a.bend||0)*1.16*manual,lean=-(a.lean||0)*1.12*manual*mirror;
   warpQ.setFromAxisAngle(upAxis,wm);warpInv.copy(warpQ).invert();aimLean.setFromEuler(e.set(arch/3,0,lean/3));aimLean.premultiply(warpInv).multiply(warpQ);twistQ.setFromAxisAngle(upAxis,twistS*mirror/3);
   for(const spine of spines){const p=parentRotation(spine);delta.copy(twistQ).multiply(aimLean);delta.premultiply(p.clone().invert()).multiply(p);spine.quaternion.premultiply(delta).normalize()}
+  // Victory celebration (a.celebrate 0..1): both arms driven overhead with a fist-pump, layered on whatever clip is playing.
+  if(a.celebrate>0)celebrate(a.celebrate,a.celebrateTime||0);
   // Foot grounding: plant the lowest sole on the support surface while grounded (absorbs per-athlete proportion differences).
   model.position.y=0;holder.updateWorldMatrix(true,true);
   const grounded=a.y-(a.groundY||0)<.06&&pitchS<.2;

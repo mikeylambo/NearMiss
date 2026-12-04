@@ -53,7 +53,7 @@ export function createVisuals(T,scene,arena,players,projectiles,colors,dark){
   cylinder:new T.CylinderGeometry(1,1,1,20),taper:new T.CylinderGeometry(.76,1,1,12),
   ring:new T.TorusGeometry(1,.035,6,32),capsule:new T.CapsuleGeometry(.5,1,4,10)
  };
- const materials=new Map(),temp=new T.Object3D();const courtResources=[];let propToken=0,todSetting='signature',todNow='day',todIndoor=false,crowdToken=0,lightScale=1,fillScale=1,bloom=.32,matrix=false,gridMesh=null,gridStart=0,structural=null,crowd=null,crowdAt=-Infinity,displays=null,venueFx=null,pmrem=null,envTex=null,fillLights=[],overhead=[],venueFog=null;
+ const materials=new Map(),temp=new T.Object3D();const courtResources=[];let trailBoost=1,propToken=0,todSetting='signature',todNow='day',todIndoor=false,crowdToken=0,lightScale=1,fillScale=1,bloom=.32,matrix=false,gridMesh=null,gridStart=0,structural=null,crowd=null,crowdAt=-Infinity,displays=null,venueFx=null,pmrem=null,envTex=null,fillLights=[],overhead=[],venueFog=null;
  // Sky: layered atmosphere (zenith/horizon gradient, Mie forward glow, HDR sun disc that blooms) plus a perspective-correct
  // cloud deck from domain-warped fbm, lit from the sun with violet undersides and silver linings. Replaces the old blob clouds.
  let skyUniforms=null;
@@ -275,7 +275,7 @@ void main(){vec3 n=normalize(v);float h=n.y,hz=clamp(h,0.,1.),d=max(dot(n,dir),0
   // Loose balls stay true to scale; a floor ring pulses under them so they read from the far end of the court.
   if(b.loose){m.g.position.set(b.x,.13,b.z);m.trail.visible=false;m.core.visible=false;m.g.scale.setScalar(1);m.orb.rotation.set(0,time*.6,0);m.marker.visible=true;m.marker.position.y=-.115;m.marker.scale.setScalar(1+.12*Math.sin(time*4+b.id));return}
   m.trail.visible=true;m.core.visible=true;m.marker.visible=false;m.g.scale.setScalar(1);
-  m.g.position.set(b.x,b.y,b.z);v.set(b.vx,b.vy,b.vz);const length=trailLength(b.kind,v.length(),b.counter)*(b.pass?.78:1);if(v.lengthSq()<1e-8)v.set(0,1,0);else v.normalize();
+  m.g.position.set(b.x,b.y,b.z);v.set(b.vx,b.vy,b.vz);const length=trailLength(b.kind,v.length(),b.counter)*(b.pass?.78:1)*trailBoost;if(v.lengthSq()<1e-8)v.set(0,1,0);else v.normalize();
   for(const [o,f] of [[m.trail,1],[m.core,.65]]){o.position.copy(v).multiplyScalar(-length*f/2-.12);o.scale.y=length*f;o.quaternion.setFromUnitVectors(up,v)}
   m.orb.rotation.set(time*(THROW_LOOKS[b.kind]?.spin||10),time*(b.spin||0)*8,b.spin||0);
  }
@@ -308,5 +308,5 @@ void main(){vec3 n=normalize(v);float h=n.y,hz=clamp(h,0.,1.),d=max(dot(n,dir),0
  // Shadows: only athletes and cover cast; every solid surface receives. Ink hulls and glow cards never take part.
  function shadowable(root,cast,receive=true){root.traverse(o=>{if(!o.isMesh)return;const m=o.material;if(!m||m.side===T.BackSide||m.transparent)return;o.castShadow=cast||!!o.userData.cover;o.receiveShadow=receive})}
  let fxOverride=null;const fxClock=()=>fxOverride??performance.now()/1000;
- return {setTimeOfDay(v){todSetting=v||'signature'},get tod(){const t=LIGHT[todNow]||LIGHT.day;return todIndoor&&t.flood?{...t,flood:0}:t},get timeOfDay(){return todNow},attachRenderer(r){try{pmrem=new T.PMREMGenerator(r)}catch{}},get lightScale(){return lightScale},get fillScale(){return fillScale},get bloomStrength(){return bloom},roundStart(){venueFx?.roundStart(fxClock())},scoreReaction(team){venueFx?.reaction(team,fxClock())},setFxClock(v){fxOverride=v},shadowable,setMatrix(v){matrix=!!v},makeCourt,model,updateAthlete,projectile,updateProjectile,burst,updateEffects,resetEffects,updateVenue,updateBroadcast,releaseProjectile,setOverview}
+ return {setTimeOfDay(v){todSetting=v||'signature'},setTrailBoost(v){trailBoost=Math.max(1,Math.min(3,v))},get tod(){const t=LIGHT[todNow]||LIGHT.day;return todIndoor&&t.flood?{...t,flood:0}:t},get timeOfDay(){return todNow},attachRenderer(r){try{pmrem=new T.PMREMGenerator(r)}catch{}},get lightScale(){return lightScale},get fillScale(){return fillScale},get bloomStrength(){return bloom},roundStart(){venueFx?.roundStart(fxClock())},scoreReaction(team){venueFx?.reaction(team,fxClock())},setFxClock(v){fxOverride=v},shadowable,setMatrix(v){matrix=!!v},makeCourt,model,updateAthlete,projectile,updateProjectile,burst,updateEffects,resetEffects,updateVenue,updateBroadcast,releaseProjectile,setOverview}
 }

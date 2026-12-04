@@ -31,6 +31,17 @@ The Nm1–Nm6 sheets are early concept/marketing art, not the in-game target.
 - Hybrid set dressing: CC0 props baked to `public/props/props.bin` — Apex palm groves, Lobby potted palms,
   Skyline AC plant/antennas/dish, Switchyard light poles, Parking Deck AC units. Meshy hero landmarks slot in later.
 
+## Sound and signature moments
+- Recorded stadium crowd (CC0): a bed that swells with match energy, "ooh" gasps on near misses, roars on outs and catches,
+  round-win eruptions, kickoff surge, pressure chants in the final 20 s. Settings > Display > CROWD volume.
+- Recorded impact layers (Kenney CC0) under the synth cues: hits, body catches, wall ricochets, pad bounces, landings, pickups.
+- Soundtrack slots: drop tracks into `public/audio/music/` and list them in `tracks.json` (menu / match / final); the procedural
+  underscore stays as the fallback. Music and SFX low-pass + reverb open up during bullet time.
+- Near miss: doppler pass-by and heartbeat, camera swings toward the ball side and pulls in, radial smear + chromatic pulse,
+  longer ball streaks while focus is active.
+- Match finale: freeze-frame + result banner, automatic REPLAY of the decisive play (skeletal athletes), winners celebrate
+  (fist-pump overlay + hops) under an orbiting camera, then results. Any input skips; off for drills/online/reduced motion.
+
 ## Next visual steps
 - Meshy landmarks per venue (one hero piece each) once credits are back.
 - Trampolines: padded safety frames coloured by boost class (blue standard, orange high, violet low), charcoal mat,

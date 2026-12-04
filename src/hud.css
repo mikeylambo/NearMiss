@@ -252,3 +252,22 @@ body[data-fly] #matchIntro{top:auto;bottom:13vh}
 body[data-fly] #matchIntro::after{content:'PRESS ANY BUTTON TO SKIP';display:block;margin-top:6px;font:800 9px/1 var(--font-ui,inherit);letter-spacing:.24em;color:#cfe9f8aa}
 @keyframes flybar{from{transform:scaleY(0)}to{transform:scaleY(1)}}
 body[data-fly]::before{transform-origin:top}body[data-fly]::after{transform-origin:bottom}
+/* Match finale: letterbox shares the fly-in bars, a broadcast result banner, and a REPLAY bug for the auto replay */
+body[data-finale]::before,body[data-finale]::after{content:'';position:fixed;left:0;right:0;height:9vh;background:#05060c;z-index:40;pointer-events:none;animation:flybar .6s cubic-bezier(.2,.8,.2,1) both}
+body[data-finale]::before{top:0;transform-origin:top}body[data-finale]::after{bottom:0;transform-origin:bottom}
+body[data-finale] #hud>*:not(#replayBug):not(#replayHud){opacity:0;transition:opacity .3s}
+#finaleBanner{position:fixed;left:50%;top:31%;transform:translate(-50%,-50%);z-index:45;text-align:center;pointer-events:none;padding:18px 64px 20px;--team:#e8f6ff}
+#finaleBanner[data-team="0"]{--team:#33d6ff}#finaleBanner[data-team="1"]{--team:#ff4d6a}
+#finaleBanner::before{content:'';position:absolute;inset:0;background:linear-gradient(90deg,transparent,#07101cdd 18%,#07101cdd 82%,transparent);transform:skewX(-12deg)}
+#finaleBanner::after{content:'';position:absolute;left:14%;right:14%;bottom:0;height:4px;background:var(--team);box-shadow:0 0 22px var(--team)}
+#finaleBanner small,#finaleBanner strong{position:relative;display:block}
+#finaleBanner small{font:800 12px/1 var(--font-ui,inherit);letter-spacing:.32em;color:#cfe3f2}
+#finaleBanner strong{font:italic 900 clamp(40px,7vw,92px)/1 var(--font-display,inherit);letter-spacing:.02em;color:#fff;text-shadow:0 0 30px var(--team);margin-top:8px}
+#finaleBanner.in{animation:finIn .55s cubic-bezier(.2,.9,.2,1.15) both}#finaleBanner.out{animation:finOut .4s ease-in both}
+@keyframes finIn{from{opacity:0;transform:translate(-50%,-50%) scale(1.35);filter:blur(8px)}to{opacity:1;transform:translate(-50%,-50%) scale(1);filter:none}}
+@keyframes finOut{to{opacity:0;transform:translate(-50%,-62%) scale(.96)}}
+#replayBug{display:none;position:fixed;top:calc(9vh + 18px);left:28px;z-index:45;font:900 italic 18px/1 var(--font-display,inherit);letter-spacing:.18em;color:#fff;padding:7px 14px 7px 30px;background:#07101cd0;border-left:4px solid #ff3d5a}
+#replayBug::before{content:'';position:absolute;left:11px;top:50%;width:9px;height:9px;margin-top:-4.5px;border-radius:50%;background:#ff3d5a;animation:recBlink 1s steps(2) infinite}
+@keyframes recBlink{50%{opacity:.15}}
+body[data-finale] #replayHud.auto~#replayBug,body[data-finale] #replayBug.on{display:block}
+#replayHud.auto{display:none!important}
