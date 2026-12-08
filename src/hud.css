@@ -161,9 +161,8 @@ body.sprinting #fx{box-shadow:inset 0 0 110px rgba(80,200,255,.2)}
 /* Refused action (not enough Focus): the meter flashes so the reason is obvious. */
 #hud.denied .meter{animation:deny .45s ease}@keyframes deny{0%,60%{box-shadow:0 0 0 2px #ff5376,0 0 18px #ff537680}100%{box-shadow:none}}
 
-/* ===== Typography system: Near Miss Display (brand, from the UI art pack) for headlines and numbers, Saira for UI text,
-   Anybody as the display fallback for glyphs the brand face lacks. All self-hosted, works offline. ===== */
-:root{--font-ui:'Saira Variable',system-ui,-apple-system,'Segoe UI',sans-serif;--font-display:'Near Miss Display','Anybody Variable','Saira Variable',system-ui,sans-serif;--display:var(--font-display)}
+/* ===== Typography system: faces are set in front.css. All self-hosted, works offline. ===== */
+:root{--font-ui:'Barlow Semi Condensed',system-ui,sans-serif;--font-display:'Big Shoulders Display Variable',system-ui,sans-serif;--display:var(--font-display)}
 html,body,button,select,input,kbd,summary,label,small,p{font-family:var(--font-ui)!important}
 body{font-optical-sizing:auto;-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
 h1,#boot b,.modal-card h2,.result-head strong,#notice,#introName,#focusBanner,.score b,#clock,#tcTitle,#courtName,#homeMenu button b,#hp,#resultScore,#stageTitle{font-family:var(--font-display)!important}

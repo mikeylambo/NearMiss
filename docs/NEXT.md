@@ -1,5 +1,25 @@
 # NEAR MISS: handoff
 
+## v0.21 broadcast update (Dec 2026, `claude/broadcast-update`)
+- Catch: a whiffed catch locks the hands for `CATCH_RECOVERY` (0.85 s). Feint cooldown is visible; every action icon sweeps.
+- Release: floor ring and light column on the athlete in the perfect window (`src/release-tell.mjs`); throw-type strip on change.
+- Highlights: common plays are worth less, no type fills the reel; the list reads in match order.
+- Controller: tutorial cards and Quick Setup are D-pad drivable (View/Share skips a step).
+- Front end: title screen that holds for the roster (`src/title.mjs`), landscape home hub, wide sub-screens (`src/front.css`).
+  Type is Big Shoulders Display + Barlow Semi Condensed (`src/type.mjs`), menus and arena boards alike. Near Miss Display is retired
+  (file left in `public/fonts`).
+- Spectate opens full match setup; open drills pick their court; tutorial adds launch pads, throw types, feint, rival styles;
+  Settings has soundtrack choice and session-only local tracks (`public/audio/music/tracks.json` is still empty).
+- Automated runs skip the title screen (`__NM_LITE` / `__NM_NO_INTRO`); set `__NM_TITLE` to test it.
+- `npm run balance` prints side wins, throw and highlight mix, and catch-habit outcomes from seeded headless matches.
+
+### Open
+- **Default 3v3 rosters are lopsided:** Crimson (Counterpuncher, Predator, All-Rounder) beats Cyan (Sniper, Acrobat, Trickster)
+  roughly 4:1 over 60 AI matches; swapping rosters flips it and mirrored rosters split evenly. Predates v0.21.
+- Mashing catch still cuts hits taken by about 40% (never 2.6, mash 1.6, timed 0.05 per 90 s). Raise `CATCH_RECOVERY` if that feels cheap.
+- Classes are AI behaviour only; no athlete stats exist in this repo. Awaiting the design doc before adding any.
+- Not done: athlete identities, announcer, soundtrack files, real-controller and real-GPU playtest.
+
 ## v0.20 playtest-response pass (Dec 2026)
 - Tutorial: 13-step calm onboarding (`src/tutorial.mjs`, preset `tutorial`), reached from first-run setup and the home menu.
 - Movement: strafe 80% / backpedal 60% speed, sprint forward-only, slide forward-only, dive rebuilt (leap, air dive, prone + get-up).

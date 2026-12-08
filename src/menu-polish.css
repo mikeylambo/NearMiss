@@ -92,9 +92,7 @@ body.matrix #boot{background:radial-gradient(ellipse at center,#04120acc,#030a06
 #focusBanner{color:var(--nm-green);text-shadow:0 0 18px #38ff8c88}
 #fx.near::before{background:radial-gradient(ellipse at center,transparent 42%,rgba(56,255,140,.55) 100%)}
 
-/* ---- Near Miss Display: original caps face for the loud moments; system sans stays for reading. ---- */
-@font-face{font-family:"Near Miss Display";src:url("/fonts/near-miss-display.woff2") format("woff2");font-weight:700;font-style:normal;font-display:swap}
-:root{--display:"Near Miss Display",system-ui,sans-serif}
+/* ---- Display type for the loud moments (faces are set in front.css) ---- */
 #homeMenu button b,#modeCards b,#labCards b,#results .result-head strong,#results h2,.modal-card h2,#courtName,#introName,#resultScore,#clock,#blue,#red,#hp{font-family:var(--display);font-weight:700;font-style:normal}
 #homeMenu button b{font-size:17px;letter-spacing:.05em}
 #modeCards b,#labCards b{font-size:14px;letter-spacing:.04em}

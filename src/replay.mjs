@@ -1,14 +1,27 @@
 // Render-only replay. The simulation is never restored from these snapshots.
 export const REPLAY_HZ=30,REPLAY_PRE=3,REPLAY_POST=1.25,REPLAY_LIMIT=5;
-const weights={perfect:90,bank:65,spike:75,counter:85,catch:55,interception:85,assist:80,return:95,aerial:70,tag:40,decisive:100};
+const weights={perfect:76,bank:65,spike:75,counter:85,catch:55,interception:85,assist:70,return:60,aerial:72,tag:40,decisive:100};
 const titles={perfect:'PERFECT EVASION',bank:'RICOCHET STRIKE',spike:'AERIAL SPIKE',counter:'FOCUS COUNTER',catch:'PERFECT CATCH',interception:'INTERCEPTION',assist:'TEAM ASSIST',return:'GIVE AND GO',aerial:'AERIAL RECEPTION',tag:'TAGGED OUT',decisive:'DECISIVE PLAY'};
 const fields='id team x y z groundY vx vy vz yaw phase evade dodgeMode dir release feint chargePose catchPose land hold lean bend crouch motion motionTime shoulder dead eliminated flash hp diveRecover diveYaw'.split(' ');
 function copyKeys(o,keys){return Object.fromEntries(keys.map(k=>[k,o[k]]))}
 export function replayFrame(s){return {time:s.time,score:[...s.score],clock:s.clock,slow:s.slow,actors:s.actors.map(a=>copyKeys(a,fields)),balls:s.balls.map(b=>copyKeys(b,'id team owner x y z vx vy vz kind spin counter pass'.split(' ')))}}
+// A highlight reel is only good if it is varied: each repeat of a play type is worth sharply less,
+// so repeats only fill the reel when nothing else happened.
+export function curateClips(clips,limit=REPLAY_LIMIT,seen={}){
+ const pool=[...clips].sort((a,b)=>b.rank-a.rank||b.time-a.time),picked=[],used={};
+ // A play that keeps happening this match is less of a highlight than one that happened once.
+ const common=c=>Math.min(30,3*Math.max(0,(seen[c.kind]||1)-1));
+ const worth=c=>c.rank-common(c)-30*(used[c.kind]||0);
+ while(picked.length<limit){
+  let best=-1;for(let i=0;i<pool.length;i++)if(best<0||worth(pool[i])>worth(pool[best]))best=i;
+  if(best<0)break;const[c]=pool.splice(best,1);used[c.kind]=(used[c.kind]||0)+1;picked.push(c);
+ }
+ return picked;
+}
 export function highlightInfo(e){if(e.type!=='highlight'||!Object.hasOwn(weights,e.kind))return null;return {kind:e.kind,title:titles[e.kind],rank:weights[e.kind],actor:e.actor,team:e.team,x:e.x,y:e.y,z:e.z}}
 export class HighlightRecorder{
  constructor(){this.reset()}
- reset(){this.frames=[];this.clips=[];this.pending=null;this.last=-Infinity}
+ reset(){this.frames=[];this.clips=[];this.pending=null;this.seen={};this.last=-Infinity}
  sample(s,force=false){
   if(!force&&s.time-this.last<1/REPLAY_HZ-1e-6)return;
   if(this.frames.length&&s.time===this.last){if(force)this.frames[this.frames.length-1]=replayFrame(s);return}
@@ -17,6 +30,7 @@ export class HighlightRecorder{
   if(this.pending&&s.time>=this.pending.time+REPLAY_POST)this.finish()
  }
  event(e,s){const info=highlightInfo(e);if(!info)return false;
+  this.seen[info.kind]=(this.seen[info.kind]||0)+1;
   if(this.pending){if(s.time-this.pending.time<=REPLAY_POST&&info.rank>this.pending.rank){this.pending={...info,time:s.time};return true}return false}
   if(this.clips.some(c=>Math.abs(c.time-s.time)<2))return false;
   this.pending={...info,time:s.time};return true
@@ -24,7 +38,7 @@ export class HighlightRecorder{
  finish(){const p=this.pending;if(!p)return;this.pending=null;
   const frames=this.frames.filter(f=>f.time>=p.time-REPLAY_PRE&&f.time<=p.time+REPLAY_POST+.04);
   if(frames.length<2)return;
-  this.clips.push({...p,frames});this.clips.sort((a,b)=>b.rank-a.rank||b.time-a.time);this.clips.length=Math.min(this.clips.length,REPLAY_LIMIT)
+  this.clips.push({...p,frames});this.clips=curateClips(this.clips,REPLAY_LIMIT,this.seen)
  }
 }
 export function playbackFrame(clip,elapsed){

@@ -1,0 +1,103 @@
+/* Front end: type, title screen and the wide menu. Loaded last.
+   Big Shoulders carries names, scores and headings; Barlow Semi Condensed carries everything you read. */
+:root{
+ --nm-ink:#07101c;--nm-panel:#0b1626;--nm-chalk:#f4faff;--nm-mist:#a8c2d6;--nm-cyan:#5fe0ff;--nm-magenta:#ee2a9c;
+ --font-ui:'Barlow Semi Condensed',system-ui,sans-serif;
+ --font-display:'Big Shoulders Display Variable','Barlow Semi Condensed',system-ui,sans-serif;
+ --display:var(--font-display);
+}
+h1,h2,#screenTitle,.modal-card h2,.result-head strong,#results .result-head strong,#results h2,.result-grid>div>b,#notice,#notice[data-kind="near"] b,#introName,#focusBanner,.score b,#topStrip .score b,#topStrip .score #clock,#clock,#blue,#red,#tcTitle,#courtName,#homeMenu button b,#modeCards b,#labCards b,#hp,#resultScore,#stageTitle,#finaleBanner strong,#replayBug,#decision[data-catch="1"] #ball{font-family:var(--font-display)!important;font-weight:800;font-style:normal;font-stretch:normal}
+#topStrip .score b{font-size:44px}
+#topStrip .score #clock{font-size:34px;letter-spacing:.02em}
+#notice{font-size:26px}
+#notice[data-kind="near"] b{font-size:32px}
+
+/* ---- Title screen: the logo's swoosh is the progress bar ---- */
+#boot{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0}
+.boot-mark{position:relative;width:min(780px,80vw);aspect-ratio:1013/204;filter:drop-shadow(0 8px 28px #000c)}
+.boot-mark img,.boot-mark svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.boot-mark img{clip-path:inset(0 0 37% 0)}
+#bootPath{fill:none;stroke:var(--nm-magenta);stroke-width:17}
+#bootBall{fill:var(--nm-magenta)}
+#bootStatus,#bootGo{margin:56px 0 0;height:48px}
+#bootStatus{font:600 19px/48px var(--font-ui);color:var(--nm-mist);font-variant-numeric:tabular-nums}
+#bootGo{padding:0 28px;border:0;background:none;color:var(--nm-chalk);font:800 32px/48px var(--font-display)!important;letter-spacing:.1em;text-transform:uppercase;text-shadow:0 2px 14px #000;cursor:pointer;animation:boot-go 1.8s ease-in-out infinite}
+@keyframes boot-go{50%{opacity:.45}}
+@media (prefers-reduced-motion:reduce){#bootGo{animation:none}}
+
+/* ---- Menu pieces shared by every size ---- */
+#screenTitle{display:none}
+.setup-fields{grid-column:1/-1;display:grid;grid-template-columns:1fr 1fr;gap:10px;align-content:start}
+.setup-fields>.mode-wide,.setup-fields>#courtPreviewPanel,.setup-fields>details,.setup-fields>#circuitBrief{grid-column:1/-1}
+#quickArt{display:none}
+#labCourtWrap small{display:block;min-height:1.3em;margin-top:4px;font:500 13px/1.3 var(--font-ui);letter-spacing:0;color:var(--nm-mist)}
+#overlay .panel[data-intent="watch"] #start,#overlay .panel[data-intent="watch"] #practice,#overlay .panel[data-intent="watch"] #modeCards [data-v="circuit"],.panel[data-intent="watch"] label:has(#assist),.panel[data-intent="watch"] label:has(#trajectory){display:none!important}
+#overlay .panel[data-intent="watch"] #watch{background:var(--nm-cyan);color:var(--nm-ink);border-color:var(--nm-cyan)}
+#modeCards b,#labCards b{font-size:19px;letter-spacing:.03em;text-transform:uppercase}
+#modeCards small,#labCards small{font-size:13px}
+#labCards em{font-size:12px}
+
+/* ---- Landscape: a hub along the bottom, the arena above it ---- */
+@media (min-width:900px) and (min-height:540px){
+ #overlay:has(>.panel[data-screen="home"]){justify-items:stretch;align-items:end;padding:0;background:linear-gradient(180deg,#07101cb8 0,#07101c00 26%,#07101c00 54%,#07101cd8 80%,#07101cf5 100%)}
+ #overlay .panel[data-screen="home"]{position:static;width:auto;max-width:none;max-height:none;overflow:visible;margin:0;padding:0 clamp(24px,3.2vw,56px) clamp(20px,3.6vh,40px);background:none;border:0;box-shadow:none;backdrop-filter:none}
+ #overlay .panel[data-screen="home"] .brand{position:fixed;left:clamp(24px,3.2vw,56px);top:clamp(20px,4vh,44px);margin:0}
+ #overlay .panel[data-screen="home"] .brand .wordmark{width:clamp(280px,29vw,470px);filter:drop-shadow(0 6px 20px #000a)}
+ #overlay .panel[data-screen="home"] #progressInfo{position:fixed;right:clamp(24px,3.2vw,56px);top:clamp(24px,4.6vh,50px);margin:0;font:600 16px/1.3 var(--font-ui);color:var(--nm-chalk);text-shadow:0 2px 8px #000}
+ #overlay .panel[data-screen="home"] #subtitle{display:none}
+ #overlay .panel[data-screen="home"] #homeMenu{display:grid;margin:0;gap:10px;grid-template-columns:1.8fr 1fr 1fr .5fr .5fr;grid-template-rows:repeat(2,clamp(84px,13.5vh,124px));grid-template-areas:"quick custom lab online online" "quick tutorial watch controls settings"}
+ #overlay .panel[data-screen="home"] #homeMenu button{position:relative;display:flex;flex-direction:column;justify-content:flex-end;align-items:flex-start;gap:3px;min-width:0;padding:12px 18px 16px;border:1px solid #ffffff1f;border-radius:3px;background:#0b1626e8;color:var(--nm-chalk);text-align:left;overflow:hidden;transform:none}
+ #overlay .panel[data-screen="home"] #homeMenu button::after{content:"";position:absolute;left:0;right:0;bottom:0;height:5px;background:var(--nm-magenta);transform:scaleX(0);transform-origin:left;transition:transform .16s ease-out}
+ #overlay .panel[data-screen="home"] #homeMenu button:is(:hover,:focus-visible,.padfocus){background:#142a45f2;border-color:#ffffff5c}
+ #overlay .panel[data-screen="home"] #homeMenu button:is(:hover,:focus-visible,.padfocus)::after{transform:scaleX(1)}
+ #overlay .panel[data-screen="home"] #homeMenu b{font-size:clamp(24px,2.3vw,36px);line-height:1;letter-spacing:.02em;text-transform:uppercase}
+ #overlay .panel[data-screen="home"] #homeMenu small{max-width:100%;font:500 15px/1.25 var(--font-ui);letter-spacing:0;color:var(--nm-mist);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+ #overlay .panel[data-screen="home"] #homeMenu .tile-quick{grid-area:quick;padding:22px 28px 26px;border-color:#5fe0ff8c;background:var(--nm-panel)}
+ #overlay .panel[data-screen="home"] #homeMenu .tile-quick::before{content:"";position:absolute;inset:0;z-index:1;background:linear-gradient(0deg,#07101cf5 4%,#07101c99 36%,#07101c14 100%)}
+ #overlay .panel[data-screen="home"] #homeMenu .tile-quick::after{z-index:2;height:7px;transform:none;background:var(--nm-cyan)}
+ #overlay .panel[data-screen="home"] #homeMenu .tile-quick:is(:hover,:focus-visible,.padfocus)::after{background:var(--nm-magenta)}
+ #overlay .panel[data-screen="home"] #homeMenu .tile-quick #quickArt{display:block;position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+ #overlay .panel[data-screen="home"] #homeMenu .tile-quick :is(b,small){position:relative;z-index:2}
+ #overlay .panel[data-screen="home"] #homeMenu .tile-quick b{font-size:clamp(46px,5vw,80px)}
+ #overlay .panel[data-screen="home"] #homeMenu .tile-quick small{font-size:19px;color:var(--nm-chalk)}
+ #overlay .panel[data-screen="home"] #homeMenu .tile-custom{grid-area:custom}
+ #overlay .panel[data-screen="home"] #homeMenu .tile-tutorial{grid-area:tutorial}
+ #overlay .panel[data-screen="home"] #homeMenu .tile-lab{grid-area:lab}
+ #overlay .panel[data-screen="home"] #homeMenu .tile-watch{grid-area:watch}
+ #overlay .panel[data-screen="home"] #homeMenu .tile-online{grid-area:online}
+ #overlay .panel[data-screen="home"] #homeMenu .tile-controls{grid-area:controls}
+ #overlay .panel[data-screen="home"] #homeMenu .tile-settings{grid-area:settings}
+ #overlay .panel[data-screen="home"] #homeMenu :is(.tile-controls,.tile-settings){padding-inline:14px}
+ #overlay .panel[data-screen="home"] #homeMenu :is(.tile-controls,.tile-settings) b{font-size:clamp(19px,1.7vw,27px)}
+
+ /* Sub-screens: wide sheets with their own name */
+ #overlay:has(>.panel:is([data-screen="setup"],[data-screen="lab"],[data-screen="settings"],[data-screen="online"])){justify-items:center;align-items:center;padding:24px;background:#07101cb8}
+ #overlay .panel:is([data-screen="setup"],[data-screen="lab"],[data-screen="settings"],[data-screen="online"]){position:relative;width:min(1160px,100%);max-height:calc(100vh - 48px);padding:26px 32px 22px;border:1px solid #ffffff1f;border-top:4px solid var(--nm-magenta);border-radius:3px;background:#0a1524f5}
+ #overlay .panel[data-screen="online"]{width:min(720px,100%)}
+ #overlay .panel:is([data-screen="setup"],[data-screen="lab"],[data-screen="settings"],[data-screen="online"]) .brand{display:none}
+ #overlay .panel:is([data-screen="setup"],[data-screen="lab"],[data-screen="settings"],[data-screen="online"]) #screenTitle{display:block;margin:0 0 18px;font-size:48px;line-height:1;letter-spacing:.02em;text-transform:uppercase}
+ #overlay .panel:is([data-screen="setup"],[data-screen="lab"],[data-screen="settings"],[data-screen="online"]) #backHome{position:absolute;top:28px;right:32px;margin:0}
+ #overlay .panel[data-screen="setup"] #setup{grid-template-columns:300px minmax(0,1fr);gap:22px;align-items:start}
+ #overlay .panel[data-screen="setup"] #modeCards{grid-column:1;grid-template-columns:1fr;align-content:start}
+ #overlay .panel[data-screen="setup"] .setup-fields{grid-column:2;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+ #overlay .panel[data-screen="lab"] #labPicker{grid-template-columns:minmax(0,1fr) 300px;gap:14px;margin:0}
+ #overlay .panel[data-screen="lab"] #labCards{grid-column:1/-1;grid-template-columns:repeat(3,minmax(0,1fr));align-items:stretch}
+ #overlay .panel[data-screen="lab"] #labCards button{align-content:start}
+ #overlay .panel[data-screen="lab"] #labCourtWrap{max-width:380px}
+ #overlay .panel[data-screen="lab"] #labStart{position:static;align-self:center;box-shadow:none}
+ #overlay .panel[data-screen="settings"] .settings-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+ #overlay .panel[data-screen="settings"] .settings-grid label:has(input[type=checkbox]){grid-column:auto}
+ #overlay .panel[data-screen="settings"] .settings-grid .set-h{grid-column:1/-1}
+}
+
+/* Tutorial text keeps its line breaks, so the rival styles read as a list. */
+#tutorialCard #tcText{white-space:pre-line}
+
+/* Soundtrack controls */
+.music-now{display:grid;gap:5px;align-content:end}
+.music-now small{font:600 14px/1.3 var(--font-ui);color:var(--nm-chalk);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.music-now button:disabled{opacity:.4}
+.settings-grid .music-add{grid-column:auto}
+.music-add input{max-width:100%;font:500 13px var(--font-ui);letter-spacing:0;color:var(--nm-mist)}
+.settings-grid .music-add input[type=file]{appearance:auto;width:100%;height:auto;margin:0;padding:0;border:0;background:none}
+.settings-grid .music-now button{padding:9px 12px;font-size:13px}

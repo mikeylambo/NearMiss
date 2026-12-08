@@ -1,3 +1,4 @@
+import {DISPLAY,TEXT} from './type.mjs';
 // Signature sets for Parking Deck, Apex and Hotel Lobby. Everything here sits OUTSIDE the playable footprint
 // (x beyond +-w, z beyond +-d) or above the 7.1 net ceiling (Apex: 10.5), so collision and gameplay are untouched.
 // Each builder returns {overhead, lights, fx, lightScale, dispose}; overhead items hide in the spectator overview.
@@ -43,7 +44,7 @@ function buildParkingDeck(T,{arena,map,colors,surface}){
  for(const x of [-W-1.6,0,W+1.6])k.box(concD,.9,1.2,2*HZ,x,SL-.7,0,{part:'beam',over:true,receive:false});
  // outer walls and a back wall carrying a huge painted level numeral and chevrons
  for(const s of [-1,1])k.box(concD,.6,SL,2*HZ,s*HX,SL/2,0,{part:'wall',receive:false});
- const numTex=k.canvasTex(1024,512,(g,w,h)=>{g.fillStyle='#2f353a';g.fillRect(0,0,w,h);g.fillStyle='#e8c23a';for(let i=-2;i<10;i++){g.beginPath();g.moveTo(i*140,h);g.lineTo(i*140+70,h);g.lineTo(i*140+140,h-60);g.lineTo(i*140+70,h-60);g.fill()}g.fillStyle='#e9eee9';g.font='900 330px Arial Black, Impact, sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText('P4',w/2,h*.44);g.fillStyle='#4dffa0';g.fillRect(w*.18,h*.8-8,w*.64,10)});
+ const numTex=k.canvasTex(1024,512,(g,w,h)=>{g.fillStyle='#2f353a';g.fillRect(0,0,w,h);g.fillStyle='#e8c23a';for(let i=-2;i<10;i++){g.beginPath();g.moveTo(i*140,h);g.lineTo(i*140+70,h);g.lineTo(i*140+140,h-60);g.lineTo(i*140+70,h-60);g.fill()}g.fillStyle='#e9eee9';g.font='900 400px '+DISPLAY;g.textAlign='center';g.textBaseline='middle';g.fillText('P4',w/2,h*.44);g.fillStyle='#4dffa0';g.fillRect(w*.18,h*.8-8,w*.64,10)});
  for(const e of [-1,1]){
   const ti=e>0?1:0,z=e*HZ,wallM=numTex?k.std(0xffffff,{map:numTex,emissiveMap:numTex,emissive:0xffffff,emissiveIntensity:.55,roughness:.9}):k.std(0x30363b);
   k.mesh(new T.PlaneGeometry(2*HX,SL),wallM,0,SL/2,z-e*.05,{ry:e>0?PI:0,part:'wall',receive:false});
@@ -144,7 +145,7 @@ function buildSwitchyard(T,{arena,map,colors,surface}){
  const codes=['NMSX','SLUX','KNTX','VCTX'],hues=['#b5482f','#2f7f8c','#d9a23a','#3d5f9e','#8a8f98','#5d7f3a'];
  const tex=hues.map((hue,i)=>k.canvasTex(512,256,(g,w,h)=>{g.fillStyle=hue;g.fillRect(0,0,w,h);for(let x=0;x<w;x+=12){g.fillStyle='rgba(0,0,0,.22)';g.fillRect(x,0,4,h);g.fillStyle='rgba(255,255,255,.09)';g.fillRect(x+6,0,3,h)}
   g.fillStyle='rgba(0,0,0,.35)';g.fillRect(0,0,w,8);g.fillRect(0,h-8,w,8);g.fillStyle='rgba(20,12,8,.25)';for(let n=0;n<14;n++){const x=hash(i,n)*w,y=hash(i+9,n)*h;g.fillRect(x,y,2+hash(n,i)*30,1+hash(i,n+3)*4)}
-  g.fillStyle='#f3f1ea';g.font='700 34px Arial, sans-serif';g.fillText(codes[i%codes.length]+' '+String(204417+i*7311).slice(0,6)+' '+(i%9),24,58);g.font='600 20px Arial, sans-serif';g.fillText('45G1   MAX GROSS 32,500 KG',24,90)}));
+  g.fillStyle='#f3f1ea';g.font='700 36px '+TEXT;g.fillText(codes[i%codes.length]+' '+String(204417+i*7311).slice(0,6)+' '+(i%9),24,58);g.font='600 22px '+TEXT;g.fillText('45G1   MAX GROSS 32,500 KG',24,90)}));
  const cmat=tex.map((t,i)=>t?k.std(0xffffff,{map:t,roughness:.82,metalness:.25}):k.std(parseInt(hues[i].slice(1),16),{roughness:.8}));
  const container=(x,y,z,ry,i)=>{const m=cmat[i%cmat.length];k.box(m,6.06,2.59,2.44,x,y+1.3,z,{ry,part:'container',receive:false});k.box(steel,.08,2.4,2.3,x+Math.cos(ry)*3.04,y+1.3,z-Math.sin(ry)*3.04,{ry,part:'door',receive:false})};
  let ci=0;for(const s of [-1,1])for(let z=-D+1;z<=D-1;z+=6.8){const h=1+((ci*5+3)%3);for(let l=0;l<h;l++)container(s*(W+13.5),l*2.6,z+(l%2)*.4,PI/2,ci+l);ci++}
@@ -193,7 +194,7 @@ function buildSkyline(T,{arena,map,colors,surface}){
   for(const s of [-1,1]){k.box(dark,.7,9,.7,s*(W+.6),4.5,z,{part:'pylon',receive:false});k.box(g.m,.12,8.4,.74,s*(W+.25),4.5,z,{part:'pylonglow',receive:false})}
   k.box(dark,2*W+2,.6,.7,0,9.2,z,{part:'gate',over:true,receive:false});k.box(g.m,2*W+1.2,.1,.74,0,8.86,z,{part:'gateglow',over:true,receive:false})}
  // Neon billboards on two nearby towers.
- for(const [i,x,z,word] of [[0,-(W+22),D*.3,'NEAR MISS'],[1,W+22,-D*.3,'ABOVE THE COMPETITION']]){const t=k.canvasTex(1024,256,(g,w,h)=>{g.fillStyle='#07101a';g.fillRect(0,0,w,h);g.shadowColor=i?'#ff4fb0':'#59dfff';g.shadowBlur=26;g.strokeStyle=g.shadowColor;g.lineWidth=6;g.strokeRect(14,14,w-28,h-28);g.fillStyle=i?'#ffd1ec':'#d9f8ff';g.font='italic 900 '+(word.length>12?88:132)+'px Arial Black, Impact, sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText(word,w/2,h/2+4)});
+ for(const [i,x,z,word] of [[0,-(W+22),D*.3,'NEAR MISS'],[1,W+22,-D*.3,'ABOVE THE COMPETITION']]){const t=k.canvasTex(1024,256,(g,w,h)=>{g.fillStyle='#07101a';g.fillRect(0,0,w,h);g.shadowColor=i?'#ff4fb0':'#59dfff';g.shadowBlur=26;g.strokeStyle=g.shadowColor;g.lineWidth=6;g.strokeRect(14,14,w-28,h-28);g.fillStyle=i?'#ffd1ec':'#d9f8ff';g.font='900 '+(word.length>12?118:176)+'px '+DISPLAY;g.textAlign='center';g.textBaseline='middle';g.fillText(word,w/2,h/2+4)});
   if(t){const m=k.keep(new T.MeshBasicMaterial({map:t,toneMapped:false}));k.mesh(new T.PlaneGeometry(14,3.5),m,x,9,z,{ry:x<0?PI/2:-PI/2,part:'billboard',receive:false})}}
  const fx=createVenueFx(T,{colors,ends});
  return finish(k,fx,[],1);

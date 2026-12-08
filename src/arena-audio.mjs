@@ -71,21 +71,38 @@ export class ArenaAudio{
 }
 // Original soundtrack slots. Streams through <audio> elements (no full decode), crossfades between menu / match / final.
 export function soundtrackSlot({mode,drill,clock,ended}){if(mode==='play'&&!drill)return clock<30&&!ended?'final':'match';if(mode==='menu'||mode==='settings'||mode==='end'||mode==='pause')return 'menu';return null}
+export const trackName=file=>String(file).split('/').pop().replace(/\.[a-z0-9]+$/i,'').replace(/[-_]+/g,' ').trim();
+// Which track a slot should play. A named choice plays everywhere; shuffle stays inside the slot and avoids an
+// immediate repeat. Menu falls back to your own tracks only, so match music never leaks into the menu by itself.
+export function pickTrack(lists,extra,slot,choice='shuffle',last='',random=Math.random){
+ if(!slot||choice==='off'||choice==='builtin')return null;
+ const named=[...Object.values(lists).flat(),...extra].find(t=>t===choice||t?.url===choice);if(choice!=='shuffle'&&named)return named;
+ const own=lists[slot]?.length?lists[slot]:slot==='final'?lists.match||[]:[],pool=[...own,...extra];if(!pool.length)return null;
+ const fresh=pool.filter(t=>(t.url||t)!==last),from=fresh.length?fresh:pool;return from[Math.min(from.length-1,Math.floor(random()*from.length))];
+}
 export class Soundtrack{
- constructor(ctx,dest,base='/'){
-  this.ctx=ctx;this.base=base+'audio/music/';this.lists={menu:[],match:[],final:[]};this.decks=new Map();this.current=null;
+ constructor(ctx,dest,base='/',choice='shuffle'){
+  this.ctx=ctx;this.base=base+'audio/music/';this.lists={menu:[],match:[],final:[]};this.extra=[];this.choice=choice;this.decks=new Map();this.current=null;this.last='';this.now='';
   this.bus=ctx.createGain();this.filter=ctx.createBiquadFilter();this.filter.type='lowpass';this.filter.frequency.value=18000;this.bus.connect(this.filter);this.filter.connect(dest);
-  fetch(this.base+'tracks.json').then(r=>r.ok?r.json():null).then(j=>{if(j)for(const k of Object.keys(this.lists))this.lists[k]=Array.isArray(j[k])?j[k].filter(x=>typeof x==='string'):[]}).catch(()=>{})
+  this.ready=fetch(this.base+'tracks.json').then(r=>r.ok?r.json():null).then(j=>{if(j)for(const k of Object.keys(this.lists))this.lists[k]=Array.isArray(j[k])?j[k].filter(x=>typeof x==='string'):[]}).catch(()=>{})
  }
- has(slot){return !!slot&&(this.lists[slot]?.length>0||(slot==='final'&&this.lists.match.length>0))}
- deck(slot){let d=this.decks.get(slot);if(d)return d;const list=this.lists[slot];if(!list?.length)return null;
-  const el=new Audio(this.base+list[Math.floor(Math.random()*list.length)]);el.loop=true;el.crossOrigin='anonymous';el.preload='auto';
-  const src=this.ctx.createMediaElementSource(el),g=this.ctx.createGain();g.gain.value=0;src.connect(g);g.connect(this.bus);d={el,g,src};this.decks.set(slot,d);return d}
+ // Everything the player can choose by name: bundled files first, then tracks added from this device.
+ tracks(){const bundled=[...new Set(Object.values(this.lists).flat())].map(f=>({id:f,name:trackName(f)}));return [...bundled,...this.extra.map(t=>({id:t.url,name:t.name}))]}
+ add(files){for(const f of files)this.extra.push({url:URL.createObjectURL(f),name:trackName(f.name)});this.reset()}
+ has(slot){return !!pickTrack(this.lists,this.extra,slot,this.choice,'',()=>0)}
+ setChoice(choice){if(choice===this.choice)return;this.choice=choice;this.reset()}
+ drop(slot){const d=this.decks.get(slot);if(!d)return;d.el.pause();d.g.disconnect();d.src.disconnect();this.decks.delete(slot)}
+ reset(){for(const slot of [...this.decks.keys()])this.drop(slot);this.now=''}
+ next(){const slot=this.current;if(!slot)return;this.drop(slot)}
+ deck(slot){let d=this.decks.get(slot);if(d)return d;const track=pickTrack(this.lists,this.extra,slot,this.choice,this.last);if(!track)return null;
+  const url=track.url||this.base+track,el=new Audio(url);el.loop=true;el.crossOrigin='anonymous';el.preload='auto';this.last=track.url||track;
+  const src=this.ctx.createMediaElementSource(el),g=this.ctx.createGain();g.gain.value=0;src.connect(g);g.connect(this.bus);d={el,g,src,name:track.name||trackName(track)};this.decks.set(slot,d);return d}
  update(slot,volume,focus){
   const t=this.ctx.currentTime;if(slot==='final'&&!this.lists.final.length)slot='match';
   this.bus.gain.setTargetAtTime(Math.max(0,volume),t,.1);this.filter.frequency.setTargetAtTime(focus?520:18000,t,.08);
-  if(slot!==this.current){this.current=slot;if(slot==='match'){const old=this.decks.get('match');if(old){old.el.pause();old.g.disconnect();old.src.disconnect();this.decks.delete('match')}}}
+  if(slot!==this.current){this.current=slot;if(slot==='match')this.drop('match')}
   for(const [k,d] of this.decks){const on=k===slot;d.g.gain.setTargetAtTime(on?1:0,t,on?.6:.9);if(on&&d.el.paused)d.el.play().catch(()=>{});if(!on&&!d.el.paused&&d.g.gain.value<.01)d.el.pause()}
   if(slot&&this.has(slot)&&!this.decks.has(slot)){const d=this.deck(slot);d?.el.play().catch(()=>{})}
+  this.now=slot?this.decks.get(slot)?.name||'':'';
  }
 }
