@@ -14,8 +14,10 @@
 - `npm run balance` prints side wins, throw and highlight mix, and catch-habit outcomes from seeded headless matches.
 
 ### Open
-- **Default 3v3 rosters are lopsided:** Crimson (Counterpuncher, Predator, All-Rounder) beats Cyan (Sniper, Acrobat, Trickster)
-  roughly 4:1 over 60 AI matches; swapping rosters flips it and mirrored rosters split evenly. Predates v0.21.
+- **Default 3v3 rosters are lopsided** (60 AI matches each; Cyan wins / Crimson wins, rest drawn). Cyan is Sniper, Acrobat,
+  Trickster; Crimson is Trickster, Counterpuncher, Predator. Default 8/42, rosters swapped 35/19, mirrored 24/21 and 20/29.
+  Mostly the style mix, with a possible smaller Crimson-side lean. Predates v0.21. `npm run balance` mixes team sizes,
+  so it shows a milder gap (17/32).
 - Mashing catch still cuts hits taken by about 40% (never 2.6, mash 1.6, timed 0.05 per 90 s). Raise `CATCH_RECOVERY` if that feels cheap.
 - Classes are AI behaviour only; no athlete stats exist in this repo. Awaiting the design doc before adding any.
 - Not done: athlete identities, announcer, soundtrack files, real-controller and real-GPU playtest.
