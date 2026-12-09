@@ -13,6 +13,14 @@
 - Automated runs skip the title screen (`__NM_LITE` / `__NM_NO_INTRO`); set `__NM_TITLE` to test it.
 - `npm run balance` prints side wins, throw and highlight mix, and catch-habit outcomes from seeded headless matches.
 
+### v0.22 progression pass
+- Circuit stages have four medals each plus a saved best rank (`src/objectives.mjs`); cosmetic unlocks (ball finish, callsign) come from
+  medals, wins and matches (`src/cosmetics.mjs`). Thresholds are placeholders: calibrate from the playtest log.
+- Playtest log (`src/session-log.mjs`): Settings and the match report have Copy Playtest Log. The sim now counts throws and hits by
+  throw type (`state.mix`) and hits taken (`stats.taken`).
+- Name tags fade when an incoming Skip's touchdown ring would sit under them. Cover still hides a ring behind it.
+- Not done: rival dossiers, Season/recruit loop, rival memory, local couch play, a real-GPU and real-controller pass.
+
 ### Open
 - **Rebalanced (was open):** default 3v3 had Crimson beating Cyan about 5:1 because of which styles each side drew. The court
   has no side bias (identical squads split evenly). Cause: the AI lobbed too often (Sniper 22-44 vs All-Rounders) and Skip was

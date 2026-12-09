@@ -68,16 +68,17 @@ export function createSkipTell(T,scene,pool=8){
   const core=flat(new T.Mesh(new T.RingGeometry(.44,.6,32),mat(.95))),closing=flat(new T.Mesh(new T.RingGeometry(.88,1,32),mat(.6)),.05);
   g.visible=false;group.add(g);return {g,core,closing};
  });
- return {group,
+ const spots=[];
+ return {group,spots,
   update(map,balls,viewerTeam,reduced=false){
-   let used=0;
+   let used=0;spots.length=0;
    if(viewerTeam>=0)for(const b of balls){
     if(used>=marks.length)break;
     if(b.kind!==2||b.pass||b.owner<0||b.team===viewerTeam||b.life<=0)continue;
     for(const hit of floorBounces(map,b)){
      if(used>=marks.length)break;
      const m=marks[used++],near=Math.max(0,Math.min(1,1-hit.time/.9));
-     m.g.visible=true;m.g.position.set(hit.x,0,hit.z);
+     m.g.visible=true;m.g.position.set(hit.x,0,hit.z);spots.push({x:hit.x,z:hit.z});
      m.closing.scale.setScalar(reduced?1:2-near);
      m.core.material.opacity=.45+.5*near;m.closing.material.opacity=.25+.55*near;
     }

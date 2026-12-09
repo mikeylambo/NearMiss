@@ -106,6 +106,30 @@ All keyboard bindings and most pad buttons can be rebound in Settings.
 | No Breathing Room | Predator | Hotel Lobby | madman | 1 |
 | The Complete Athlete | All-Rounder | Skyline | ace | 2 |
 
+**Objectives and medals (v0.22).** Each stage has four medals, kept once earned, so a stage can be replayed for the ones missing.
+The best match rank (S to D) is saved per stage too. Code: `src/objectives.mjs`.
+
+| Medal | Earned by | Thresholds, stage 1 to 6 |
+|---|---|---|
+| Win | Winning the duel | n/a |
+| Clean | Winning while taking few hits | at most 2, 2, 2, 1, 1, 1 |
+| Style | Reaching a style score (a win is not needed) | 500, 600, 700, 800, 900, 1000 |
+| Signature | A task that matches the rival | see below |
+
+Signature tasks: Sniper, catch 2 throws. Acrobat, hit 2 times from the air. Trickster, hit with a Curve or a Bank. Counterpuncher,
+land a counter-throw. Predator, slide or dive 3 times. All-Rounder, hit with 3 different throw types. **All thresholds are first
+guesses**; calibrate them from the playtest log (section 10).
+
+**Unlocks (v0.22).** Cosmetic only, in line with pillar 4. A ball finish recolours the seam accent; a callsign is a title shown on the
+results card. Both are chosen in Settings. Code: `src/cosmetics.mjs`.
+
+| Kind | Unlocks |
+|---|---|
+| Ball finish | Standard; Ice at 2 medals; Gold at 6; Ember at 10; Void at 16; Chalk at 10 wins |
+| Callsign | Rookie; First Blood (1 win); Regular (25 matches); Closer (3 stages cleared); Untouched (1 clean medal); Stylist (3 style medals); Complete Athlete (all 6 cleared); Perfectionist (all 24 medals) |
+
+Wins and matches count in every mode, so players who never touch the Circuit still unlock things. Nothing gates a mode, court or style.
+
 ## 4. Athletes: style, temperament and mood
 
 This is the core of the design. Two independent layers, kept separate on purpose, sit on top of identical physics.
@@ -302,9 +326,16 @@ feels cheap.
 8. **Online.** Private rooms are an alpha. Public servers and matchmaking are out of scope for now.
 9. **Circuit difficulty ladder.** Styles were rebalanced in v0.21. Playtest the six duels in order and retune the AI levels if
    the first stages now feel too hard or too easy.
+10. **Single-player shape and the console target.** The long-term plan is consoles, with multiplayer as the main draw. The Circuit
+    is a six-duel ladder, not a campaign, and that may be enough for a multiplayer-first game. If a single-player spine is wanted,
+    the strongest candidate is a rival dossier: facing a rival unlocks a scouting card (temperament, how they tilt, which tell to
+    watch), which rewards reading (pillar 1). Later options: recruiting beaten rivals into a squad in a Season mode, and rivals that
+    remember which throws you favour. Open: local couch play (two or more humans on one screen), which consoles will expect.
 
 ## 10. How to check a change
 
+- Playtest log: every finished match is recorded on the device (throws and hits by type, hits taken, moods, medals). Settings has
+  Copy Playtest Log, and so does the match report. Paste it into notes to check "Skip feels strong" against real numbers.
 - `npm test`: unit tests for the simulation, AI, modes and front end.
 - `npm run balance -- 60`: AI against AI, throw mix, highlight mix and catch habits.
 - `npm run balance -- 60 classes`: the class ladder in section 8.
