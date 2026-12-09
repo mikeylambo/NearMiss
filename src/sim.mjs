@@ -31,12 +31,15 @@ export const THROW_SPECS=[
  {name:'Bank',speed:27,gravity:10.2,spin:0,floor:.59,wall:.96,drag:.09,limit:6,reload:1.95}
 ];
 export const THROWS=THROW_SPECS.map(t=>t.name);
+// Default squads, chosen so both sides have the same strength at every team size (see docs/GDD.md, balance).
+// Styles index PROFILES; seat 0 on Cyan is the player and ignores its style.
+export const DEFAULT_SQUADS=[{styles:[0,4,1,2],moods:['steady','madman','coward','ace']},{styles:[2,3,5,0],moods:['steady','showboat','wildcard','coward']}];
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const len=(x,z)=>Math.hypot(x,z);
 const norm=(x,z)=>{const d=len(x,z)||1;return [x/d,z/d]};
 const angle=(x)=>Math.atan2(Math.sin(x),Math.cos(x));
 function random(s){s.seed=(Math.imul(s.seed,1664525)+1013904223)>>>0;return s.seed/4294967296}
-function actor(s,team,i,n){return {id:team*n+i,team,x:(i-(n-1)/2)*4,z:(team?1:-1)*(s.map.d-5),y:0,groundY:0,vx:0,vy:0,vz:0,yaw:team?Math.PI:0,hp:3,hold:true,reload:0,cd:.6+i*.25,evade:0,catch:0,catchLock:0,dead:0,eliminated:false,flash:0,phase:i*2+team,spawn:0,dir:1,dodgeMode:'side',dodgeLock:0,release:0,feint:0,feintLock:0,airDodge:false,chargePose:0,catchPose:0,land:0,stamina:1,lean:0,bend:0,crouch:0,shoulder:1,motion:'',motionTime:0,motionLock:0,passLock:0,requestTime:0,requestLock:0,returnMate:null,returnUntil:0,returnX:0,returnZ:0,assistFrom:null,assistUntil:0,ai:{profile:team===1&&s.rival>=0?s.rival:(i+team*2)%PROFILES.length,think:0,react:0,threatId:null,planned:null,windup:0,target:-1,waypoint:null,seekPad:false,action:'POSITION',caught:false,trickLock:0,focusCounter:0,posture:null,postureTime:0,defenseLabel:'',observed:{},opponents:{},bait:null,fake:null,teamWait:0,tactic:'SOLO',mind:makeMind(team*n+i,s.temperament||TEMPERAMENTS[(i+team*3)%TEMPERAMENTS.length].id)}}}
+function actor(s,team,i,n){return {id:team*n+i,team,x:(i-(n-1)/2)*4,z:(team?1:-1)*(s.map.d-5),y:0,groundY:0,vx:0,vy:0,vz:0,yaw:team?Math.PI:0,hp:3,hold:true,reload:0,cd:.6+i*.25,evade:0,catch:0,catchLock:0,dead:0,eliminated:false,flash:0,phase:i*2+team,spawn:0,dir:1,dodgeMode:'side',dodgeLock:0,release:0,feint:0,feintLock:0,airDodge:false,chargePose:0,catchPose:0,land:0,stamina:1,lean:0,bend:0,crouch:0,shoulder:1,motion:'',motionTime:0,motionLock:0,passLock:0,requestTime:0,requestLock:0,returnMate:null,returnUntil:0,returnX:0,returnZ:0,assistFrom:null,assistUntil:0,ai:{profile:team===1&&s.rival>=0?s.rival:n<=4?DEFAULT_SQUADS[team&1].styles[i]:(i+team*2)%PROFILES.length,think:0,react:0,threatId:null,planned:null,windup:0,target:-1,waypoint:null,seekPad:false,action:'POSITION',caught:false,trickLock:0,focusCounter:0,posture:null,postureTime:0,defenseLabel:'',observed:{},opponents:{},bait:null,fake:null,teamWait:0,tactic:'SOLO',mind:makeMind(team*n+i,s.temperament||(n<=4?DEFAULT_SQUADS[team&1].moods[i]:TEMPERAMENTS[(i+team*3)%TEMPERAMENTS.length].id))}}}
 export function createMatch(options={}){
  let {map=0,size=3,difficulty=1,seed=13,target=12,duration=180,drill=false,rival=-1,gameMode,stage,trainingPreset}=modeConfig(options);
  map=Number.isInteger(map)&&MAPS[map]?map:0;difficulty=Number.isInteger(difficulty)?clamp(difficulty,0,2):1;
@@ -287,7 +290,7 @@ function bot(s,a,dt){
     else if(visible&&d<14&&!obs?.evade&&a.feintLock<=0&&random(s)<profile.feint*(obs?.dodges>=1.6?.65:.32)&&feint(s,a)){brain.bait={target:t.id,started:s.time,until:s.time+.85,triggered:false};s.aiStats.baits++;brain.action='BAIT'}
     else if(coord.delay&&brain.teamWait<=0&&s.difficulty>0){brain.teamWait=.28;s.aiStats.teamStaggers++;brain.action='SUPPORT'}
     else if(!coord.delay||brain.teamWait<=.12){
-     const kind=offensiveKind(profile,visible?obs:null,random(s));
+     const kind=offensiveKind(profile,visible?obs:null,random(s),!clearSight(s,a,t));
      let trick=null;if((kind===1||kind===4)&&s.difficulty>0&&d<24&&brain.trickLock<=0){brain.trickLock=1.5;trick=planTrickShot(s,a,t,kind)}
      if(trick||visible||kind===3){brain.planned=trick?{...trick,target:t.id}:{kind:kind===1||kind===4?0:kind,target:t.id};brain.windup=level.windup*strategy.windupMul;brain.planned.adapted=!!(visible&&obs&&(obs.low||obs.crouches>=1.6||obs.catches>=1.6||obs.dodges>=1.6));brain.action=trick?'TRICK SHOT':'WINDUP'}
     }

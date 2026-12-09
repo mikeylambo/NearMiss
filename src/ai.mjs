@@ -4,8 +4,8 @@ export const PROFILES=[
  {name:'Sniper',range:17,strafe:.35,pad:.05,catch:.42,feint:.08,manual:.9,slide:.22,dive:.16,jump:.25,counter:.55,throws:[0,0,0,3]},
  {name:'Acrobat',range:10,strafe:.8,pad:.95,catch:.24,feint:.12,manual:.55,slide:.9,dive:.8,jump:.95,counter:.5,throws:[0,0,3,2]},
  {name:'Trickster',range:13,strafe:.65,pad:.18,catch:.35,feint:.65,manual:.98,slide:.55,dive:.42,jump:.4,counter:.8,throws:[1,4,2,0]},
- {name:'Counterpuncher',range:10,strafe:.48,pad:.15,catch:.95,feint:.12,manual:.88,slide:.58,dive:.3,jump:.35,counter:.98,throws:[0,0,2,3]},
- {name:'Predator',range:6,strafe:.35,pad:.20,catch:.45,feint:.22,manual:.35,slide:.95,dive:.9,jump:.48,counter:.72,throws:[0,0,2,0]},
+ {name:'Counterpuncher',range:11,strafe:.48,pad:.15,catch:.7,feint:.12,manual:.88,slide:.58,dive:.3,jump:.35,counter:.8,throws:[0,0,2,3]},
+ {name:'Predator',range:6,strafe:.35,pad:.20,catch:.45,feint:.22,manual:.35,slide:.95,dive:.9,jump:.48,counter:.72,throws:[0,0,0,0,0,0,0,0,0,0,0,2]},
  {name:'All-Rounder',range:12,strafe:.65,pad:.40,catch:.65,feint:.28,manual:.76,slide:.7,dive:.62,jump:.65,counter:.82,throws:[0,1,2,3,4]}
 ];
 export const AI_LEVELS=[
@@ -100,14 +100,15 @@ export function predictedAim(map,a,obs,now,speed,difficulty=1){
  const lead=flight*[.35,.65,.85][difficulty]+age,acc=[0,.12,.25][difficulty];
  return {x:clamp(obs.x+obs.vx*lead+obs.ax*lead*lead*acc,-map.w+.5,map.w-.5),z:clamp(obs.z+obs.vz*lead+obs.az*lead*lead*acc,-map.d+.5,map.d-.5),y:Math.max(0,obs.y-(obs.low?.36:0)),vx:0,vz:0}
 }
-export function offensiveKind(profile,obs,roll=.5){
+// A lob is the slowest throw, so the AI only reaches for one when the target is behind cover.
+export function offensiveKind(profile,obs,roll=.5,covered=false){
  if(obs){
   // Change selection based on repeated, visible defensive actions, not input.
   if(obs.crouches>=1.6||obs.low)return roll<.78?2:0;
   if(obs.catches>=1.6)return roll<.65?1:4;
-  if(obs.dodges>=1.6)return roll<.55?2:3;
+  if(obs.dodges>=1.6)return roll<.55?2:covered?3:0;
  }
- return profile.throws[Math.min(profile.throws.length-1,Math.floor(roll*profile.throws.length))]
+ const kind=profile.throws[Math.min(profile.throws.length-1,Math.floor(roll*profile.throws.length))];return kind===3&&!covered?0:kind
 }
 export function teamAngle(a,b,t){const x=a.x-t.x,z=a.z-t.z,u=b.x-t.x,v=b.z-t.z;return Math.acos(clamp((x*u+z*v)/(Math.hypot(x,z)*Math.hypot(u,v)||1),-1,1))}
 export function teamCoordination(s,a,t){

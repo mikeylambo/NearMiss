@@ -60,4 +60,19 @@ function catching(){
   console.log('  '+name.padEnd(28)+'hits taken '+(hits/MATCHES).toFixed(2)+', catches '+(catches/MATCHES).toFixed(2));
  }
 }
-aiMatches();catching();
+// 3. Class ladder: three of one style against three All-Rounders, sides alternating. Draws count half.
+// Keep every style inside roughly 40-60%. Run with: npm run balance -- 60 classes
+function classLadder(){
+ const trio=p=>[0,1,2].map(()=>({profile:p,temperament:'steady'}));
+ console.log('Class ladder vs All-Rounder, '+MATCHES+' matches each:');
+ for(let p=0;p<PROFILES.length;p++){
+  let win=0,draw=0;
+  for(let seed=1;seed<=MATCHES;seed++){
+   const side=Math.floor(seed/3)%2,s=createSpectatorMatch({map:seed%6,size:3,difficulty:seed%3,seed:seed*77,duration:180,target:12,ballPool:true,lineup:side?[trio(5),trio(p)]:[trio(p),trio(5)]});
+   for(let i=0;i<200/STEP&&!s.ended;i++){step(s);s.events.length=0}
+   const me=s.score[side],them=s.score[1-side];if(me>them)win++;else if(me===them)draw++;
+  }
+  console.log('  '+PROFILES[p].name.padEnd(15)+pct(win+draw/2,MATCHES));
+ }
+}
+if(process.argv[3]==='classes')classLadder();else{aiMatches();catching()}
