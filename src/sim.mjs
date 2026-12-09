@@ -26,13 +26,13 @@ export const MAPS=[
 export const THROW_SPECS=[
  {name:'Drive',speed:29,gravity:10.2,spin:0,floor:.53,wall:.74,drag:.13,limit:3,reload:1.65},
  {name:'Curve',speed:24,gravity:10.2,spin:1.05,floor:.60,wall:.76,drag:.18,limit:4,reload:1.8},
- {name:'Skip',speed:26,gravity:10.2,spin:0,floor:.88,wall:.78,drag:.10,limit:5,reload:1.8},
+ {name:'Skip',speed:24,gravity:10.2,spin:0,floor:.72,wall:.78,drag:.10,limit:4,reload:1.8},
  {name:'Lob',speed:17,gravity:10.2,spin:0,floor:.70,wall:.73,drag:.08,limit:3,reload:1.65},
  {name:'Bank',speed:27,gravity:10.2,spin:0,floor:.59,wall:.96,drag:.09,limit:6,reload:1.95}
 ];
 export const THROWS=THROW_SPECS.map(t=>t.name);
 // Default squads, chosen so both sides have the same strength at every team size (see docs/GDD.md, balance).
-// Styles index PROFILES; seat 0 on Cyan is the player and ignores its style.
+// Styles index PROFILES; the human takes the middle seat (floor(size/2)) and ignores that seat's style.
 export const DEFAULT_SQUADS=[{styles:[0,4,1,2],moods:['steady','madman','coward','ace']},{styles:[2,3,5,0],moods:['steady','showboat','wildcard','coward']}];
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const len=(x,z)=>Math.hypot(x,z);

@@ -18,8 +18,9 @@
   has no side bias (identical squads split evenly). Cause: the AI lobbed too often (Sniper 22-44 vs All-Rounders) and Skip was
   over-used by close-range styles. Lobs now need cover, Predator and Counterpuncher are trimmed, and `DEFAULT_SQUADS` in `sim.mjs`
   gives both sides equal strength. Default squads now split 49/44, 54/54 and 51/58 (Cyan/Crimson) at sizes 2, 3 and 4.
-  Re-check with `npm run balance -- 60 classes`. Skip is the strongest throw by a wide margin; consider tuning it before
-  adding any player-facing stat.
+  Re-check with `npm run balance -- 60 classes`. Skip was retuned (speed 24, floor .72, limit 4: 88% to 56% against Drive) and the
+  ladder sits at 44-61% (noise about 7%). Style glyph, mood badge, mood callouts and a Skip touchdown ring (`src/tells.mjs`) are in;
+  playtest by feel before adding any player-facing stat.
 - Mashing catch still cuts hits taken by about 40% (never 2.6, mash 1.6, timed 0.05 per 90 s). Raise `CATCH_RECOVERY` if that feels cheap.
 - Classes are AI behaviour only; no athlete stats exist in this repo. Awaiting the design doc before adding any.
 - Not done: athlete identities, announcer, soundtrack files, real-controller and real-GPU playtest.

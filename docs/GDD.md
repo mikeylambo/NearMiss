@@ -55,7 +55,7 @@ the floor and by a light column on the athlete.
 |---|---|---|
 | Drive | 29 | Straight and fast. The default. |
 | Curve | 24 | Controllable spin. Bends around a dodge. |
-| Skip | 26 | Bounces low off the floor. Hard to duck, hard to read. The strongest throw. |
+| Skip | 24 | Bounces low off the floor. Hard to duck; the touchdown ring on the floor shows where it lands. Retuned in v0.22 (was speed 26, 88% against Drive; now 56%). |
 | Lob | 17 | A slow arc. Gets over cover. Easy to see coming. |
 | Bank | 27 | Rebounds off a wall. Trick shot. |
 
@@ -232,6 +232,10 @@ teams, magenta swoosh as the brand mark, green only for perfect timing).
 - **Sound:** procedural 172 BPM underscore as the fallback, recorded crowd and impact layers, and soundtrack slots for
   menu, match and final-minute tracks (`public/audio/music/tracks.json`, empty today). Settings has a track chooser and
   session-only local tracks.
+- **Tells (v0.22):** each name tag shows a style glyph and, when it matters, a mood badge (Flow, Clutch, Apprehensive, Tilt,
+  Complacent). Mood changes raise a short callout ("Acrobat is on tilt") with a per-athlete cooldown, and the rival readout lists
+  the rival's mood. An incoming Skip draws a pink ring on the floor at each touchdown that closes as the ball arrives (static
+  under reduced motion). Code in `src/tells.mjs`, tests in `tests/tells.test.mjs`.
 - **Announcers:** not started.
 
 ## 8. Balance reference
@@ -253,9 +257,12 @@ between 40% and 60%.
 What changed: the AI lobbed too often (the Sniper threw a lob a quarter of the time), and Skip is so strong that styles
 leaning on it dominated. Lobs now need cover, Predator uses Skip rarely, and Counterpuncher's catching is trimmed.
 
-**Skip is the strongest throw by a wide margin.** The same Predator went from 48% with no Skips to 69% with a quarter of
-its throws as Skips. Until Skip is tuned, any style's strength depends heavily on how much it uses it. This is the first
-thing to revisit before the player-facing game feels settled.
+**Skip retune (v0.22).** Skip used to win 88% of Skip-only against Drive-only matches, and a Predator went from 48% with no
+Skips to 69% with a quarter of its throws as Skips. Speed 26 to 24, floor bounce .88 to .72 and limit 5 to 4 brought it to 56%
+against Drive, and the class ladder (three of a style against three All-Rounders) then landed every style between 44% and 61%.
+That is a single seed set, so read it as plus or minus 7%. Tune with speed, not `floor`: the floor value has a cliff between
+about .68 and .70 where the ball stops reaching the target on its second bounce. Skip also gets a floor ring (section 7), so a
+player can read its line.
 
 **Temperaments** (before the lob change, so the direction matters more than the exact numbers): madman and showboat add
 about +0.4 goals per match against a steady squad; ace is about -0.45, coward and wildcard about -0.2. Temperaments shift
@@ -265,14 +272,14 @@ results far less than style does.
 
 | Seat | Cyan style / temperament | Crimson style / temperament |
 |---|---|---|
-| 1 | Sniper / steady (you) | Trickster / steady |
+| 1 | Sniper / steady | Trickster / steady |
 | 2 | Predator / madman | Counterpuncher / showboat |
 | 3 | Acrobat / coward | All-Rounder / wildcard |
 | 4 | Trickster / ace | Sniper / coward |
 
 Before, a default 3v3 had Crimson winning about 5 times in 6 (Cyan 8, Crimson 42 in 60 matches). The court has no side bias:
 identical squads split evenly. Now, over 120 matches each: size 2 is 49 to 44 (27 drawn), size 3 is 54 to 54 (12 drawn),
-size 4 is 51 to 58 (11 drawn). The human takes Cyan seat 1, so their style is unused.
+size 4 is 51 to 58 (11 drawn). The human takes the middle seat (`floor(size / 2)`: seat 2 at sizes 2 and 3, seat 3 at size 4) and replaces that seat's athlete, so that style is unused in a normal match.
 
 **Catching:** against a standing target, never catching takes 2.60 hits per 90 s, tapping four times a second takes 1.82,
 mashing as fast as possible takes 1.58, and timed catches take 0.05. Mashing still helps a little; raise `CATCH_RECOVERY` if it
@@ -280,9 +287,10 @@ feels cheap.
 
 ## 9. Open design questions
 
-1. **Tune Skip.** It decides too many outcomes. Options: a longer reload, less bounce, or a visible bounce marker.
-2. **Make styles legible.** Add a distinct tell per style (a stance, a sound, a name-tag icon) and have the broadcast name
-   the style and mood ("Predator is on tilt").
+1. **Skip: playtest the retune.** Numbers are done (section 8) and a touchdown ring helps the defender. Check by feel that it is
+   still worth throwing and still fair to duck.
+2. **Style legibility: partly done.** Name tags carry a per-style glyph and a mood badge, the rival readout shows mood, and mood
+   changes raise an on-screen callout. Still open: a stance or sound per style, and spoken play-by-play.
 3. **Adaptation beyond the All-Rounder.** Cheaper and more visible than stats: let every style adjust one trait from what it has
    seen, and show it.
 4. **Athletes.** Names, intros, colours and a roster order. The six concept sheets already exist; the style names stay internal.
