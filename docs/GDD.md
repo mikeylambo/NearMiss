@@ -309,6 +309,22 @@ size 4 is 51 to 58 (11 drawn). The human takes the middle seat (`floor(size / 2)
 mashing as fast as possible takes 1.58, and timed catches take 0.05. Mashing still helps a little; raise `CATCH_RECOVERY` if it
 feels cheap.
 
+### 3.1 Profile, daily challenge and private rooms (v0.23)
+
+**Profile.** A local career card (matches, wins, losses, win rate, best streak, hits, evasions, catches, style, online matches), a
+head-to-head record against each Circuit rival and each human met in a private room, and 16 trophies. Trophies are derived from the
+saved data (never stored as separate truth), and the results screen announces new ones once. A profile code (`NM1-...`) copies progress,
+unlocks and records to another device. It is a transfer aid, not an account: it can be edited, so it never feeds ranked play.
+Code: `src/profile.mjs`.
+
+**Daily challenge.** One 1v1 per local calendar day, fixed by the date: court, opponent temperament, difficulty (1 or 2) and bot seed.
+Objectives: win, take 2 hits or fewer, reach 500 style. Retries are allowed and the best attempt is kept. The streak counts days
+played, so a loss does not break it. Sharing is a text string (date, court, opponent, three result squares, hits, taken, style, streak).
+Code: `src/daily.mjs`.
+
+**Private-room loop.** Display names, a rematch that needs both players and keeps options and seats, and six preset quick-chat lines
+(no free text, so no moderation burden). Code: `src/social.mjs`, `server/rooms.mjs`.
+
 ## 9. Open design questions
 
 1. **Skip: playtest the retune.** Numbers are done (section 8) and a touchdown ring helps the defender. Check by feel that it is
@@ -331,6 +347,10 @@ feels cheap.
     the strongest candidate is a rival dossier: facing a rival unlocks a scouting card (temperament, how they tilt, which tell to
     watch), which rewards reading (pillar 1). Later options: recruiting beaten rivals into a squad in a Season mode, and rivals that
     remember which throws you favour. Open: local couch play (two or more humans on one screen), which consoles will expect.
+11. **Tournament mode and custom teams with friends.** Proposed, not built. Needs rooms with more than two humans, a spectator seat,
+    a bracket, and a decision on whether teams are named and persistent. Do this after Online is hosted and playtested with two
+    players, since everything in it depends on the room loop being solid.
+12. **Where the room server lives.** It needs a long-lived WebSocket host. Until that is chosen, Online is local-only.
 
 ## 10. How to check a change
 

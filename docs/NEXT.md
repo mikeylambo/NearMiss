@@ -21,6 +21,28 @@
 - Name tags fade when an incoming Skip's touchdown ring would sit under them. Cover still hides a ring behind it.
 - Not done: rival dossiers, Season/recruit loop, rival memory, local couch play, a real-GPU and real-controller pass.
 
+### v0.23 social and retention pass
+- **Room loop** (`server/rooms.mjs`, `server/index.mjs`, `src/social.mjs`, `src/main.mjs`): players have a display name (cleaned, 16 chars,
+  saved in `near-miss-name`), the results screen has Rematch (needs both players; the server restarts the same room with the same
+  options and seats) and six preset quick-chat lines with a 1.2 s per-player rate limit. No free text on purpose. Rooms now live
+  180 s after a match ends so there is time to rematch. Protocol additions: `name` on create/join, `lobby.you`, `lobby.members[].name/rematch`,
+  `rematch` and `chat` messages, `rematchStart` and `chat` events. `VERSION` is unchanged (additive). Quick chat is not wired to a
+  key during play (Z, X, C, V are taken); it is on the results screen and shows as a feed in the corner.
+- **Profile** (`src/profile.mjs`, home tile Profile): career totals, a record against each named opponent (the six Circuit rivals and
+  any human met in a private room, capped at 40), 16 trophies derived from the data, and a profile code (`NM1-` plus checksum) that
+  moves progress, unlocks and records between devices. The code is not an account and is trivially editable, so nothing competitive
+  may rely on it. Import replaces local data after a confirm press.
+- **Daily challenge** (`src/daily.mjs`, home tile Daily): one 1v1 per local calendar day, picked from the date (court, opponent
+  temperament, difficulty 1 or 2, bot seed). Three objectives (win, take 2 hits or fewer, reach 500 style), best attempt kept per day,
+  streak counts days played, win or lose. The results screen has a copyable share string (date, court, opponent, result squares).
+  No server involved, so no leaderboard. Thresholds are placeholders.
+- Tests: `tests/room-loop.test.mjs` (includes a real server with two WebSocket clients), `tests/profile-daily.test.mjs`. A two-browser
+  run (create, join, play to the end, chat, rematch, both back in play) passed against the real server.
+- **Hosting is still undecided.** The room server needs a long-lived WebSocket host (Vercel cannot serve it). Until it is hosted,
+  Online only works against a locally run `node server/index.mjs`, and the Online tile should not be advertised to testers.
+- Not done: tournament mode and custom teams with friends (needs more than two humans per room, spectators, a bracket), rival dossiers,
+  more cosmetic slots, ranked play, accounts, seasons.
+
 ### Open
 - **Rebalanced (was open):** default 3v3 had Crimson beating Cyan about 5:1 because of which styles each side drew. The court
   has no side bias (identical squads split evenly). Cause: the AI lobbed too often (Sniper 22-44 vs All-Rounders) and Skip was
