@@ -1,4 +1,5 @@
 import {releasePoint} from './body.mjs';
+import {buildCover,coverKind} from './cover-models.mjs';
 import {ballMaterial} from './ball-look.mjs';
 import {loadCrowdAtlas,buildCrowd} from './crowd.mjs';
 import {solveReach} from './kinematics.mjs';
@@ -118,7 +119,7 @@ void main(){vec3 n=normalize(v);float h=n.y,hz=clamp(h,0.,1.),d=max(dot(n,dir),0
   // Each half of the court is washed in its team colour so territory reads at a glance (Rocket League's coloured field halves).
   for(const side of [-1,1]){const tint=new T.MeshBasicMaterial({color:colors[side>0?1:0],transparent:true,opacity:vault?.05:.2,depthWrite:false});const wash=new T.PlaneGeometry(map.w*2-1.2,map.d-.6),m=new T.Mesh(wash,tint);m.position.set(0,.001,side*map.d/2);m.rotation.x=-Math.PI/2;arena.add(m);courtResources.push({dispose(){tint.dispose();wash.dispose()}})}
   // Painted territory: bold centre line, team-coloured goal-zone bands and hash ticks give each half a strong read from the chase camera.
-  for(const side of [-1,1]){const c=colors[side>0?1:0];B(c,0,.006,side*(map.d-6.2),map.w*2-1.4,.012,.5,.5);for(let x=-map.w+3;x<=map.w-3;x+=3)B(l.trim,x,.008,side*(map.d-10),.12,.012,1.3);B(l.trim,0,.007,side*(map.d/2),map.w*2-1.4,.012,.14)}
+  for(const side of [-1,1]){const c=colors[side>0?1:0];B(c,0,.006,side*(map.d-6.2),map.w*2-1.4,.012,.18,.1);for(let x=-map.w+3;x<=map.w-3;x+=3)B(l.trim,x,.008,side*(map.d-10),.12,.012,1.3);B(l.trim,0,.007,side*(map.d/2),map.w*2-1.4,.012,.14)}
   B(l.trim,0,.025,0,map.w*2,.025,.085);R(l.trim,0,.03,0,2.7,.13);R(l.accent,0,.035,0,3.15,.3);
   for(const [x,z,boost=12] of map.pads){// Daylight trampoline: bright padded safety frame (colour = boost class), charcoal mat, painted rings that only faintly glow.
    const padColor=boost>12?0xffb347:boost<12?0xb48cff:0x3fc4ee,frame=boost>12?0xff7a2e:boost<12?0x7d5ce6:0x2a8fd8;B(frame,x,.012,z,4.3,.024,4.3);B(0xf4f6f8,x,.062,z,4.3,.004,.14);B(0xf4f6f8,x,.062,z,.14,.004,4.3);B(0x23202e,x,.045,z,3.8,.018,3.8);surfaceMesh(new T.PlaneGeometry(3.7,3.7),padMat,x,.058,z,-Math.PI/2);R(0xffffff,x,.068,z,1.78,.12);if(boost>12)R(padColor,x,.07,z,1.48,.18);R(padColor,x,.069,z,1.23,.14);
@@ -126,8 +127,8 @@ void main(){vec3 n=normalize(v);float h=n.y,hz=clamp(h,0.,1.),d=max(dot(n,dir),0
    if(l.architecture==='apex'){B(0x10183a,x,.075,z,3.5,.03,3.5);for(let k=0;k<4;k++){const th=k*Math.PI/2,sx=Math.sin(th),sz=Math.cos(th);B(k%2?0xffd23a:0xff4fa3,x+sx*2.02,.16,z+sz*2.02,sx?.3:4.3,.26,sz?.3:4.3);for(let q=-1.5;q<=1.5;q+=.5)B(0xd8dff0,x+sx*1.86+(sz?q:0),.1,z+sz*1.86+(sx?q:0),.05,.1,.05)}}
    for(let i=-1.4;i<=1.4;i+=.7){B(l.steel,x+i,.061,z,.018,.008,3.25);B(l.steel,x,.062,z+i,3.25,.008,.018)}
   }
-  // Collidable cover dimensions exactly match the simulation. Insets do not extend the footprint.
-  const foam=[0xff4fa3,0xffc83a,0x2fd1ff];let coverIndex=0;for(const [x,z,w,d,h] of map.cover){if(vault)continue;const coverColor=l.architecture==='apex'?foam[coverIndex++%foam.length]:l.steel;surfaceMesh(roundedBox(T,w,h,d,.11,3),surface(spec.cover,coverColor,Math.max(1,w/1.6),Math.max(1,h/1.2),{roughness:.84,metalness:.12,bump:.024}),x,h/2,z).userData.cover=true;ink(arena.children[arena.children.length-1],w,h,d);B(l.trim,x,h-.09,z,w,.18,d);B(l.accent,x,h*.66,z-d/2+.013,w*.72,.055,.027,.5);B(l.accent,x,h*.66,z+d/2-.013,w*.72,.055,.027,.5);for(const side of [-1,1])B(l.trim,x+side*(w/2-.05),h*.35,z,.10,h*.54,d*.84)}
+  // Collidable cover dimensions exactly match the simulation; each venue builds its own objects inside them.
+  if(!vault)map.cover.forEach((cover,i)=>courtResources.push(buildCover(T,{arena,surface,ink,kind:coverKind(l.architecture,i),cover,index:i})));
   if(vault){launch=buildLaunchCourt(T,{arena,map,colors,surface,ink});courtResources.push(launch);venueFx=launch.fx}
   // Low arena rails are presentation only; ball collision uses the existing full-height boundary plane.
   for(const side of [-1,1]){const c=colors[side>0?1:0];
@@ -135,58 +136,7 @@ void main(){vec3 n=normalize(v);float h=n.y,hz=clamp(h,0.,1.),d=max(dot(n,dir),0
    B(l.steel,side*(map.w+.2),.67,0,.4,1.34,map.d*2);B(l.trim,side*(map.w+.2),1.36,0,.44,.06,map.d*2);B(l.steel,0,.67,side*(map.d+.2),map.w*2+.8,1.34,.4);B(c,0,1.36,side*(map.d+.2),map.w*2+.8,.06,.44,.45);
    for(let z=-map.d+1;z<=map.d-1;z+=3.6){B(l.trim,side*(map.w+.44),.75,z,.10,1.5,.12);B(l.accent,side*(map.w+.47),1.45,z,.13,.07,.22,.55)}
    }
-   if(vault){
-   }else if(l.architecture==='yard'){
-    for(let i=0;i<6;i++){let z=-map.d+2+i*(map.d*2-4)/5;B(l.steel,side*(map.w+5),2.1,z,5,4.2,3.3);B(l.trim,side*(map.w+2.46),2.1,z,.1,3.6,2.8);B(l.accent,side*(map.w+2.4),3.8,z,.06,.09,2.4,.35);B(l.steel,side*(map.w+8),6.5,z,.5,13,.5)}
-   }else{
-    if(l.architecture==='sky')for(let i=0;i<9;i++){let z=-map.d-8+i*7,h=8+(i*7+(side+1)*3)%19;B(l.steel,side*(map.w+9),h/2-8,z,5,h,5);for(let j=0;j<4;j++)B(l.trim,side*(map.w+6.47),h-9-j*1.8,z,.035,.09,3.3,.05)}
-    if(l.architecture==='sky')B(l.steel,side*(map.w+3),-2,0,2,4,map.d*2+4);
-   }
   }
-  // Switchyard: container stacks and a gantry crane silhouette beyond both end lines.
-  if(l.architecture==='yard'){const box=[0xb5482f,0x2f7f8c,0xd9a23a,0x3d5f9e,0x8a8f98,0x6b3a2a];for(const side of [-1,1]){for(let i=0;i<7;i++){const x=-map.w+4+i*((map.w*2-8)/6),stack=1+((i+(side>0?3:0))%3);for(let k=0;k<stack;k++)B(box[(i*2+k+(side>0?1:0))%box.length],x,2.2+k*2.5,side*(map.d+14),5.6,2.4,2.4,0)}
-    B(l.steel,-map.w-3,10,side*(map.d+22),1.1,20,1.1);B(l.steel,map.w+3,10,side*(map.d+22),1.1,20,1.1);B(l.steel,0,20,side*(map.d+22),map.w*2+8,1.2,1.6);B(l.accent,0,19.2,side*(map.d+22),map.w*2+6,.14,.3,.7);B(l.steel,map.w*.25,15,side*(map.d+22),.18,9,.18);B(box[(side+3)%box.length],map.w*.25,10,side*(map.d+22),5,2.2,2.2)}}
-  if(l.architecture==='yard')for(const side of [-1,1]){B(l.trim,0,9,side*(map.d+6),map.w*2+14,.5,.6);B(l.accent,0,8.65,side*(map.d+6),map.w*2+10,.08,.2,.6)}
-  if(l.architecture==='sky')for(const side of [-1,1])for(let x=-map.w-10;x<=map.w+10;x+=7){const height=8+Math.abs(x*3%17);B(l.steel,x,height/2-6,side*(map.d+12),4,height,5);B(l.trim,x,height-6,side*(map.d+12),4,.07,.1,.05)}
-  // Signature venue architecture, outside the playable bounds: no collision changes.
-  for(const side of [-1,1]){
-   if(vault){
-   }else if(l.architecture==='yard'){
-    for(let z=-map.d;z<=map.d;z+=9){B(0x242734,side*(map.w+7),5.6,z,4.5,2.8,5);for(let j=-2;j<=2;j++)B(l.trim,side*(map.w+4.72),5.6,z+j*.8,.08,2.4,.05);B(l.accent,side*(map.w+4.65),4.3,z,.08,.1,4.7,.6)}
-    B(l.steel,side*(map.w+9),10,0,.55,20,.55);B(l.trim,side*(map.w+7),19,0,7,.45,.45);for(let k=0;k<4;k++)B(l.accent,side*(map.w+8),5+k*4,0,.7,.1,.7,.45);
-   }else if(l.architecture==='sky'){
-    for(let j=0;j<9;j++){let z=-map.d-8+j*8,h=12+(j*11+(side+1)*4)%25;B(0x172d42,side*(map.w+17),h/2-12,z,6,h,6);for(let k=0;k<5;k++)B(l.accent,side*(map.w+13.95),h-13-k*2,z,.04,.075,4,.16)}
-    B(l.accent,side*(map.w+1.4),-.9,0,.10,.09,map.d*2+1,.75);
-   }
-  }
-  // New venues: architecture is outside the collision plane. All playable geometry derives from MAPS.
-  for(const side of [-1,1]){
-   if(l.architecture==='rebound'){
-    // Parking Deck: concrete columns with hazard bands, parked cars bay by bay, fluorescent tubes and bay numbers.
-    const cars=[0xb5482f,0x2f7f8c,0xd9a23a,0x3d5f9e,0x8a8f98,0xe8e8e8];
-    for(let z=-map.d;z<=map.d;z+=4){B(l.steel,side*(map.w+1.5),4,z,1.6,8,3.7);B(0xe8c23a,side*(map.w+.62),.9,z,.08,.7,1.5,.2);B(l.accent,side*(map.w+.65),4.6,z,.06,3.8,.15,.55)}
-    B(l.trim,side*(map.w+1.5),8.2,0,1.7,.5,map.d*2+4);
-    for(let z=-map.d+2;z<=map.d-2;z+=5){const c=cars[(Math.abs(z)+(side>0?2:0))%cars.length];B(c,side*(map.w+6.2),.55,z,2.2,.9,4.4);B(0x1a232b,side*(map.w+6.2),1.25,z+.2,1.9,.6,2.2);B(0xfff2c8,side*(map.w+5.05),.7,z-1.9,.1,.16,.5,.9);B(0xff4a4a,side*(map.w+5.05),.7,z+1.9,.1,.16,.5,.7)}
-    for(let z=-map.d;z<=map.d;z+=5){B(0xcfffe0,side*(map.w+3),7.6,z,.2,.12,3.4,1.1);B(l.trim,side*(map.w+9.4),.02,z,.12,.02,4.2)}
-   }else if(l.architecture==='apex'){
-    // Trampoline park: padded wall panels, foam-cube pits, wall hoops and string lights.
-    const pad=[0xff4fa3,0x2fd1ff,0xffd23a,0x7a5cff];
-    for(let z=-map.d+2,i=0;z<=map.d-2;z+=4,i++){B(pad[i%4],side*(map.w+.9),2.1,z,.7,4.2,3.8);B(0xffffff,side*(map.w+.52),4.25,z,.06,.12,3.8,.2)}
-    for(let z=-map.d;z<=map.d;z+=9){B(l.steel,side*(map.w+3),7,z,1.2,14,1.2);B(0xffd23a,side*(map.w+2.3),1.2,z,.1,2.4,1.25);B(l.accent,side*(map.w+2.3),8,z,.10,8,.18,.7);B(l.trim,side*(map.w+4),13,z,4,.45,2.3)}
-    for(let z=-map.d+2;z<=map.d-2;z+=2.2)for(let q=0;q<4;q++)B(pad[(Math.abs(Math.round(z))+q)%4],side*(map.w+6.5+q*1.9),.45+((z*7+q)%3)*.12,z,1.7,.9,2);
-    B(0xf2f6ff,side*(map.w+4.8),5.2,0,.1,2.2,2.4);B(0xff8a3a,side*(map.w+4.4),4.1,0,.9,.1,.9,.2);
-    for(let z=-map.d;z<=map.d;z+=3)B(pad[Math.abs(Math.round(z/3))%4],side*(map.w+4),12.1,z,.22,.22,.22,1.4);
-    B(l.steel,side*(map.w+4),11,0,1,.9,map.d*2+5);B(l.accent,side*(map.w+3.4),10.65,0,.08,.12,map.d*2+5,.7);
-   }else if(l.architecture==='crossline'){
-    // Hotel Lobby: marble pillars with brass bands, plant planters, a chandelier line and a reception desk at each end.
-    for(let z=-map.d;z<=map.d;z+=5){B(0xe9e2d6,side*(map.w+2.6),4.5,z,1.9,9,1.9);B(0xd2a24a,side*(map.w+1.55),1.1,z,.12,.5,2.1,.35);B(0xd2a24a,side*(map.w+1.55),7.6,z,.12,.5,2.1,.35);B(0x3f7a52,side*(map.w+1.6),.7,z+2.5,.9,1.2,.9);B(0x2c5a3b,side*(map.w+1.6),1.6,z+2.5,1.2,.9,1.2)}
-    B(0x1b1410,side*(map.w+5),5,0,.5,10,map.d*2+8);B(0xd2a24a,side*(map.w+4.7),9.6,0,.2,.3,map.d*2+8,.5)
-   }
-  }
-  if(l.architecture==='rebound')for(let z=-map.d;z<=map.d;z+=5)B(l.trim,0,8.5,z,map.w*2+4,.4,.5);
-  if(l.architecture==='crossline'){for(const z of [-map.d*.55,0,map.d*.55]){R(0xffe2a8,0,9.5,z,2.6,.9);B(0xffe2a8,0,9,z,.12,1.4,.12,.9);for(let k=0;k<6;k++){const a=k/6*Math.PI*2;B(0xfff0c8,Math.cos(a)*1.6,8.4,z+Math.sin(a)*1.6,.18,.5,.18,1.2)}}
-   for(const side of [-1,1]){B(0x2a1d14,0,.8,side*(map.d+4),9,1.6,1.6);B(0xd2a24a,0,1.65,side*(map.d+4),9.2,.12,1.8,.4);for(let i=0;i<7;i++)B(0xe9e2d6,side>0?-5+i*1.7:-5+i*1.7,.2+i*.25,side*(map.d+9+i*.7),9,.3,.9)}}
-  if(l.architecture==='apex')for(const z of [-map.d-2,map.d+2]){B(l.steel,0,14,z,map.w*2+8,.8,1);B(l.accent,0,13.5,z,map.w*2+6,.13,.18,.8)}
   for(let z=-map.d+2;z<map.d;z+=2)for(const side of [-1,1])B(l.trim,side*(map.w-1.6),.023,z,.36,.018,.035,.12);
   const roof=i=>i[0]==='box'&&i[3]>=8&&Math.abs(i[2])<.1&&i[5]>=map.w*2;batch(arena,items.filter(i=>!roof(i)));const before=arena.children.length;batch(arena,items.filter(roof));overhead=arena.children.slice(before);// Open-air stadium: Launch Court's vault shell, ribs, truss and louvre are removed so the sun and sky light the bowl.
   if(launch)for(const o of launch.overhead)o.visible=false;if(pmrem&&!matrix){try{const env=buildEnvScene(T,l.architecture,colors);envTex?.dispose();envTex=pmrem.fromScene(env.scene,.04).texture;scene.environment=envTex;scene.environmentIntensity=env.intensity;env.dispose()}catch{}}
@@ -203,12 +153,12 @@ void main(){vec3 n=normalize(v);float h=n.y,hz=clamp(h,0.,1.),d=max(dot(n,dir),0
   // Swap the capsule placeholders for real modelled fans once the CC0 crowd atlas has loaded (async, cached).
   {const token=++crowdToken,cr=crowd;loadCrowdAtlas().then(atlas=>{if(!atlas||token!==crowdToken||crowd!==cr||!seats.length)return;try{const real=buildCrowd(T,atlas,seats,{toonRamp});arena.add(real.group);courtResources.push(real);cr.real=real;applyDetail();torsoCrowd.visible=headCrowd.visible=false;crowdAt=-Infinity}catch(e){console.warn('crowd',e)}})}
   const net=[];function line(x1,y1,z1,x2,y2,z2){net.push(x1,y1,z1,x2,y2,z2)}
-  const netTop=l.architecture==='apex'?10.5:7.1;netMaterial.opacity=vault?.1:.22;
-  for(const side of [-1,1]){for(let y=1.55;y<=netTop;y+=.95){line(side*map.w,y,-map.d,side*map.w,y,map.d);line(-map.w,y,side*map.d,map.w,y,side*map.d)}
-   for(let z=-map.d;z<=map.d;z+=2.5)line(side*map.w,1.4,z,side*map.w,netTop,z);
-   for(let x=-map.w;x<=map.w;x+=2.5)line(x,1.4,side*map.d,x,netTop,side*map.d)}
+  const netTop=l.architecture==='apex'?10.5:7.1;netMaterial.opacity=vault?.08:.14;
+  for(const side of [-1,1]){for(const y of [netTop*.55,netTop]){line(side*map.w,y,-map.d,side*map.w,y,map.d);line(-map.w,y,side*map.d,map.w,y,side*map.d)}
+   for(let z=-map.d;z<=map.d;z+=7)line(side*map.w,1.4,z,side*map.w,netTop,z);
+   for(let x=-map.w;x<=map.w;x+=map.w/2)line(x,1.4,side*map.d,x,netTop,side*map.d)}
   const netGeo=new T.BufferGeometry();netGeo.setAttribute('position',new T.Float32BufferAttribute(net,3));const courtNet=new T.LineSegments(netGeo,netMaterial);courtNet.userData.courtNet=true;arena.add(courtNet);
-  displays=createVenueDisplays(T,arena,map,index,mediaConfig,launch?.layout);
+  displays=createVenueDisplays(T,arena,map,index,mediaConfig,launch?.layout??(l.architecture==='rebound'?{rail:{y:5}}:undefined));
   for(const side of [-1,1]){const light=new T.PointLight(vault?colors[side>0?1:0]:l.accent,12,Math.max(map.w,map.d)*1.35,2);if(vault)light.position.set(0,7,side*(map.d-2));else light.position.set(side*(map.w-.5),6,side*map.d*.55);arena.add(light);fillLights.push(light)}
   return l
  }

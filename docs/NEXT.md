@@ -51,6 +51,12 @@
 - Two six-court browser tests have longer timeouts (they only failed on slow software rendering).
 - Next playtest: `docs/PLAYTEST-3.md`.
 
+### v0.23.2 venue art pass (placeholder removal)
+- Cover is now built as venue objects (shipping container, timber crate, rooftop HVAC, garage generator, stacked air blocks, concierge counter, luggage trunks) in `src/cover-models.mjs`, each held inside its collision footprint by `tests/cover-models.test.mjs`.
+- Old block-out geometry removed; near-court architecture lives in `src/venue-dressing.mjs` and `src/venue-sets.mjs` (columns, parked cars, enclosed lobby with arched windows, parapet and water towers, lattice gantry).
+- Wall net reduced to posts and two cables; the wide glowing floor band is now a thin line; court names in setup match the in-game names.
+- Next art step (needs Meshy credits and an okay): one generated hero landmark per venue.
+
 ### Open
 - **Rebalanced (was open):** default 3v3 had Crimson beating Cyan about 5:1 because of which styles each side drew. The court
   has no side bias (identical squads split evenly). Cause: the AI lobbed too often (Sniper 22-44 vs All-Rounders) and Skip was

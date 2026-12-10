@@ -4,6 +4,7 @@ import {DISPLAY,TEXT} from './type.mjs';
 // Each builder returns {overhead, lights, fx, lightScale, dispose}; overhead items hide in the spectator overview.
 import {createVenueFx} from './venue-fx.mjs';
 import {roundedBox} from './bevel.mjs';
+import {dressParkingDeck,dressLobby,dressApex,dressSkyline,duskWindow} from './venue-dressing.mjs';
 const PI=Math.PI;
 const hash=(i,k=0)=>{let n=Math.imul(i+1,374761393)^Math.imul(k+7,668265263);n=Math.imul(n^(n>>>13),1274126177);return ((n^(n>>>16))>>>0)/4294967295};
 export function venueSetFor(architecture){return {yard:buildSwitchyard,sky:buildSkyline,rebound:buildParkingDeck,apex:buildApex,crossline:buildLobby}[architecture]||null}
@@ -36,7 +37,7 @@ const finish=(k,fx,lights=[],lightScale=1)=>({overhead:k.overhead,lights,fx,ligh
 // ---------------- PARKING DECK: low, compressed, concrete ----------------
 function buildParkingDeck(T,{arena,map,colors,surface}){
  const k=kit(T,arena,colors),W=map.w,D=map.d,SL=8.5,ends=[{glow:[],lights:[]},{glow:[],lights:[]}];
- const conc=surface('concrete',0x4a5156,4,4,{roughness:.92,metalness:.02,bump:.03}),concD=surface('concrete',0x30363b,4,4,{roughness:.95,metalness:.02,bump:.03});
+ const conc=surface('concrete',0x7c878c,4,4,{roughness:.92,metalness:.02,bump:.03}),concD=surface('concrete',0x59656a,4,4,{roughness:.95,metalness:.02,bump:.03});
  const HX=W+11,HZ=D+9;
  // ceiling slab and a coffered grid of deep beams: this is what makes the room feel low
  const slab=k.box(k.std(0x59636a,{roughness:.95,emissive:0x1d2a26,emissiveIntensity:.9}),2*HX,.7,2*HZ,0,SL,0,{part:'ceiling',over:true,receive:false});
@@ -68,8 +69,9 @@ function buildParkingDeck(T,{arena,map,colors,surface}){
  const lights=[];
  {const items=[];for(let i=0;i<16;i++)items.push({x:(hash(i,21)-.5)*2*(W-1),z:(hash(i,22)-.5)*2*(D-1.5),w:.8+hash(i,23)*1.6,l:.6+hash(i,24)*1.2,rot:hash(i,25)*PI});stains(T,k,arena,items,{opacity:.34});
   const marks=[];for(let i=0;i<7;i++)marks.push({x:(hash(i,31)-.5)*2*(W-2),z:(hash(i,32)-.5)*2*(D-4),w:.28,l:4+hash(i,33)*5,rot:(hash(i,34)-.5)*.5,dy:.001});stains(T,k,arena,marks,{opacity:.22})}
+ dressParkingDeck(T,k,{arena,map,colors,surface});
  const fx=createVenueFx(T,{colors,ends});
- return finish(k,fx,lights,.82);
+ return finish(k,fx,lights,1.5);
 }
 
 // ---------------- APEX: padded walls, foam pits, string lights ----------------
@@ -94,6 +96,7 @@ function buildApex(T,{arena,map,colors,surface}){
  const bulbs=[];for(let z=-D;z<=D;z+=D/2)for(let x=-W-6;x<=W+6;x+=1.3){const t=x/(W+6);bulbs.push({x,y:12.6-1.1*(1-t*t),z,sx:.2,sy:.2,sz:.2,c:pal[Math.floor(hash(bulbs.length,5)*pal.length)]})}
  const bm=new T.MeshBasicMaterial({color:0xffffff,toneMapped:false});k.keep(bm);
  const bi=instanced(T,k,new T.SphereGeometry(1,8,6),bm,bulbs,'string');arena.add(bi);k.overhead.push(bi);
+ dressApex(T,k,{arena,map,colors,surface});
  const fx=createVenueFx(T,{colors,ends});
  return finish(k,fx,[],.56);
 }
@@ -102,27 +105,30 @@ function buildApex(T,{arena,map,colors,surface}){
 function buildLobby(T,{arena,map,colors,surface}){
  const k=kit(T,arena,colors),W=map.w,D=map.d,ends=[{glow:[],lights:[]},{glow:[],lights:[]}];
  const marble=surface('marble',0xe6dfd2,2,2,{roughness:.45,metalness:.05,bump:.005}),brass=k.std(0xd2a24a,{metalness:.8,roughness:.35});
+ const shade=k.std(0x7a5a3a,{roughness:.8});
  for(const e of [-1,1]){
   const ti=e>0?1:0,z0=D+14,steps=14,rise=.5,run=.62,width=2*W-6;
   // stair treads climbing away from the court, with a team-colour runner and brass rails
   const runner=k.glow(colors[ti],.35);ends[ti].glow.push(runner);
-  for(let i=0;i<steps;i++){const y=(i+1)*rise,z=e*(z0+i*run);k.box(marble,width,y,run,0,y/2,z,{part:'stair',receive:false});k.box(runner.m,5,.04,run*.98,0,y+.02,z,{part:'runner',receive:false})}
+  for(let i=0;i<steps;i++){const y=(i+1)*rise,z=e*(z0+i*run);k.box(marble,width,y,run,0,y/2,z,{part:'stair',receive:false});k.box(runner.m,5,.04,run*.98,0,y+.02,z,{part:'runner',receive:false});k.box(brass,width,.07,.09,0,y,z-e*run/2,{part:'nosing',receive:false});k.box(shade,width,rise*.5,.03,0,y-rise*.66,z-e*(run/2+.01),{part:'riser',receive:false})}
   const top=steps*rise,zt=e*(z0+steps*run);
   for(const s of [-1,1]){const len=Math.hypot(steps*run,steps*rise),ang=Math.atan2(steps*rise,steps*run);k.box(brass,.1,.1,len,s*(width/2-.3),top/2+1.0,e*(z0+steps*run/2),{rx:e>0?-ang:ang,part:'rail',receive:false});k.box(brass,.14,1.1,.14,s*(width/2-.3),top+.55,zt,{part:'rail',receive:false})}
   // landing and balcony with a tall glazed arch behind it
   k.box(marble,2*W+10,top+.2,6,0,(top+.2)/2,zt+e*3.2,{part:'landing',receive:false});
-  const ww=2*W-2,wh=19,arch=k.glow(0xffd9a0,1.1);
-  k.box(k.std(0x4a3320,{roughness:.8,emissive:0x3a2410,emissiveIntensity:.8}),2*W+10,wh+top,.8,0,(wh+top)/2,zt+e*6.5,{part:'wall',receive:false});
-  const win=new T.PlaneGeometry(ww*.7,wh*.78);k.mesh(win,new T.MeshBasicMaterial({color:0xfff0d2,toneMapped:false}),0,top+wh*.5,zt+e*6.05,{ry:e>0?PI:0,part:'window',receive:false});
-  for(let m=-3;m<=3;m++)k.box(brass,.1,wh*.78,.1,m*ww*.1,top+wh*.5,zt+e*6.0,{part:'mullion',receive:false});
+  const ww=2*W-2,wh=19;
+  k.box(k.std(0x4a3320,{roughness:.8,emissive:0x3a2410,emissiveIntensity:.8}),2*W+12,wh+top,.8,0,(wh+top)/2,zt+e*6.5,{part:'wall',receive:false});
+  // five arched windows on the landing, separated by marble pilasters
+  const pane=duskWindow(T,k),count=5,bay=ww/count,paneM=pane?k.std(0xffffff,{map:pane,emissiveMap:pane,emissive:0xffffff,emissiveIntensity:.6,roughness:.4}):brass;
+  for(let n=0;n<count;n++)k.mesh(new T.PlaneGeometry(bay*.66,4.3),paneM,-ww/2+bay*(n+.5),top+2.3,zt+e*6.05,{ry:e>0?PI:0,part:'window',receive:false});
+  for(let n=0;n<=count;n++){const x=-ww/2+bay*n;k.box(marble,.5,4.4,.4,x,top+2.4,zt+e*5.9,{part:'pilaster',receive:false});k.box(brass,.8,.22,.55,x,top+4.5,zt+e*5.9,{part:'capital',receive:false})}
   const g=k.glow(colors[ti],1.3);ends[ti].glow.push(g);
-  k.box(g.m,ww*.7+.8,.3,.3,0,top+wh*.89,zt+e*6.0,{part:'archband',receive:false});
-  for(const s of [-1,1])k.box(g.m,.3,wh*.78,.3,s*(ww*.35+.4),top+wh*.5,zt+e*6.0,{part:'archband',receive:false});
+  k.box(g.m,ww+1,.18,.2,0,top+.25,zt+e*5.9,{part:'archband',receive:false});
  }
  // crystal drops on the existing chandelier rings (z at -.55d, 0, .55d, radius 2.6, y 9.5)
  const drops=[];let n=0;for(const z of [-D*.55,0,D*.55])for(let a=0;a<28;a++){const th=a/28*PI*2,r=a%2?2.6:1.7;drops.push({x:Math.cos(th)*r,y:8.4+(a%3)*.18,z:z+Math.sin(th)*r,sx:.1,sy:.34,sz:.1,c:0xfff3d6});n++}
  const dm=new T.MeshBasicMaterial({color:0xfff3d6,toneMapped:false});k.keep(dm);const di=instanced(T,k,new T.OctahedronGeometry(1,0),dm,drops,'crystal');arena.add(di);k.overhead.push(di);
  {const j=[];for(let x=-W+2.4;x<W-.1;x+=2.4)j.push({x,z:0,w:.05,l:2*D,rot:0});for(let z=-D+3.5;z<D-.1;z+=3.5)j.push({x:0,z,w:2*W,l:.05,rot:0});stains(T,k,arena,j.map(q=>({...q,w:q.w,l:q.l})),{color:0x8a6a3a,opacity:.4})}
+ dressLobby(T,k,{arena,map,colors,surface});
  const fx=createVenueFx(T,{colors,ends});
  return finish(k,fx,[],.7);
 }
@@ -148,7 +154,19 @@ function buildSwitchyard(T,{arena,map,colors,surface}){
   g.fillStyle='#f3f1ea';g.font='700 36px '+TEXT;g.fillText(codes[i%codes.length]+' '+String(204417+i*7311).slice(0,6)+' '+(i%9),24,58);g.font='600 22px '+TEXT;g.fillText('45G1   MAX GROSS 32,500 KG',24,90)}));
  const cmat=tex.map((t,i)=>t?k.std(0xffffff,{map:t,roughness:.82,metalness:.25}):k.std(parseInt(hues[i].slice(1),16),{roughness:.8}));
  const container=(x,y,z,ry,i)=>{const m=cmat[i%cmat.length];k.box(m,6.06,2.59,2.44,x,y+1.3,z,{ry,part:'container',receive:false});k.box(steel,.08,2.4,2.3,x+Math.cos(ry)*3.04,y+1.3,z-Math.sin(ry)*3.04,{ry,part:'door',receive:false})};
- let ci=0;for(const s of [-1,1])for(let z=-D+1;z<=D-1;z+=6.8){const h=1+((ci*5+3)%3);for(let l=0;l<h;l++)container(s*(W+13.5),l*2.6,z+(l%2)*.4,PI/2,ci+l);ci++}
+ let ci=0;for(const s of [-1,1])for(let z=-D+1;z<=D-1;z+=6.8){const h=1+((ci*5+3)%3);for(let l=0;l<h;l++)container(s*(W+6.8),l*2.6,z+(l%2)*.4,PI/2,ci+l);ci++}
+ // Second rank behind, offset, so the yard has depth.
+ for(const s of [-1,1])for(let z=-D-2,n=0;z<=D+2;z+=7.4,n++)for(let l=0;l<2+(n*3+(s>0?1:0))%3;l++)container(s*(W+12.5),l*2.6,z,PI/2,n*2+l+3);
+ // End-line stacks and a gantry crane with a suspended load.
+ for(const e of [-1,1]){
+  for(let i=0;i<5;i++){const x=-W+3+i*(W*2-6)/4;for(let l=0;l<1+(i+(e>0?1:0))%3;l++)container(x,l*2.6,e*(D+14.5),0,i*2+l+(e>0?1:0))}
+  const z=e*(D+20),H=17,orange=k.std(0xf08a2a,{metalness:.35,roughness:.55});
+  for(const s of [-1,1]){const x=s*(W+3);for(const a of [-.6,.6])k.box(orange,.3,H,.3,x+a,H/2,z,{part:'gantry-leg',receive:false});for(let y=1;y<H;y+=1.8)k.box(orange,1.75,.12,.12,x,y+.7,z,{rz:y%3.6<1.8?.9:-.9,part:'gantry-brace',receive:false})}
+  for(const y of [H,H+1.6])k.box(orange,2*W+9,.35,.5,0,y,z,{part:'gantry-beam',receive:false});
+  for(let x=-W-3,n=0;x<W+3;x+=1.9,n++)k.box(orange,2.45,.14,.14,x+.95,H+.8,z,{rz:n%2?.7:-.7,part:'gantry-web',receive:false});
+  const hx=W*.28*e;k.box(steel,1.4,.6,1,hx,H-.5,z,{part:'trolley',receive:false});for(const s of [-1,1])k.box(steel,.07,6,.07,hx+s*2.4,H-3.6,z,{part:'cable',receive:false});
+  container(hx,H-9.3,z,0,e>0?2:4);
+ }
  // Rail spur along both end lines: sleepers, rails and a ballast bed.
  for(const e of [-1,1]){const z=e*(D+9.6),len=2*W+30;k.box(k.std(0x3b3632,{roughness:1}),len,.18,3.4,0,.09,z,{part:'ballast'});
   const sl=[];for(let x=-len/2+.4;x<len/2;x+=.75)sl.push({x,y:.24,z,sx:.24,sy:.12,sz:2.6});arena.add(instanced(T,k,new T.BoxGeometry(1,1,1),k.std(0x4a3a2c,{roughness:.95}),sl,'sleeper'));
@@ -162,7 +180,7 @@ function buildSwitchyard(T,{arena,map,colors,surface}){
   for(let i=0;i<6;i++){const u=(i%3-1)*.95,v=i<3?.32:-.32,ry=Math.atan2(-x,-z);k.box(lamp.m,.78,.55,.08,x+Math.cos(ry)*u-Math.sin(ry)*.27,H+.6+v,z-Math.sin(ry)*u-Math.cos(ry)*.27,{ry,part:'lamp',receive:false})}
   k.box(band.m,3.3,.12,.55,x,H-.2,z,{ry:Math.atan2(-x,-z),part:'band',receive:false})}
  // Sodium yard lamps and bollards along the long sides; hazard-striped kerbs.
- for(const s of [-1,1])for(let z=-D+3;z<=D-3;z+=8){const x=s*(W+10.2);k.box(steel,.16,6.5,.16,x,3.25,z,{part:'pole',receive:false});k.box(steel,1.2,.1,.18,x-s*.55,6.5,z,{part:'arm',receive:false});const g=k.glow(0xffb45a,2.4);k.box(g.m,.5,.12,.32,x-s*1.05,6.42,z,{part:'sodium',receive:false})}
+ for(const s of [-1,1])for(let z=-D+3;z<=D-3;z+=8){const x=s*(W+4.6);k.box(steel,.16,6.5,.16,x,3.25,z,{part:'pole',receive:false});k.box(steel,1.2,.1,.18,x-s*.55,6.5,z,{part:'arm',receive:false});const g=k.glow(0xffb45a,2.4);k.box(g.m,.5,.12,.32,x-s*1.05,6.42,z,{part:'sodium',receive:false})}
  for(const s of [-1,1])k.box(hazardM,.3,.22,2*D+2,s*(W+.75),.11,0,{part:'kerb',receive:false});
  // Oil and tyre wear on the yard floor (flat decals, no collision).
  const wear=[];for(let i=0;i<22;i++)wear.push({x:(hash(i,1)*2-1)*(W-1.5),z:(hash(i,2)*2-1)*(D-1.5),w:.8+hash(i,3)*2.6,l:.5+hash(i,4)*1.6,rot:hash(i,5)*PI});stains(T,k,arena,wear,{color:0x050403,opacity:.22});
@@ -196,6 +214,7 @@ function buildSkyline(T,{arena,map,colors,surface}){
  // Neon billboards on two nearby towers.
  for(const [i,x,z,word] of [[0,-(W+22),D*.3,'NEAR MISS'],[1,W+22,-D*.3,'ABOVE THE COMPETITION']]){const t=k.canvasTex(1024,256,(g,w,h)=>{g.fillStyle='#07101a';g.fillRect(0,0,w,h);g.shadowColor=i?'#ff4fb0':'#59dfff';g.shadowBlur=26;g.strokeStyle=g.shadowColor;g.lineWidth=6;g.strokeRect(14,14,w-28,h-28);g.fillStyle=i?'#ffd1ec':'#d9f8ff';g.font='900 '+(word.length>12?118:176)+'px '+DISPLAY;g.textAlign='center';g.textBaseline='middle';g.fillText(word,w/2,h/2+4)});
   if(t){const m=k.keep(new T.MeshBasicMaterial({map:t,toneMapped:false}));k.mesh(new T.PlaneGeometry(14,3.5),m,x,9,z,{ry:x<0?PI/2:-PI/2,part:'billboard',receive:false})}}
+ dressSkyline(T,k,{arena,map,colors,surface});
  const fx=createVenueFx(T,{colors,ends});
  return finish(k,fx,[],1);
 }
