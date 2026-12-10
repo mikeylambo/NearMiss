@@ -129,3 +129,25 @@
 /* ---- Controller cursor ---- */
 .padfocus,.padfocus:focus-visible{outline:3px solid #fff!important;outline-offset:2px;box-shadow:0 0 0 6px #38ff8c8c!important}
 #tutorialCard .padfocus{outline-offset:1px}
+
+/* ---- Name tags: distant athletes are a glyph chip; the mood colours the chip so the tell survives ---- */
+.ntag.compact{gap:4px;padding:3px 4px}
+.ntag.compact span,.ntag.compact em{display:none}
+.ntag.compact[data-mood="tilt"]{background:#ee2a9c;color:#fff}
+.ntag.compact[data-mood="flow"]{background:#5fe0ff}
+.ntag.compact[data-mood="apprehensive"]{background:#a8c2d6}
+.ntag.compact[data-mood="clutch"]{box-shadow:0 0 0 2px #07101c,0 0 0 3.5px #fff}
+
+/* ---- Keep your own athlete clear: moves live in the bottom-right, stacked over HP and Focus ---- */
+@media (pointer:fine){
+ #actionBar{left:auto;right:max(18px,env(safe-area-inset-right));bottom:calc(max(26px,env(safe-area-inset-bottom)) + 68px);transform:none;gap:6px}
+ #actionBar .act{width:60px}
+ #actionBar .act .ic{width:46px;height:46px}
+ #actionBar .act.off .ic::after{top:22px;width:54px}
+ body.tutorial #actionBar{bottom:calc(max(26px,env(safe-area-inset-bottom)) + 68px)}
+ #throwStrip{left:auto;right:max(22px,env(safe-area-inset-right));bottom:calc(max(26px,env(safe-area-inset-bottom)) + 164px);transform:none}
+ /* The pause button owns the top-right corner; both rosters start below it. */
+ .team-roster{top:64px;width:128px}
+ .broadcast{opacity:1;padding:6px 10px;border-radius:3px;background:#07101cb8}
+}
+@media (pointer:fine) and (max-height:500px){#actionBar{transform:scale(.8);transform-origin:100% 100%}}

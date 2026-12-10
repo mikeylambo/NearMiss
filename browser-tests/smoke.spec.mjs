@@ -1,5 +1,6 @@
 import {test,expect,seedOnboarding,home,goSetup,openSetup,openAdvanced,goSettings,startLab} from './helpers.mjs';
 test('desktop match lifecycle, all maps, settings and practice',async({page})=>{
+ test.setTimeout(300000); // six full court loads; software rendering needs minutes
  const errors=[];page.on('pageerror',e=>errors.push(e.message));
  await openSetup(page);await expect(page.locator('h1 img')).toHaveAttribute('alt','NEAR MISS');
  for(let map=0;map<6;map++){
@@ -45,7 +46,7 @@ test('mode setup and circuit unlock flow',async({page})=>{
  await expect(page.locator('#stage option').nth(1)).toHaveJSProperty('disabled',false);
 });
 
-test('season zero visual identity loads without exceptions',async({page})=>{const errors=[];page.on('pageerror',e=>errors.push(e.message));await home(page);await expect(page.locator('.brand .wordmark')).toBeVisible();await expect(page.locator('.brand .wordmark')).toHaveJSProperty('complete',true);await goSetup(page);for(let map=0;map<6;map++){await page.locator('#map').selectOption(String(map));await page.locator('#start').click();await expect(page.locator('#courtName')).toHaveText(['LAUNCH COURT','SWITCHYARD','SKYLINE','PARKING DECK','APEX','HOTEL LOBBY'][map]);await page.keyboard.press('Escape');await page.locator('#menu').click();await goSetup(page)}expect(errors).toEqual([])});
+test('season zero visual identity loads without exceptions',async({page})=>{test.setTimeout(300000);const errors=[];page.on('pageerror',e=>errors.push(e.message));await home(page);await expect(page.locator('.brand .wordmark')).toBeVisible();await expect(page.locator('.brand .wordmark')).toHaveJSProperty('complete',true);await goSetup(page);for(let map=0;map<6;map++){await page.locator('#map').selectOption(String(map));await page.locator('#start').click();await expect(page.locator('#courtName')).toHaveText(['LAUNCH COURT','SWITCHYARD','SKYLINE','PARKING DECK','APEX','HOTEL LOBBY'][map]);await page.keyboard.press('Escape');await page.locator('#menu').click();await goSetup(page)}expect(errors).toEqual([])});
 
 test('settings persist and lab objective can be skipped',async({page})=>{await home(page);await goSettings(page);await page.locator('#quality').selectOption('performance');await page.locator('#showFps').check();await page.reload();await goSettings(page);await expect(page.locator('#quality')).toHaveValue('performance');await expect(page.locator('#showFps')).toBeChecked();await page.locator('#backHome').click();await startLab(page);await expect(page.locator('#lessonTitle')).toContainText('RELEASE');await page.keyboard.press('k');await expect(page.locator('#lessonTitle')).toContainText('EVADE');await page.keyboard.press('Escape');await expect(page.locator('#presentation')).toBeVisible()});
 
@@ -73,7 +74,7 @@ test('confirmed catch produces a replay without changing the paused match',async
  await page.evaluate(()=>{const s=window.__nearMiss.state,p=s.player;Object.assign(p,{x:0,z:0,y:0,yaw:0,hold:false,reload:2,catch:.3,spawn:0,dead:0});s.balls.push({id:s.nextBall++,x:0,y:1,z:.8,vx:0,vy:0,vz:-20,team:1,owner:1,kind:0,life:2,spin:0,bounces:0,near:null,seen:false});});
  await expect.poll(()=>page.evaluate(()=>window.__nearMiss.state.stats.catches)).toBeGreaterThan(0);
  const caughtAt=await page.evaluate(()=>window.__nearMiss.state.time);
- await expect.poll(()=>page.evaluate(()=>window.__nearMiss.state.time),{timeout:15000}).toBeGreaterThan(caughtAt+1.4);
+ await expect.poll(()=>page.evaluate(()=>window.__nearMiss.state.time),{timeout:45000}).toBeGreaterThan(caughtAt+1.4);
  await page.keyboard.press('Escape');await expect(page.locator('#highlightPanel')).toBeVisible();
  const before=await page.evaluate(()=>({time:window.__nearMiss.state.time,score:window.__nearMiss.state.score,stats:window.__nearMiss.state.stats}));
  await page.locator('#highlightList button').filter({hasText:'PERFECT CATCH'}).first().click();

@@ -43,6 +43,14 @@
 - Not done: tournament mode and custom teams with friends (needs more than two humans per room, spectators, a bracket), rival dossiers,
   more cosmetic slots, ranked play, accounts, seasons.
 
+### v0.23.1 HUD readability pass
+- Move/throw icons sit bottom-right over HP and Focus (they covered the player's own athlete).
+- Rosters start below the pause button and fit full style names; the court tag has a backing.
+- Distant name tags collapse to a team + style chip, coloured by mood (`src/tag-layout.mjs`); the aim target stays full.
+- Home tile subtitles wrap instead of truncating.
+- Two six-court browser tests have longer timeouts (they only failed on slow software rendering).
+- Next playtest: `docs/PLAYTEST-3.md`.
+
 ### Open
 - **Rebalanced (was open):** default 3v3 had Crimson beating Cyan about 5:1 because of which styles each side drew. The court
   has no side bias (identical squads split evenly). Cause: the AI lobbed too often (Sniper 22-44 vs All-Rounders) and Skip was

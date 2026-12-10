@@ -201,3 +201,8 @@ h1,h2,#screenTitle,.modal-card h2,.result-head strong,#results .result-head stro
 .daily-head strong{font-size:clamp(26px,3.4vw,38px)}
 .roomName input,#profileName{width:min(240px,100%);box-sizing:border-box}
 :is(#dailyPanel,#profilePanel) h3 small{display:inline}
+
+/* Home tiles never cut a sentence off: subtitles wrap to two lines. */
+@media (min-width:760px){
+ #overlay .panel[data-screen="home"] #homeMenu button:not(.tile-quick) small{white-space:normal;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;font-size:14px;line-height:1.2;text-wrap:balance}
+}
