@@ -1,5 +1,6 @@
 import {releasePoint} from './body.mjs';
 import {buildCover,coverKind} from './cover-models.mjs';
+import {buildPad} from './pad-models.mjs';
 import {ballMaterial} from './ball-look.mjs';
 import {loadCrowdAtlas,buildCrowd} from './crowd.mjs';
 import {solveReach} from './kinematics.mjs';
@@ -121,12 +122,7 @@ void main(){vec3 n=normalize(v);float h=n.y,hz=clamp(h,0.,1.),d=max(dot(n,dir),0
   // Painted territory: bold centre line, team-coloured goal-zone bands and hash ticks give each half a strong read from the chase camera.
   for(const side of [-1,1]){const c=colors[side>0?1:0];B(c,0,.006,side*(map.d-6.2),map.w*2-1.4,.012,.18,.1);for(let x=-map.w+3;x<=map.w-3;x+=3)B(l.trim,x,.008,side*(map.d-10),.12,.012,1.3);B(l.trim,0,.007,side*(map.d/2),map.w*2-1.4,.012,.14)}
   B(l.trim,0,.025,0,map.w*2,.025,.085);R(l.trim,0,.03,0,2.7,.13);R(l.accent,0,.035,0,3.15,.3);
-  for(const [x,z,boost=12] of map.pads){// Daylight trampoline: bright padded safety frame (colour = boost class), charcoal mat, painted rings that only faintly glow.
-   const padColor=boost>12?0xffb347:boost<12?0xb48cff:0x3fc4ee,frame=boost>12?0xff7a2e:boost<12?0x7d5ce6:0x2a8fd8;B(frame,x,.012,z,4.3,.024,4.3);B(0xf4f6f8,x,.062,z,4.3,.004,.14);B(0xf4f6f8,x,.062,z,.14,.004,4.3);B(0x23202e,x,.045,z,3.8,.018,3.8);surfaceMesh(new T.PlaneGeometry(3.7,3.7),padMat,x,.058,z,-Math.PI/2);R(0xffffff,x,.068,z,1.78,.12);if(boost>12)R(padColor,x,.07,z,1.48,.18);R(padColor,x,.069,z,1.23,.14);
-   for(let k=0;k<4;k++){const th=k*Math.PI/2;B(l.accent,x+Math.sin(th)*1.91,.075,z+Math.cos(th)*1.91,.48,.022,.10,.7,0,th)}
-   if(l.architecture==='apex'){B(0x10183a,x,.075,z,3.5,.03,3.5);for(let k=0;k<4;k++){const th=k*Math.PI/2,sx=Math.sin(th),sz=Math.cos(th);B(k%2?0xffd23a:0xff4fa3,x+sx*2.02,.16,z+sz*2.02,sx?.3:4.3,.26,sz?.3:4.3);for(let q=-1.5;q<=1.5;q+=.5)B(0xd8dff0,x+sx*1.86+(sz?q:0),.1,z+sz*1.86+(sx?q:0),.05,.1,.05)}}
-   for(let i=-1.4;i<=1.4;i+=.7){B(l.steel,x+i,.061,z,.018,.008,3.25);B(l.steel,x,.062,z+i,3.25,.008,.018)}
-  }
+  for(const [x,z,boost=12] of map.pads)courtResources.push(buildPad(T,{arena,surfaceMesh,padMat,x,z,boost,look:l}));
   // Collidable cover dimensions exactly match the simulation; each venue builds its own objects inside them.
   if(!vault)map.cover.forEach((cover,i)=>courtResources.push(buildCover(T,{arena,surface,ink,kind:coverKind(l.architecture,i),cover,index:i})));
   if(vault){launch=buildLaunchCourt(T,{arena,map,colors,surface,ink});courtResources.push(launch);venueFx=launch.fx}
