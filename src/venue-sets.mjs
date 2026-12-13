@@ -97,6 +97,8 @@ function buildApex(T,{arena,map,colors,surface}){
  const bm=new T.MeshBasicMaterial({color:0xffffff,toneMapped:false});k.keep(bm);
  const bi=instanced(T,k,new T.SphereGeometry(1,8,6),bm,bulbs,'string');arena.add(bi);k.overhead.push(bi);
  dressApex(T,k,{arena,map,colors,surface});
+ {const W=map.w,D=map.d,scuff=[];for(let i=0;i<26;i++)scuff.push({x:(hash(i,61)*2-1)*(W-1),z:(hash(i,62)*2-1)*(D-1.5),w:.3+hash(i,63)*.5,l:1.2+hash(i,64)*2.4,rot:hash(i,65)*PI});stains(T,k,arena,scuff,{color:0xffffff,opacity:.2});
+  const pad=[];for(let i=0;i<10;i++)pad.push({x:(hash(i,66)*2-1)*(W-2),z:(hash(i,67)*2-1)*(D-2),w:1+hash(i,68)*2,l:1+hash(i,69)*2,rot:hash(i,70)*PI});stains(T,k,arena,pad,{color:0x10183a,opacity:.18})}
  const fx=createVenueFx(T,{colors,ends});
  return finish(k,fx,[],.56);
 }
@@ -215,6 +217,9 @@ function buildSkyline(T,{arena,map,colors,surface}){
  for(const [i,x,z,word] of [[0,-(W+22),D*.3,'NEAR MISS'],[1,W+22,-D*.3,'ABOVE THE COMPETITION']]){const t=k.canvasTex(1024,256,(g,w,h)=>{g.fillStyle='#07101a';g.fillRect(0,0,w,h);g.shadowColor=i?'#ff4fb0':'#59dfff';g.shadowBlur=26;g.strokeStyle=g.shadowColor;g.lineWidth=6;g.strokeRect(14,14,w-28,h-28);g.fillStyle=i?'#ffd1ec':'#d9f8ff';g.font='900 '+(word.length>12?118:176)+'px '+DISPLAY;g.textAlign='center';g.textBaseline='middle';g.fillText(word,w/2,h/2+4)});
   if(t){const m=k.keep(new T.MeshBasicMaterial({map:t,toneMapped:false}));k.mesh(new T.PlaneGeometry(14,3.5),m,x,9,z,{ry:x<0?PI/2:-PI/2,part:'billboard',receive:false})}}
  dressSkyline(T,k,{arena,map,colors,surface});
+ {const W=map.w,D=map.d,seams=[];for(let x=-W+3;x<W-.1;x+=3)seams.push({x,z:0,w:.04,l:2*D,rot:0});for(let z=-D+4.6;z<D-.1;z+=4.6)seams.push({x:0,z,w:2*W,l:.04,rot:0});stains(T,k,arena,seams,{color:0x1f3140,opacity:.5});
+  const streak=[];for(let i=0;i<14;i++)streak.push({x:(hash(i,41)*2-1)*(W-1),z:(hash(i,42)*2-1)*(D-2),w:.5+hash(i,43)*.9,l:3+hash(i,44)*5,rot:(hash(i,45)-.5)*.25});stains(T,k,arena,streak,{color:0x2d4a5c,opacity:.16});
+  const grit=[];for(let i=0;i<18;i++)grit.push({x:(hash(i,46)*2-1)*(W-1),z:(hash(i,47)*2-1)*(D-1.5),w:.7+hash(i,48)*1.8,l:.5+hash(i,49)*1.2,rot:hash(i,50)*PI});stains(T,k,arena,grit,{color:0xf2f8fc,opacity:.2})}
  const fx=createVenueFx(T,{colors,ends});
  return finish(k,fx,[],1);
 }
