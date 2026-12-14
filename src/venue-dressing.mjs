@@ -29,6 +29,23 @@ function car(T,t,mats,paint,x,z,s){
  for(const wz of [-.62,.62]){t.box(mats.head,.06,.14,.34,x-s*2.2,.68,z+wz);t.box(mats.tail,.06,.12,.3,x+s*2.19,.72,z+wz)}
 }
 
+
+// Venue-specific panel skins for the low perimeter rails (inner faces), so the boundary reads as built, not painted.
+const RAIL_STYLES={
+ yard:(g,w,h)=>{g.fillStyle='#4a4d5a';g.fillRect(0,0,w,h);for(let i=0;i<4;i++){const x=i*w/4;g.fillStyle=i%2?'#424552':'#50535f';g.fillRect(x+3,6,w/4-6,h-30);g.strokeStyle='#2a2c36';g.lineWidth=3;g.strokeRect(x+3,6,w/4-6,h-30);g.fillStyle='#8a8d99';for(const [a,b] of [[14,16],[w/4-14,16],[14,h-44],[w/4-14,h-44]]){g.beginPath();g.arc(x+a,b,4,0,PI*2);g.fill()}g.fillStyle='rgba(120,60,30,.28)';g.fillRect(x+10,h-60,w/4-20,20)}for(let x=-h;x<w+h;x+=34){g.fillStyle='#f0b52a';g.beginPath();g.moveTo(x,h);g.lineTo(x+17,h);g.lineTo(x+17+20,h-22);g.lineTo(x+20,h-22);g.fill()}g.fillStyle='#161616';g.fillRect(0,h-22,w,3)},
+ sky:(g,w,h)=>{g.fillStyle='#c9d6df';g.fillRect(0,0,w,h);for(let i=0;i<2;i++){g.fillStyle=i?'#bfcdd8':'#d3dee6';g.fillRect(i*w/2+3,5,w/2-6,h-26);g.strokeStyle='#8ea3b3';g.lineWidth=3;g.strokeRect(i*w/2+3,5,w/2-6,h-26)}g.fillStyle='#3fd6c0';g.fillRect(0,h-18,w,8);g.fillStyle='rgba(60,90,110,.25)';for(let i=0;i<9;i++)g.fillRect(i*58+10,10,3,h-40)},
+ rebound:(g,w,h)=>{g.fillStyle='#8c9598';g.fillRect(0,0,w,h);g.fillStyle='#7b8588';g.fillRect(0,0,w,h*.22);g.strokeStyle='rgba(30,36,38,.5)';g.lineWidth=3;for(let i=0;i<=2;i++){g.beginPath();g.moveTo(i*w/2,0);g.lineTo(i*w/2,h);g.stroke()}g.fillStyle='rgba(30,36,38,.55)';for(let i=0;i<2;i++)for(const y of [h*.3,h*.5])for(const x of [w*.12,w*.38])g.beginPath(),g.arc(i*w/2+x,y,5,0,PI*2),g.fill();for(let x=-h;x<w+h;x+=40){g.fillStyle='#e8c23a';g.beginPath();g.moveTo(x,h);g.lineTo(x+20,h);g.lineTo(x+20+22,h-26);g.lineTo(x+22,h-26);g.fill()}g.fillStyle='rgba(20,22,24,.18)';g.fillRect(0,h*.55,w,h*.45)},
+ apex:(g,w,h)=>{const c=['#ff4fa3','#2fd1ff','#ffd23a','#7a5cff'];for(let i=0;i<4;i++){g.fillStyle=c[i];g.fillRect(i*w/4,0,w/4,h);g.fillStyle='rgba(255,255,255,.25)';g.fillRect(i*w/4,0,w/4,h*.16);g.strokeStyle='rgba(20,20,60,.5)';g.lineWidth=5;g.beginPath();g.moveTo(i*w/4,0);g.lineTo(i*w/4,h);g.stroke();g.setLineDash([8,8]);g.strokeStyle='rgba(255,255,255,.7)';g.lineWidth=2;g.strokeRect(i*w/4+10,10,w/4-20,h-20);g.setLineDash([])}},
+ crossline:(g,w,h)=>{g.fillStyle='#4a2d1c';g.fillRect(0,0,w,h);for(let i=0;i<2;i++){const x=i*w/2+10;g.fillStyle='#5a3823';g.fillRect(x,12,w/2-20,h-40);g.strokeStyle='#2a180f';g.lineWidth=4;g.strokeRect(x,12,w/2-20,h-40);g.strokeStyle='#e0ae52';g.lineWidth=3;g.strokeRect(x+14,26,w/2-48,h-68)}g.fillStyle='#e0ae52';g.fillRect(0,h-20,w,6);g.fillStyle='#2a180f';g.fillRect(0,h-14,w,14)}
+};
+export function railPanels(T,k,{arena,map,architecture}){
+ const draw=RAIL_STYLES[architecture];if(!draw)return;
+ const tex=k.canvasTex(512,176,(g,w,h)=>draw(g,w,h));if(!tex)return;tex.wrapS=T.RepeatWrapping;
+ const mat=k.std(0xffffff,{map:tex,roughness:architecture==='crossline'?.45:.8,metalness:architecture==='yard'?.35:.05});
+ const H=1.34,place=(len,x,z,ry)=>{const g=new T.PlaneGeometry(len,H),uv=g.attributes.uv;for(let i=0;i<uv.count;i++)uv.setX(i,uv.getX(i)*len/4);k.mesh(g,mat,x,H/2,z,{ry,part:'rail-panel',receive:false})};
+ for(const s of [-1,1]){place(2*map.d,s*(map.w+.005),0,s>0?-PI/2:PI/2);place(2*map.w+.8,0,s*(map.d+.005),s>0?PI:0)}
+}
+
 export function dressParkingDeck(T,k,{arena,map,colors,surface}){
  const t=tools(T,k),W=map.w,D=map.d;
  const conc=surface('concrete',0x6d767a,1,3,{roughness:.92,metalness:.02,bump:.025}),yellow=k.std(0xf0c030,{roughness:.55}),black=k.std(0x14181a,{roughness:.8}),paintLine=k.std(0xd8e4dc,{roughness:.8});

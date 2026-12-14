@@ -4,7 +4,7 @@ import {DISPLAY,TEXT} from './type.mjs';
 // Each builder returns {overhead, lights, fx, lightScale, dispose}; overhead items hide in the spectator overview.
 import {createVenueFx} from './venue-fx.mjs';
 import {roundedBox} from './bevel.mjs';
-import {dressParkingDeck,dressLobby,dressApex,dressSkyline,duskWindow} from './venue-dressing.mjs';
+import {dressParkingDeck,dressLobby,dressApex,dressSkyline,duskWindow,railPanels} from './venue-dressing.mjs';
 const PI=Math.PI;
 const hash=(i,k=0)=>{let n=Math.imul(i+1,374761393)^Math.imul(k+7,668265263);n=Math.imul(n^(n>>>13),1274126177);return ((n^(n>>>16))>>>0)/4294967295};
 export function venueSetFor(architecture){return {yard:buildSwitchyard,sky:buildSkyline,rebound:buildParkingDeck,apex:buildApex,crossline:buildLobby}[architecture]||null}
@@ -70,6 +70,7 @@ function buildParkingDeck(T,{arena,map,colors,surface}){
  {const items=[];for(let i=0;i<16;i++)items.push({x:(hash(i,21)-.5)*2*(W-1),z:(hash(i,22)-.5)*2*(D-1.5),w:.8+hash(i,23)*1.6,l:.6+hash(i,24)*1.2,rot:hash(i,25)*PI});stains(T,k,arena,items,{opacity:.34});
   const marks=[];for(let i=0;i<7;i++)marks.push({x:(hash(i,31)-.5)*2*(W-2),z:(hash(i,32)-.5)*2*(D-4),w:.28,l:4+hash(i,33)*5,rot:(hash(i,34)-.5)*.5,dy:.001});stains(T,k,arena,marks,{opacity:.22})}
  dressParkingDeck(T,k,{arena,map,colors,surface});
+ railPanels(T,k,{arena,map,architecture:'rebound'});
  const fx=createVenueFx(T,{colors,ends});
  return finish(k,fx,lights,1.5);
 }
@@ -97,6 +98,7 @@ function buildApex(T,{arena,map,colors,surface}){
  const bm=new T.MeshBasicMaterial({color:0xffffff,toneMapped:false});k.keep(bm);
  const bi=instanced(T,k,new T.SphereGeometry(1,8,6),bm,bulbs,'string');arena.add(bi);k.overhead.push(bi);
  dressApex(T,k,{arena,map,colors,surface});
+ railPanels(T,k,{arena,map,architecture:'apex'});
  {const W=map.w,D=map.d,scuff=[];for(let i=0;i<26;i++)scuff.push({x:(hash(i,61)*2-1)*(W-1),z:(hash(i,62)*2-1)*(D-1.5),w:.3+hash(i,63)*.5,l:1.2+hash(i,64)*2.4,rot:hash(i,65)*PI});stains(T,k,arena,scuff,{color:0xffffff,opacity:.2});
   const pad=[];for(let i=0;i<10;i++)pad.push({x:(hash(i,66)*2-1)*(W-2),z:(hash(i,67)*2-1)*(D-2),w:1+hash(i,68)*2,l:1+hash(i,69)*2,rot:hash(i,70)*PI});stains(T,k,arena,pad,{color:0x10183a,opacity:.18})}
  const fx=createVenueFx(T,{colors,ends});
@@ -131,6 +133,7 @@ function buildLobby(T,{arena,map,colors,surface}){
  const dm=new T.MeshBasicMaterial({color:0xfff3d6,toneMapped:false});k.keep(dm);const di=instanced(T,k,new T.OctahedronGeometry(1,0),dm,drops,'crystal');arena.add(di);k.overhead.push(di);
  {const j=[];for(let x=-W+2.4;x<W-.1;x+=2.4)j.push({x,z:0,w:.05,l:2*D,rot:0});for(let z=-D+3.5;z<D-.1;z+=3.5)j.push({x:0,z,w:2*W,l:.05,rot:0});stains(T,k,arena,j.map(q=>({...q,w:q.w,l:q.l})),{color:0x8a6a3a,opacity:.4})}
  dressLobby(T,k,{arena,map,colors,surface});
+ railPanels(T,k,{arena,map,architecture:'crossline'});
  const fx=createVenueFx(T,{colors,ends});
  return finish(k,fx,[],.7);
 }
@@ -186,6 +189,7 @@ function buildSwitchyard(T,{arena,map,colors,surface}){
  for(const s of [-1,1])k.box(hazardM,.3,.22,2*D+2,s*(W+.75),.11,0,{part:'kerb',receive:false});
  // Oil and tyre wear on the yard floor (flat decals, no collision).
  const wear=[];for(let i=0;i<22;i++)wear.push({x:(hash(i,1)*2-1)*(W-1.5),z:(hash(i,2)*2-1)*(D-1.5),w:.8+hash(i,3)*2.6,l:.5+hash(i,4)*1.6,rot:hash(i,5)*PI});stains(T,k,arena,wear,{color:0x050403,opacity:.22});
+ railPanels(T,k,{arena,map,architecture:'yard'});
  const fx=createVenueFx(T,{colors,ends});
  return finish(k,fx,[],1);
 }
@@ -217,6 +221,7 @@ function buildSkyline(T,{arena,map,colors,surface}){
  for(const [i,x,z,word] of [[0,-(W+22),D*.3,'NEAR MISS'],[1,W+22,-D*.3,'ABOVE THE COMPETITION']]){const t=k.canvasTex(1024,256,(g,w,h)=>{g.fillStyle='#07101a';g.fillRect(0,0,w,h);g.shadowColor=i?'#ff4fb0':'#59dfff';g.shadowBlur=26;g.strokeStyle=g.shadowColor;g.lineWidth=6;g.strokeRect(14,14,w-28,h-28);g.fillStyle=i?'#ffd1ec':'#d9f8ff';g.font='900 '+(word.length>12?118:176)+'px '+DISPLAY;g.textAlign='center';g.textBaseline='middle';g.fillText(word,w/2,h/2+4)});
   if(t){const m=k.keep(new T.MeshBasicMaterial({map:t,toneMapped:false}));k.mesh(new T.PlaneGeometry(14,3.5),m,x,9,z,{ry:x<0?PI/2:-PI/2,part:'billboard',receive:false})}}
  dressSkyline(T,k,{arena,map,colors,surface});
+ railPanels(T,k,{arena,map,architecture:'sky'});
  {const W=map.w,D=map.d,seams=[];for(let x=-W+3;x<W-.1;x+=3)seams.push({x,z:0,w:.04,l:2*D,rot:0});for(let z=-D+4.6;z<D-.1;z+=4.6)seams.push({x:0,z,w:2*W,l:.04,rot:0});stains(T,k,arena,seams,{color:0x1f3140,opacity:.5});
   const streak=[];for(let i=0;i<14;i++)streak.push({x:(hash(i,41)*2-1)*(W-1),z:(hash(i,42)*2-1)*(D-2),w:.5+hash(i,43)*.9,l:3+hash(i,44)*5,rot:(hash(i,45)-.5)*.25});stains(T,k,arena,streak,{color:0x2d4a5c,opacity:.16});
   const grit=[];for(let i=0;i<18;i++)grit.push({x:(hash(i,46)*2-1)*(W-1),z:(hash(i,47)*2-1)*(D-1.5),w:.7+hash(i,48)*1.8,l:.5+hash(i,49)*1.2,rot:hash(i,50)*PI});stains(T,k,arena,grit,{color:0xf2f8fc,opacity:.2})}
