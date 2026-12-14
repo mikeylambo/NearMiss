@@ -7,14 +7,14 @@ export function buildPad(T,{arena,surfaceMesh,padMat,x,z,boost=12,look}){
  const owned=[],keep=m=>(owned.push(m),m),batch=createBatch(T);
  const hue=boost>12?0xffb347:boost<12?0xb48cff:0x3fc4ee;
  const std=(color,o={},layer=0)=>keep(new T.MeshStandardMaterial({color,roughness:.7,metalness:.1,polygonOffset:true,polygonOffsetFactor:-layer,polygonOffsetUnits:-layer,...o}));
- const collar=std(new T.Color(look.steel).multiplyScalar(.55),{metalness:.65,roughness:.4},1),rubber=std(0x15141a,{roughness:.95,metalness:0},2);
- const glow=std(hue,{emissive:hue,emissiveIntensity:1.25,roughness:.4},5),white=std(0xf2f4f7,{emissive:0xf2f4f7,emissiveIntensity:.25,roughness:.5},5);
+ const collar=std(new T.Color(look.steel).multiplyScalar(.55),{metalness:.65,roughness:.4},1),rubber=std(0x25232e,{roughness:.95,metalness:0},2);
+ const glow=std(hue,{emissive:hue,emissiveIntensity:1.8,roughness:.4},5),white=std(0xf2f4f7,{emissive:0xf2f4f7,emissiveIntensity:.25,roughness:.5},5);
  const apex=look.architecture==='apex';
  const cyl=(m,r1,r2,h,y,seg=48)=>batch.add(m,new T.CylinderGeometry(r1,r2,h,seg),x,y,z);
  cyl(collar,2.1,2.07,.02,.01);cyl(rubber,1.9,1.9,.028,.014);
  // Segmented light lip around the collar; apex alternates its party colours.
  const pop=[std(0xff4fa3,{emissive:0xff4fa3,emissiveIntensity:1},5),std(0xffd23a,{emissive:0xffd23a,emissiveIntensity:1},5)];
- for(let i=0;i<16;i++){const th=i/16*PI*2;batch.add(apex?pop[i%2]:glow,new T.BoxGeometry(.5,.008,.14),x+Math.sin(th)*1.99,.024,z+Math.cos(th)*1.99,{ry:th})}
+ for(let i=0;i<16;i++){const th=i/16*PI*2;batch.add(apex?pop[i%2]:glow,new T.BoxGeometry(.6,.008,.2),x+Math.sin(th)*1.99,.024,z+Math.cos(th)*1.99,{ry:th})}
  for(let i=0;i<8;i++){const th=(i+.5)/8*PI*2;batch.add(white,new T.BoxGeometry(.2,.004,.05),x+Math.sin(th)*1.72,.03,z+Math.cos(th)*1.72,{ry:th})}
  batch.add(white,new T.TorusGeometry(1.62,.01,6,64),x,.031,z,{rx:PI/2});
  // Boost chevrons (more for a stronger pad) point toward the centre line.
