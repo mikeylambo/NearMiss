@@ -57,6 +57,13 @@
 - Wall net reduced to posts and two cables; the wide glowing floor band is now a thin line; court names in setup match the in-game names.
 - Next art step (needs Meshy credits and an okay): one generated hero landmark per venue.
 
+### v0.23.3 Watch mode finale
+- AI-vs-AI matches (Watch, not Cup fixtures) play the freeze and the decisive replay, skip the on-court celebration, then the results
+  card counts down 6 s (`WATCH AGAIN · n`) into the next match. Any key, click, wheel or gamepad button cancels the countdown and
+  keeps the results up (`WATCH_NEXT`, `tickWatchNext` in `src/main.mjs`). Reduced motion and `__NM_NO_FINALE` skip all of it.
+- No per-athlete stats exist for spectated matches, so the card shows the existing aggregate hits/dodges/catches; an MVP line needs sim tracking first.
+- Tests: two cases at the end of `browser-tests/cinematics.spec.mjs`.
+
 ### Open
 - **Rebalanced (was open):** default 3v3 had Crimson beating Cyan about 5:1 because of which styles each side drew. The court
   has no side bias (identical squads split evenly). Cause: the AI lobbed too often (Sniper 22-44 vs All-Rounders) and Skip was

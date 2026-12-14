@@ -57,3 +57,34 @@ test('leaving to the menu from the finale replay restores the scene',async({page
  await page.locator('#menu').click().catch(()=>{});
  expect(errors).toEqual([]);
 });
+
+test('watch mode: freeze and replay only, then the results card counts into the next match; input keeps the results',async({page})=>{
+ const errors=[];page.on('pageerror',e=>errors.push(e.message));
+ await openSetup(page);await page.locator('#map').selectOption('1');await page.locator('#watch').click();
+ await expect.poll(()=>N(page,()=>window.__nearMiss.mode)).toBe('play');
+ await page.keyboard.press('Shift');await expect(page.locator('body')).not.toHaveAttribute('data-fly','1',{timeout:15000});
+ const phases=[];
+ const first=await N(page,()=>window.__nearMiss.state.time);
+ await N(page,()=>{const s=window.__nearMiss.state;s.score=[s.target-1,0];s.clock=.1;s.actors.filter(a=>a.team===1).forEach(a=>{a.eliminated=false})});
+ await page.evaluate(()=>{window.__phases=[];setInterval(()=>{const f=window.__nearMiss.finale;if(f&&window.__phases.at(-1)!==f)window.__phases.push(f)},50)});
+ await expect.poll(()=>N(page,()=>window.__nearMiss.mode),{timeout:60000}).toBe('end');
+ await expect(page.locator('#start')).toHaveText(/WATCH AGAIN · \d/,{timeout:60000});
+ expect(await page.evaluate(()=>window.__phases)).not.toContain('celebrate');
+ // input cancels the countdown and keeps the results up
+ await page.waitForTimeout(700);await page.keyboard.press('Shift');
+ await expect(page.locator('#start')).toHaveText('WATCH AGAIN');
+ await page.waitForTimeout(7000);expect(await N(page,()=>window.__nearMiss.mode)).toBe('end');
+ expect(errors).toEqual([]);
+});
+
+test('watch mode: untouched results card rolls into a fresh match',async({page})=>{
+ const errors=[];page.on('pageerror',e=>errors.push(e.message));
+ await openSetup(page);await page.locator('#map').selectOption('1');await page.locator('#watch').click();
+ await expect.poll(()=>N(page,()=>window.__nearMiss.mode)).toBe('play');
+ await page.keyboard.press('Shift');await expect(page.locator('body')).not.toHaveAttribute('data-fly','1',{timeout:15000});
+ await N(page,()=>{window.__firstState=window.__nearMiss.state;const s=window.__nearMiss.state;s.score=[s.target-1,0];s.clock=.1});
+ await expect.poll(()=>N(page,()=>window.__nearMiss.mode),{timeout:60000}).toBe('end');
+ await expect.poll(()=>N(page,()=>window.__nearMiss.mode),{timeout:60000}).toBe('play');
+ expect(await N(page,()=>window.__nearMiss.state!==window.__firstState&&!window.__nearMiss.state.ended&&window.__nearMiss.state.spectator)).toBe(true);
+ expect(errors).toEqual([]);
+});
