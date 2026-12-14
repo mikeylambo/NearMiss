@@ -199,13 +199,19 @@ function buildSkyline(T,{arena,map,colors,surface}){
  const metal=k.std(0x5d6773,{metalness:.6,roughness:.45}),dark=k.std(0x1c2631,{roughness:.8,metalness:.2});
  // Outer city: lit-window towers in three depth rings, so the rooftop sits inside a living skyline.
  // Daylight glass towers: sky-tinted curtain walls with mullions; a few warm interiors catch the eye.
- const facades=[0,1,2,3,4,5].map(i=>facadeTex(k,i+1,{cols:6+i%3*2,rows:24+i*3,day:true}));
+ const FC=i=>4+i%3,FR=i=>10+i,facades=[0,1,2,3,4,5].map(i=>{const t=facadeTex(k,i+1,{cols:FC(i),rows:FR(i),day:true});if(t){t.wrapS=t.wrapT=T.RepeatWrapping;t.needsUpdate=true}return t});
  const fm=facades.map(t=>t?k.std(0xffffff,{map:t,roughness:.25,metalness:.55,envMapIntensity:1.2}):dark);
  let n=0;for(const [ring,count,minH,maxH] of [[34,22,18,46],[52,26,26,70],[78,30,30,95]]){for(let i=0;i<count;i++){const a=(i+hash(n,7)*.5)/count*PI*2,r=ring+hash(n,1)*8,x=Math.sin(a)*r*1.05,z=Math.cos(a)*r,h=minH+hash(n,2)*(maxH-minH),w=5+hash(n,3)*6,d=5+hash(n,4)*6,y0=-14;
   if(Math.abs(x)<W+16&&Math.abs(z)<D+16){n++;continue}
-  const m=fm[n%fm.length],b=k.box(m,w,h,d,x,y0+h/2,z,{ry:Math.round(hash(n,5)*4)*PI/2,part:'tower',receive:false});
-  if(m.map){const g=b.geometry,uv=g.attributes.uv;for(let j=0;j<uv.count;j++)uv.setXY(j,uv.getX(j)*Math.max(1,Math.round(w/6)),uv.getY(j)*Math.max(1,Math.round(h/26)));uv.needsUpdate=true}
-  if(hash(n,6)>.55){const blink=k.glow(0xff2a2a,2);k.box(blink.m,.35,.35,.35,x,y0+h+.6,z,{part:'aviation',receive:false});k.box(metal,.08,1.2,.08,x,y0+h+.6,z,{part:'antenna',receive:false})}
+  const fi=n%fm.length,m=fm[fi],roofM=k.std(0x7d8d9c,{roughness:.85,metalness:.1}),ry=Math.round(hash(n,5)*4)*PI/2;
+  // Real box faces (0..1 UV per face) with whole-window repeats, a stepped crown and a plant room on top.
+  const tower=(tw,th,td,tx,ty,tz)=>{const g=new T.BoxGeometry(tw,th,td),uv=g.attributes.uv,fw=[td,td,0,0,tw,tw];
+   if(m.map)for(let f=0;f<6;f++){if(f===2||f===3)continue;const ur=Math.max(1,Math.round(fw[f]/(FC(fi)*2.6))),vr=Math.max(1,Math.round(th/(FR(fi)*3.4)));for(let q=0;q<4;q++){const jx=f*4+q;uv.setXY(jx,uv.getX(jx)*ur,uv.getY(jx)*vr)}}
+   const mesh=k.mesh(g,m.map?[m,m,roofM,roofM,m,m]:m,tx,ty,tz,{ry,part:'tower',receive:false});return mesh};
+  tower(w,h,d,x,y0+h/2,z);
+  if(h>30){const th2=h*.14;tower(w*.68,th2,d*.68,x,y0+h+th2/2,z);k.box(dark,w*.3,1.6,d*.3,x,y0+h+th2+.8,z,{part:'plant',receive:false})}
+  else k.box(dark,w*.4,1.4,d*.4,x,y0+h+.7,z,{part:'plant',receive:false});
+  if(hash(n,6)>.55){const blink=k.glow(0xff2a2a,2);k.box(blink.m,.35,.35,.35,x,y0+h*1.14+2.6,z,{part:'aviation',receive:false});k.box(metal,.08,3.2,.08,x,y0+h*1.14+1.6,z,{part:'antenna',receive:false})}
   n++}}
  // Rooftop dressing outside the court: HVAC units with fan grilles, vents and a glass balustrade with a lit handrail.
  const fan=k.canvasTex(128,128,(g,w,h)=>{g.fillStyle='#2a333d';g.fillRect(0,0,w,h);g.strokeStyle='#8a96a3';g.lineWidth=3;g.beginPath();g.arc(w/2,h/2,w*.42,0,PI*2);g.stroke();for(let r=8;r<w*.42;r+=8){g.beginPath();g.arc(w/2,h/2,r,0,PI*2);g.stroke()}g.fillStyle='#11161c';g.beginPath();g.arc(w/2,h/2,10,0,PI*2);g.fill()});
