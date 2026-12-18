@@ -1,5 +1,25 @@
 # NEAR MISS: handoff
 
+## v0.24 playtest build (Dec 2026, `claude/playtest-build`)
+- **Online hosting** (`deploy/`, `scripts/update-room-server.sh`): room server runs as a second service on the shared Oracle VM (same Caddy,
+  like Zero Reign) at `nearmiss.duckdns.org`; the client stays on Vercel (`near-miss-ten.vercel.app`). `.env.production` bakes in
+  `VITE_ROOM_URL`; local dev, LAN and `npm start` still use the page's own `/ws`; `?server=host` overrides. `/health` now reports commit,
+  uptime, rooms and players. `ALLOWED_ORIGIN` takes a comma list. **Not deployed yet**: needs the `nearmiss` DuckDNS name and one run of the
+  script (see `deploy/README.md`). Do not advertise the Online tile until `/health` answers.
+- **Athlete identity** (`src/athlete-id.mjs`): no names, no stats. Profile screen has the picker: look (one of the six models), personal accent
+  (8 swatches, never a team hue), number 0-99. Bots get deterministic numbers unique per team and avoid the human's look. Tags, rosters, the
+  tag feed and mood callouts now show the number (`#23`) in the accent colour instead of the playstyle name (the style glyph and mood badge stay).
+  Online: identity rides on create/join and every snapshot (`ident`), so opponents see your look and number. Accent only colours the number chip.
+- **Load weight**: athlete GLBs 35 to 22 MB (WebP textures, `EXT_texture_webp`), court textures 34 to 7.7 MB (WebP, albedo 2048, others 1024),
+  `dist` 73 to 34 MB, three.js split into its own chunk, `vercel.json` cache headers. Rebuild with `python3 scripts/optimize-assets.py athletes|textures`
+  (athletes read `art/characters/rigged`). Not done: the 18 animation clips are duplicated in every athlete GLB (about 1.5 MB each), meshopt.
+- **GAP 2, Elimination catch-out**: a clean catch of a live throw eliminates the thrower for the round (`catchOut` in `sim.mjs`). Elimination only;
+  pass interceptions and other modes unchanged. Feed reads `# CAUGHT #`. Check with `npm run balance` and by feel: bots catch, so rounds may shorten.
+- **GAP 4, colour-blind**: teams carry a shape everywhere a team colour appears in the HUD (triangle = team 0, square = team 1: score strip, rosters,
+  tag pips, feed, results) and Settings > Accessibility > Team colours offers Blue/Orange (differs in lightness as well as hue). Applies at the next
+  match. Not covered: venue signage and floor gates still use the standard hues.
+
+
 ## v0.21 broadcast update (Dec 2026, `claude/broadcast-update`)
 - Catch: a whiffed catch locks the hands for `CATCH_RECOVERY` (0.85 s). Feint cooldown is visible; every action icon sweeps.
 - Release: floor ring and light column on the athlete in the perfect window (`src/release-tell.mjs`); throw-type strip on change.

@@ -1,42 +1,55 @@
 {
   "rubber": {
-    "dir": "/textures/rubber"
+    "dir": "/textures/rubber",
+    "ext": "webp"
   },
   "alloy": {
-    "dir": "/textures/alloy"
+    "dir": "/textures/alloy",
+    "ext": "webp"
   },
   "concrete": {
-    "dir": "/textures/concrete"
+    "dir": "/textures/concrete",
+    "ext": "webp"
   },
   "corrugated": {
-    "dir": "/textures/corrugated"
+    "dir": "/textures/corrugated",
+    "ext": "webp"
   },
   "plate": {
-    "dir": "/textures/plate"
+    "dir": "/textures/plate",
+    "ext": "webp"
   },
   "paver": {
-    "dir": "/textures/paver"
+    "dir": "/textures/paver",
+    "ext": "webp"
   },
   "glass": {
-    "dir": "/textures/glass"
+    "dir": "/textures/glass",
+    "ext": "webp"
   },
   "asphalt": {
-    "dir": "/textures/asphalt"
+    "dir": "/textures/asphalt",
+    "ext": "webp"
   },
   "mat": {
-    "dir": "/textures/mat"
+    "dir": "/textures/mat",
+    "ext": "webp"
   },
   "cushion": {
-    "dir": "/textures/cushion"
+    "dir": "/textures/cushion",
+    "ext": "webp"
   },
   "marble": {
-    "dir": "/textures/marble"
+    "dir": "/textures/marble",
+    "ext": "webp"
   },
   "brass": {
-    "dir": "/textures/brass"
+    "dir": "/textures/brass",
+    "ext": "webp"
   },
   "mesh": {
     "dir": "/textures/mesh",
-    "opacity": "/textures/mesh/opacity.jpg"
+    "opacity": "/textures/mesh/opacity.webp",
+    "ext": "webp"
   }
 }

@@ -46,8 +46,8 @@ body.matrix #radarCanvas{filter:hue-rotate(-40deg) saturate(1.2)}
 .panel select,.panel details{border-radius:6px}
 .panel{border-top-width:2px}
 .kicker{opacity:.7}
-#results[data-team="0"] .result-head strong{color:#59e4ff;text-shadow:0 0 24px #59e4ff66}
-#results[data-team="1"] .result-head strong{color:#ff6b86;text-shadow:0 0 24px #ff6b8666}
+#results[data-team="0"] .result-head strong{color:var(--team0);text-shadow:0 0 24px color-mix(in srgb,var(--team0) 40%,transparent)}
+#results[data-team="1"] .result-head strong{color:var(--team1);text-shadow:0 0 24px color-mix(in srgb,var(--team1) 40%,transparent)}
 #results .result-head strong{font-size:clamp(34px,8vw,64px);letter-spacing:-.03em;line-height:1}
 @media (pointer:fine) and (min-width:960px){
  #overlay{background:linear-gradient(90deg,#050b14ee 0,#050b14a8 34%,#050b1400 66%);justify-items:start;padding-left:max(36px,4.5vw)}
@@ -256,7 +256,7 @@ body[data-finale]::before,body[data-finale]::after{content:'';position:fixed;lef
 body[data-finale]::before{top:0;transform-origin:top}body[data-finale]::after{bottom:0;transform-origin:bottom}
 body[data-finale] #hud>*:not(#replayBug):not(#replayHud){opacity:0;transition:opacity .3s}
 #finaleBanner{position:fixed;left:50%;top:31%;transform:translate(-50%,-50%);z-index:45;text-align:center;pointer-events:none;padding:18px 64px 20px;--team:#e8f6ff}
-#finaleBanner[data-team="0"]{--team:#33d6ff}#finaleBanner[data-team="1"]{--team:#ff4d6a}
+#finaleBanner[data-team="0"]{--team:var(--team0)}#finaleBanner[data-team="1"]{--team:var(--team1)}
 #finaleBanner::before{content:'';position:absolute;inset:0;background:linear-gradient(90deg,transparent,#07101cdd 18%,#07101cdd 82%,transparent);transform:skewX(-12deg)}
 #finaleBanner::after{content:'';position:absolute;left:14%;right:14%;bottom:0;height:4px;background:var(--team);box-shadow:0 0 22px var(--team)}
 #finaleBanner small,#finaleBanner strong{position:relative;display:block}

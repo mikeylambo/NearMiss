@@ -1,0 +1,26 @@
+[Unit]
+Description=Near Miss room server
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=nearmiss
+WorkingDirectory=/opt/near-miss
+ExecStart=/usr/bin/node server/index.mjs
+Restart=always
+RestartSec=3
+Environment=NODE_ENV=production
+Environment=PORT=9320
+Environment=HOST=127.0.0.1
+Environment=ALLOWED_ORIGIN=https://near-miss-ten.vercel.app
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/opt/near-miss
+StandardOutput=journal
+StandardError=journal
+
+[Install]
+WantedBy=multi-user.target

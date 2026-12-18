@@ -1,3 +1,4 @@
+import {palette} from './team-palette.mjs';
 import {DISPLAY,TEXT} from './type.mjs';
 // Venue-specific broadcast branding and optional same-origin media.
 export const VENUES=[
@@ -15,7 +16,7 @@ export function cleanMedia(raw){
 export function screenContent(index,s,slot=0){
  const v=VENUES[index]||VENUES[0],clock=Math.max(0,Math.ceil(s.clock||0)),score=s.score||[0,0],time=Math.max(0,s.time||0);
  const status=s.ended?'FINAL':s.drill?'REFLEX LAB':s.slow>0?'FOCUS ACTIVE':clock<=15?'FINAL SECONDS':'LIVE COMPETITION';
- const survival=s.gameMode==='survival',names=survival?['ATHLETES LEFT','STARTING FIELD']:s.cupTeams||['CYAN','CRIMSON'];
+ const survival=s.gameMode==='survival',names=survival?['ATHLETES LEFT','STARTING FIELD']:s.cupTeams||palette().names;
  return {title:v.title,subtitle:v.district,accent:v.accent,status,clock:Math.floor(clock/60)+':'+String(clock%60).padStart(2,'0'),score:survival?[s.actors.filter(a=>!a.eliminated&&a.dead<=0).length,s.actors.length]:score.slice(0,2),names:names.slice(0,2),ad:v.ads[(Math.floor(time/7)+slot)%v.ads.length],motto:v.motto}
 }
 export function createVenueDisplays(T,arena,map,index,config={},layout=null){
@@ -42,7 +43,7 @@ export function createVenueDisplays(T,arena,map,index,config={},layout=null){
  function update(s,reduced=false,matrix=false,time=0){if(reduced!==reducedState){reducedState=reduced;for(const b of boards)if(b.media){if(reduced)b.media.pause();else if(b.active)b.media.play().catch(()=>{b.board.material=b.fallback;b.active=false;last=''})}}
   const q=screenContent(index,s),key=JSON.stringify([q,reduced,matrix,matrix&&!reduced?Math.floor(time*8):0]);if(key===last)return;last=key;
   ctx.fillStyle='#081321';ctx.fillRect(0,0,1024,256);if(matrix){ctx.fillStyle='#04140c';ctx.fillRect(0,0,1024,256);ctx.font='700 16px monospace';ctx.textAlign='left';const glyphs='ｱｲｳｴｵｶｷｸｹｺｻｼｽｾｿ0123456789';for(let c=0;c<64;c++){const speed=2.2+(c*37%7)*.5,head=((time*speed*6+c*53)%24);for(let r=0;r<12;r++){const y=((head-r+24)%24)*11-6;ctx.fillStyle=`rgba(56,255,140,${Math.max(0,.55-r*.05)})`;ctx.fillText(glyphs[(c*7+r*13+Math.floor(time*3))%glyphs.length],c*16,y)}}ctx.textAlign='center'}ctx.fillStyle=q.accent;ctx.fillRect(0,0,1024,8);ctx.fillRect(0,248,1024,8);ctx.textAlign='center';ctx.fillStyle='#b4cad8';ctx.font='700 28px '+TEXT;ctx.fillText(q.subtitle,512,36,980);ctx.font='900 62px '+DISPLAY;ctx.fillStyle='#eef7ff';ctx.fillText(q.title,512,94,980);
-  ctx.font='900 108px '+DISPLAY;ctx.fillStyle='#59dfff';ctx.fillText(String(q.score[0]||0),235,188);ctx.fillStyle='#ff5376';ctx.fillText(String(q.score[1]||0),789,188);ctx.fillStyle='#fff';ctx.font='800 84px '+DISPLAY;ctx.fillText(q.clock,512,181);ctx.font='700 28px '+TEXT;ctx.fillStyle='#59dfff';ctx.fillText(String(q.names[0]||'CYAN').slice(0,24),235,224);ctx.fillStyle='#ff5376';ctx.fillText(String(q.names[1]||'CRIMSON').slice(0,24),789,224);ctx.fillStyle=q.accent;ctx.font='700 24px '+TEXT;ctx.fillText(q.status,512,236);texture.needsUpdate=true;
+  ctx.font='900 108px '+DISPLAY;ctx.fillStyle=palette().board[0];ctx.fillText(String(q.score[0]||0),235,188);ctx.fillStyle=palette().board[1];ctx.fillText(String(q.score[1]||0),789,188);ctx.fillStyle='#fff';ctx.font='800 84px '+DISPLAY;ctx.fillText(q.clock,512,181);ctx.font='700 28px '+TEXT;ctx.fillStyle='#59dfff';ctx.fillText(String(q.names[0]||'CYAN').slice(0,24),235,224);ctx.fillStyle='#ff5376';ctx.fillText(String(q.names[1]||'CRIMSON').slice(0,24),789,224);ctx.fillStyle=q.accent;ctx.font='700 24px '+TEXT;ctx.fillText(q.status,512,236);texture.needsUpdate=true;
   for(const b of boards){if(reduced&&b.active){b.board.material=b.fallback}else if(b.active&&b.externalMaterial){b.board.material=b.externalMaterial}const p=screenContent(index,s,b.slot),adKey=reduced?v.motto:p.ad;if(!b.g||b.adKey===adKey)continue;b.adKey=adKey;const g=b.g;g.fillStyle='#102032';g.fillRect(0,0,1024,128);g.fillStyle=p.accent;g.fillRect(0,0,1024,6);g.fillRect(0,122,1024,6);g.textAlign='center';g.font='900 82px '+DISPLAY;g.fillStyle='#f2f9ff';g.fillText(reduced?v.motto:p.ad,512,80,980);g.font='700 27px '+TEXT;g.fillStyle=p.accent;g.fillText(p.motto,512,112,980);b.tex.needsUpdate=true}
  }
  return {update,dispose(){for(const dispose of resources.reverse())dispose()}}
