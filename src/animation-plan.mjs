@@ -50,6 +50,8 @@ export function clipTime(duration,progress,phase,seconds){
  return duration>0?((phase%duration)+duration)%duration:0
 }
 
+// GLTFLoader decodes these natively; anything else (Draco, meshopt, KTX2) needs decoders we do not ship.
+const SAFE_EXTENSIONS=new Set(['EXT_texture_webp']);
 export function inspectGLB(buffer){
  if(!(buffer instanceof ArrayBuffer)||buffer.byteLength<20||buffer.byteLength>32*1024*1024)throw Error('Use a self-contained GLB smaller than 32 MB.');
  const v=new DataView(buffer);
@@ -57,7 +59,7 @@ export function inspectGLB(buffer){
  const n=v.getUint32(12,true);if(n>buffer.byteLength-20)throw Error('Invalid GLB JSON chunk.');
  const j=JSON.parse(new TextDecoder().decode(new Uint8Array(buffer,20,n)));
  if([...(j.buffers||[]),...(j.images||[])].some(x=>x.uri&&!x.uri.startsWith('data:')))throw Error('External GLB resources are not supported.');
- if(j.extensionsRequired?.length)throw Error('Compressed or extension-dependent GLB not supported in this lab.');
+ if(j.extensionsRequired?.some(x=>!SAFE_EXTENSIONS.has(x)))throw Error('Compressed or extension-dependent GLB not supported in this lab.');
  if(!j.skins?.length||!j.meshes?.length)throw Error('A skinned model is required; animation-only GLBs belong in Motion Lab.');
  return j
 }
